@@ -12,6 +12,7 @@ import {
 } from "./schema";
 import {
   ageAt,
+  anchorToToday,
   clinicPeriod,
   displayStatus,
   selectDayAppointments,
@@ -213,4 +214,30 @@ test("fixture_covers_required_cases", () => {
   assert.ok(patients.some((p) => p.id.startsWith("0")));
   assert.ok(patients.some((p) => p.insurance.bhyt.enrolled && !p.insurance.bao_lanh.enrolled));
   assert.ok(patients.some((p) => p.insurance.bao_lanh.enrolled));
+});
+
+test("anchor_to_today_moves_only_flagged_rows_keeping_vn_time", () => {
+  const rows = [
+    { id: "gl", starts_at: "2026-11-30T08:30:00+07:00", ends_at: null as string | null, neo_hom_nay: true },
+    { id: "gl2", starts_at: "2026-11-30T14:00:00+07:00", ends_at: "2026-11-30T14:30:00+07:00", neo_hom_nay: true },
+    { id: "cu", starts_at: "2026-11-16T09:00:00+07:00", ends_at: null as string | null },
+  ];
+  // 18:30 UTC ngày 30/11 = 01:30 ngày 1/12 giờ VN: "hôm nay" là 1/12.
+  const out = anchorToToday(rows, "2026-11-30T18:30:00.000Z");
+  assert.equal(out[0].starts_at, "2026-12-01T08:30:00+07:00");
+  assert.equal(out[1].starts_at, "2026-12-01T14:00:00+07:00");
+  assert.equal(out[1].ends_at, "2026-12-01T14:30:00+07:00");
+  assert.deepEqual(out[2], rows[2]);
+  assert.ok(!("neo_hom_nay" in out[0]));
+  assert.equal(rows[0].starts_at, "2026-11-30T08:30:00+07:00", "không đổi input");
+  assert.equal(toClinicDate(out[0].starts_at), "2026-12-01");
+});
+
+test("fixture_gl_cases_are_flagged_morning_and_afternoon", () => {
+  const rows = AppointmentSchema.array().parse(JSON.parse(readFileSync(path.join(process.cwd(), "data", "clinic", "appointments.json"), "utf8")));
+  const gl = rows.filter((r) => r.id.startsWith("LK-GL-"));
+  assert.deepEqual(gl.map((r) => r.id), ["LK-GL-01", "LK-GL-02", "LK-GL-03", "LK-GL-04", "LK-GL-05"]);
+  assert.ok(gl.every((r) => r.neo_hom_nay === true && r.doctor_id === "user_bs01"));
+  assert.deepEqual(gl.map((r) => clinicPeriod(r.starts_at)), ["morning", "morning", "morning", "afternoon", "afternoon"]);
+  assert.ok(rows.filter((r) => !r.id.startsWith("LK-GL-")).every((r) => r.neo_hom_nay === undefined), "ca cũ không bị neo");
 });

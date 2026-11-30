@@ -514,6 +514,336 @@
           "xn_me": "Không"
         }
       }
+    },
+    {
+      "appointment_id": "LK-GL-01",
+      "patient_id": "GIA-GL01",
+      "facility_id": "facility-prototype",
+      "doctor_id": "user_bs01",
+      "age_months": 414,
+      "ca": {
+        "_ghi_chu": "DỮ LIỆU GIẢ, tự tạo cho demo. Không phải bệnh nhân hay nhân viên thật.",
+        "dang_nhap": "user_bs01",
+        "co_so": "Cơ sở mô phỏng / Khu khám TMH",
+        "pid": "GIA-GL01",
+        "ma_luot_kham": "LK-GL-01",
+        "ho_ten": "Hoàng Thị Thử",
+        "gioi_tinh": "Nữ",
+        "canh_bao_di_ung": "",
+        "chinh_sua_cuoi": {
+          "nguoi": "user_dd01",
+          "luc": "30/11/2026 07:45"
+        },
+        "danh_gia_ban_dau": [
+          {
+            "nhan": "Điều dưỡng đánh giá",
+            "gia_tri": "ĐD. X (user_dd01)"
+          },
+          {
+            "nhan": "Mức độ đau",
+            "gia_tri": "3/10, họng"
+          }
+        ],
+        "sinh_hieu": {
+          "mach": 88,
+          "nhiet_do": 37.8,
+          "ha_tam_thu": 112,
+          "ha_tam_truong": 72,
+          "spo2": 99,
+          "nhip_tho": 18,
+          "chieu_cao": 158,
+          "can_nang": 52
+        },
+        "bac_si_kham": "BS. A",
+        "phong_kham": "Phòng khám TMH 02",
+        "bac_si_chinh": "BS. A",
+        "trang_thai": "Đang khám",
+        "lich_su": {
+          "tien_su_ban_than": [
+            {
+              "ngay": "20/11/2026",
+              "bac_si": "BS. B",
+              "khoa": "Tai Mũi Họng",
+              "noi_dung": "Viêm amidan cấp năm 2024. Chưa ghi nhận bệnh mạn tính."
+            }
+          ],
+          "tien_su_gia_dinh": [],
+          "benh_su": [],
+          "di_ung": []
+        },
+        "xet_nghiem": [],
+        "chan_doan_hinh_anh": [],
+        "can_lam_sang": [],
+        "dong_bo_cls": "30/11/2026 07:40",
+        "gia_tri": {}
+      }
+    },
+    {
+      "appointment_id": "LK-GL-02",
+      "patient_id": "GIA-GL02",
+      "facility_id": "facility-prototype",
+      "doctor_id": "user_bs01",
+      "age_months": 627,
+      "ca": {
+        "_ghi_chu": "DỮ LIỆU GIẢ, tự tạo cho demo. Không phải bệnh nhân hay nhân viên thật.",
+        "dang_nhap": "user_bs01",
+        "co_so": "Cơ sở mô phỏng / Khu khám TMH",
+        "pid": "GIA-GL02",
+        "ma_luot_kham": "LK-GL-02",
+        "ho_ten": "Phạm Văn Thử",
+        "gioi_tinh": "Nam",
+        "canh_bao_di_ung": "Penicillin",
+        "chinh_sua_cuoi": {
+          "nguoi": "user_dd01",
+          "luc": "30/11/2026 07:45"
+        },
+        "danh_gia_ban_dau": [
+          {
+            "nhan": "Điều dưỡng đánh giá",
+            "gia_tri": "ĐD. X (user_dd01)"
+          },
+          {
+            "nhan": "Mức độ đau",
+            "gia_tri": "0/10"
+          }
+        ],
+        "sinh_hieu": {
+          "mach": 76,
+          "nhiet_do": 36.8,
+          "ha_tam_thu": 128,
+          "ha_tam_truong": 82,
+          "spo2": 98,
+          "nhip_tho": 18,
+          "chieu_cao": 168,
+          "can_nang": 70
+        },
+        "bac_si_kham": "BS. A",
+        "phong_kham": "Phòng khám TMH 02",
+        "bac_si_chinh": "BS. A",
+        "trang_thai": "Đang khám",
+        "lich_su": {
+          "tien_su_ban_than": [
+            {
+              "ngay": "20/11/2026",
+              "bac_si": "BS. B",
+              "khoa": "Tai Mũi Họng",
+              "noi_dung": "Viêm mũi dị ứng từ năm 2019. Dị ứng Penicillin (nổi mẩn)."
+            }
+          ],
+          "tien_su_gia_dinh": [],
+          "benh_su": [],
+          "di_ung": [
+            {
+              "ngay": "20/11/2026",
+              "loai_phieu": "Phiếu khám ngoại trú",
+              "loai": "Thuốc",
+              "thong_tin": "Penicillin: nổi mẩn",
+              "nguoi": "user_bs04"
+            }
+          ]
+        },
+        "xet_nghiem": [],
+        "chan_doan_hinh_anh": [],
+        "can_lam_sang": [],
+        "dong_bo_cls": "30/11/2026 07:40",
+        "gia_tri": {}
+      }
+    },
+    {
+      "appointment_id": "LK-GL-03",
+      "patient_id": "GIA-GL03",
+      "facility_id": "facility-prototype",
+      "doctor_id": "user_bs01",
+      "age_months": 86,
+      "ca": {
+        "_ghi_chu": "DỮ LIỆU GIẢ, tự tạo cho demo. Không phải bệnh nhân hay nhân viên thật.",
+        "dang_nhap": "user_bs01",
+        "co_so": "Cơ sở mô phỏng / Khu khám TMH",
+        "pid": "GIA-GL03",
+        "ma_luot_kham": "LK-GL-03",
+        "ho_ten": "Đỗ Bảo Mẫu",
+        "gioi_tinh": "Nam",
+        "canh_bao_di_ung": "",
+        "chinh_sua_cuoi": {
+          "nguoi": "user_dd01",
+          "luc": "30/11/2026 07:45"
+        },
+        "danh_gia_ban_dau": [
+          {
+            "nhan": "Điều dưỡng đánh giá",
+            "gia_tri": "ĐD. X (user_dd01)"
+          },
+          {
+            "nhan": "Mức độ đau",
+            "gia_tri": "5/10, tai phải"
+          }
+        ],
+        "sinh_hieu": {
+          "mach": 104,
+          "nhiet_do": 38.2,
+          "ha_tam_thu": 98,
+          "ha_tam_truong": 62,
+          "spo2": 99,
+          "nhip_tho": 24,
+          "chieu_cao": 122,
+          "can_nang": 23
+        },
+        "bac_si_kham": "BS. A",
+        "phong_kham": "Phòng khám TMH 02",
+        "bac_si_chinh": "BS. A",
+        "trang_thai": "Đang khám",
+        "lich_su": {
+          "tien_su_ban_than": [
+            {
+              "ngay": "20/11/2026",
+              "bac_si": "BS. B",
+              "khoa": "Tai Mũi Họng",
+              "noi_dung": "Viêm tai giữa cấp 1 lần năm 5 tuổi. Tiêm chủng đủ theo lịch."
+            }
+          ],
+          "tien_su_gia_dinh": [],
+          "benh_su": [],
+          "di_ung": []
+        },
+        "xet_nghiem": [],
+        "chan_doan_hinh_anh": [],
+        "can_lam_sang": [],
+        "dong_bo_cls": "30/11/2026 07:40",
+        "gia_tri": {}
+      }
+    },
+    {
+      "appointment_id": "LK-GL-04",
+      "patient_id": "GIA-GL04",
+      "facility_id": "facility-prototype",
+      "doctor_id": "user_bs01",
+      "age_months": 549,
+      "ca": {
+        "_ghi_chu": "DỮ LIỆU GIẢ, tự tạo cho demo. Không phải bệnh nhân hay nhân viên thật.",
+        "dang_nhap": "user_bs01",
+        "co_so": "Cơ sở mô phỏng / Khu khám TMH",
+        "pid": "GIA-GL04",
+        "ma_luot_kham": "LK-GL-04",
+        "ho_ten": "Vũ Văn Mẫu",
+        "gioi_tinh": "Nam",
+        "canh_bao_di_ung": "",
+        "chinh_sua_cuoi": {
+          "nguoi": "user_dd01",
+          "luc": "30/11/2026 07:45"
+        },
+        "danh_gia_ban_dau": [
+          {
+            "nhan": "Điều dưỡng đánh giá",
+            "gia_tri": "ĐD. X (user_dd01)"
+          },
+          {
+            "nhan": "Mức độ đau",
+            "gia_tri": "1/10, tai phải"
+          }
+        ],
+        "sinh_hieu": {
+          "mach": 74,
+          "nhiet_do": 36.7,
+          "ha_tam_thu": 124,
+          "ha_tam_truong": 80,
+          "spo2": 99,
+          "nhip_tho": 17,
+          "chieu_cao": 170,
+          "can_nang": 68
+        },
+        "bac_si_kham": "BS. A",
+        "phong_kham": "Phòng khám TMH 02",
+        "bac_si_chinh": "BS. A",
+        "trang_thai": "Đang khám",
+        "lich_su": {
+          "tien_su_ban_than": [
+            {
+              "ngay": "20/11/2026",
+              "bac_si": "BS. B",
+              "khoa": "Tai Mũi Họng",
+              "noi_dung": "Viêm tai giữa cấp tai phải 21/11/2026."
+            }
+          ],
+          "tien_su_gia_dinh": [],
+          "benh_su": [
+            {
+              "ngay": "21/11/2026",
+              "bac_si": "BS. B",
+              "khoa": "Tai Mũi Họng",
+              "noi_dung": "Đau tai phải 3 ngày, sốt nhẹ, nghe kém nhẹ. Màng nhĩ phải đỏ, phồng. Viêm tai giữa cấp tai phải; kháng sinh 7 ngày, hẹn tái khám sau 9 ngày."
+            }
+          ],
+          "di_ung": []
+        },
+        "xet_nghiem": [],
+        "chan_doan_hinh_anh": [],
+        "can_lam_sang": [],
+        "dong_bo_cls": "30/11/2026 07:40",
+        "gia_tri": {}
+      }
+    },
+    {
+      "appointment_id": "LK-GL-05",
+      "patient_id": "GIA-GL05",
+      "facility_id": "facility-prototype",
+      "doctor_id": "user_bs01",
+      "age_months": 341,
+      "ca": {
+        "_ghi_chu": "DỮ LIỆU GIẢ, tự tạo cho demo. Không phải bệnh nhân hay nhân viên thật.",
+        "dang_nhap": "user_bs01",
+        "co_so": "Cơ sở mô phỏng / Khu khám TMH",
+        "pid": "GIA-GL05",
+        "ma_luot_kham": "LK-GL-05",
+        "ho_ten": "Ngô Thị Mẫu",
+        "gioi_tinh": "Nữ",
+        "canh_bao_di_ung": "",
+        "chinh_sua_cuoi": {
+          "nguoi": "user_dd01",
+          "luc": "30/11/2026 07:45"
+        },
+        "danh_gia_ban_dau": [
+          {
+            "nhan": "Điều dưỡng đánh giá",
+            "gia_tri": "ĐD. X (user_dd01)"
+          },
+          {
+            "nhan": "Mức độ đau",
+            "gia_tri": "2/10, tai trái"
+          }
+        ],
+        "sinh_hieu": {
+          "mach": 72,
+          "nhiet_do": 36.6,
+          "ha_tam_thu": 108,
+          "ha_tam_truong": 68,
+          "spo2": 99,
+          "nhip_tho": 16,
+          "chieu_cao": 160,
+          "can_nang": 50
+        },
+        "bac_si_kham": "BS. A",
+        "phong_kham": "Phòng khám TMH 02",
+        "bac_si_chinh": "BS. A",
+        "trang_thai": "Đang khám",
+        "lich_su": {
+          "tien_su_ban_than": [
+            {
+              "ngay": "20/11/2026",
+              "bac_si": "BS. B",
+              "khoa": "Tai Mũi Họng",
+              "noi_dung": "Chưa ghi nhận bệnh mạn tính. Hay dùng tai nghe nhiều giờ mỗi ngày."
+            }
+          ],
+          "tien_su_gia_dinh": [],
+          "benh_su": [],
+          "di_ung": []
+        },
+        "xet_nghiem": [],
+        "chan_doan_hinh_anh": [],
+        "can_lam_sang": [],
+        "dong_bo_cls": "30/11/2026 07:40",
+        "gia_tri": {}
+      }
     }
   ]
 }

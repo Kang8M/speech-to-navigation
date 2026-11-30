@@ -121,5 +121,160 @@
     "noi_lam_viec": "Trường Mẫu Giả",
     "dia_chi": "số 56 phố Giả, phường Thử, quận Mẫu",
     "dien_thoai": "0900000789"
+  },
+  {
+    "id": "GIA-GL01",
+    "facility_id": "facility-prototype",
+    "full_name": "Hoàng Thị Thử",
+    "date_of_birth": "1992-05-14",
+    "gender": "nữ",
+    "insurance": {
+      "bhyt": {
+        "known": false,
+        "enrolled": null,
+        "provider": null,
+        "plan": null,
+        "member_code": null,
+        "valid_from": null,
+        "valid_to": null
+      },
+      "bao_lanh": {
+        "known": false,
+        "enrolled": null,
+        "provider": null,
+        "plan": null,
+        "member_code": null,
+        "valid_from": null,
+        "valid_to": null
+      }
+    },
+    "dong_y_xu_ly_ai": {
+      "trang_thai": true,
+      "luc": "2026-11-25T09:00:00+07:00"
+    }
+  },
+  {
+    "id": "GIA-GL02",
+    "facility_id": "facility-prototype",
+    "full_name": "Phạm Văn Thử",
+    "date_of_birth": "1974-08-03",
+    "gender": "nam",
+    "insurance": {
+      "bhyt": {
+        "known": false,
+        "enrolled": null,
+        "provider": null,
+        "plan": null,
+        "member_code": null,
+        "valid_from": null,
+        "valid_to": null
+      },
+      "bao_lanh": {
+        "known": false,
+        "enrolled": null,
+        "provider": null,
+        "plan": null,
+        "member_code": null,
+        "valid_from": null,
+        "valid_to": null
+      }
+    },
+    "dong_y_xu_ly_ai": {
+      "trang_thai": true,
+      "luc": "2026-11-25T09:00:00+07:00"
+    }
+  },
+  {
+    "id": "GIA-GL03",
+    "facility_id": "facility-prototype",
+    "full_name": "Đỗ Bảo Mẫu",
+    "date_of_birth": "2019-09-20",
+    "gender": "nam",
+    "insurance": {
+      "bhyt": {
+        "known": false,
+        "enrolled": null,
+        "provider": null,
+        "plan": null,
+        "member_code": null,
+        "valid_from": null,
+        "valid_to": null
+      },
+      "bao_lanh": {
+        "known": false,
+        "enrolled": null,
+        "provider": null,
+        "plan": null,
+        "member_code": null,
+        "valid_from": null,
+        "valid_to": null
+      }
+    },
+    "dong_y_xu_ly_ai": {
+      "trang_thai": true,
+      "luc": "2026-11-25T09:00:00+07:00"
+    }
+  },
+  {
+    "id": "GIA-GL04",
+    "facility_id": "facility-prototype",
+    "full_name": "Vũ Văn Mẫu",
+    "date_of_birth": "1981-02-11",
+    "gender": "nam",
+    "insurance": {
+      "bhyt": {
+        "known": false,
+        "enrolled": null,
+        "provider": null,
+        "plan": null,
+        "member_code": null,
+        "valid_from": null,
+        "valid_to": null
+      },
+      "bao_lanh": {
+        "known": false,
+        "enrolled": null,
+        "provider": null,
+        "plan": null,
+        "member_code": null,
+        "valid_from": null,
+        "valid_to": null
+      }
+    },
+    "dong_y_xu_ly_ai": {
+      "trang_thai": true,
+      "luc": "2026-11-25T09:00:00+07:00"
+    }
+  },
+  {
+    "id": "GIA-GL05",
+    "facility_id": "facility-prototype",
+    "full_name": "Ngô Thị Mẫu",
+    "date_of_birth": "1998-06-25",
+    "gender": "nữ",
+    "insurance": {
+      "bhyt": {
+        "known": false,
+        "enrolled": null,
+        "provider": null,
+        "plan": null,
+        "member_code": null,
+        "valid_from": null,
+        "valid_to": null
+      },
+      "bao_lanh": {
+        "known": false,
+        "enrolled": null,
+        "provider": null,
+        "plan": null,
+        "member_code": null,
+        "valid_from": null,
+        "valid_to": null
+      }
+    },
+    "dong_y_xu_ly_ai": {
+      "trang_thai": true,
+      "luc": "2026-11-25T09:00:00+07:00"
+    }
   }
 ]

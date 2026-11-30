@@ -28,6 +28,24 @@ export function clinicPeriod(iso: string): "morning" | "afternoon" {
   return vnDate(iso).getUTCHours() < 12 ? "morning" : "afternoon";
 }
 
+/**
+ * Neo các lịch giả lập (`neo_hom_nay: true`) về ngày hôm nay theo giờ Việt Nam, giữ nguyên giờ hẹn,
+ * để người test mở được ca vào bất kỳ ngày nào. Lịch không có cờ giữ nguyên. Trả bản mới, không đổi input,
+ * và bỏ cờ khỏi kết quả (cờ chỉ là chú thích của fixture).
+ */
+export function anchorToToday<T extends { starts_at: string; ends_at: string | null; neo_hom_nay?: boolean }>(
+  rows: T[],
+  nowIso: string,
+): Omit<T, "neo_hom_nay">[] {
+  const today = toClinicDate(nowIso);
+  const move = (iso: string) => `${today}T${vnDate(iso).toISOString().slice(11, 19)}+07:00`;
+  return rows.map((row) => {
+    const { neo_hom_nay, ...rest } = row;
+    if (!neo_hom_nay) return rest;
+    return { ...rest, starts_at: move(row.starts_at), ends_at: row.ends_at === null ? null : move(row.ends_at) };
+  });
+}
+
 export function displayStatus(
   scheduling: Appointment["scheduling_status"],
   encounterStatus: string | null,

@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Bong bóng "Trợ lý" ở Lịch khám và màn lượt khám (bước 2–3)
+- **Loại:** Tính năng
+- **Thay đổi:** thêm `src/client/tro-ly-ngoai/TroLyNgoai.tsx` (props `nguCanh`, `thucHien`): bác sĩ gõ một câu, `hieuLenh` (`src/shared/tro-ly-ngoai/lenh.ts`) hiểu, Trợ lý gọi thao tác sẵn có của trang; có danh sách việc làm được, chip câu ví dụ, nút chọn ca khi nhiều ca khớp. Gắn vào `DashboardScreen` (mở ca, đổi ngày, đổi kiểu xem, làm mới) và `VisitScreen` (tạo/mở phiếu, về lịch, mở hộp xác nhận "Làm lại ca này" chứ không tự làm lại). `BongBong` thêm prop `nhan` (mặc định "Trợ lý điền phiếu") và giá trị dự phòng `var(--cao-day,0px)`, `var(--cao-dau,0px)`.
+- **Lý do:** bác sĩ làm việc ở trang ngoài bằng một câu thay vì bấm nhiều bước.
+- **File:** `src/client/tro-ly-ngoai/TroLyNgoai.tsx`, `src/client/eform/BongBong.tsx`, `src/client/dashboard/DashboardScreen.tsx`, `src/client/visit/VisitScreen.tsx`, `docs/cau-truc-du-an.md`
+- **Kiểm tra:** `npm test` 551/0, `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch; dev cổng 3006: `/` và `/luot-kham/LK-GL-01` trả 200, HTML có nút "Trợ lý". Chưa xem bằng mắt; bộ hiểu lệnh thật do bước 1 viết (lúc làm bước này còn bản tạm).
+- **Ảnh hưởng:** eForm giữ nguyên chữ và vị trí cũ. Chưa có thanh đáy cố định ở hai trang ngoài nên bong bóng nằm cách đáy 1rem.
+
 ### Nút "Bấm để nói" đổi thành "Ghi âm", dời vào mục "Tóm tắt buổi khám & ghi âm"
 - **Loại:** Giao diện
 - **Thay đổi:** chữ nút thu âm "Bấm để nói · Chữ hiện dần trong ô bên dưới" → "Ghi âm · Chữ hiện dần trong ô nhập" (`mic-ui.tsx`, dùng chung eForm và /stt). Trong bong bóng Trợ lý, nút Ghi âm không còn nằm cạnh nút Điền mà ở đầu mục thu gọn "Tóm tắt buổi khám & ghi âm". Mục này chuyển từ `EformScreen.tsx` vào `TroLyAi.tsx` (prop mới `tomTatGhiAm` nhận phần tóm tắt và các phiên ghi âm) vì nút ghi âm phải ở trong `TroLyAi` để chữ chảy vào ô Trợ lý. Vị trí mục trên màn không đổi (cuối bong bóng, sau Công cụ thử nghiệm).

@@ -10,6 +10,9 @@ import { groupAppointments } from "@/shared/clinic/layout";
 import { dashboardHref, visitHref, type DashboardView } from "@/shared/clinic/links";
 import { toClinicDate } from "@/shared/clinic/schedule";
 import type { DashboardData } from "@/shared/clinic/types";
+import { TroLyNgoai } from "@/client/tro-ly-ngoai/TroLyNgoai";
+import type { AppointmentItem } from "@/shared/clinic/types";
+import type { CaTrongLich, HanhDong, NguCanhLenh } from "@/shared/tro-ly-ngoai/lenh";
 import { AppointmentList } from "./AppointmentList";
 import { DayCalendar } from "./DayCalendar";
 import { EncounterGroup, OtherEncounters } from "./EncounterGroup";
@@ -81,7 +84,37 @@ export function DashboardScreen({ initialData, initialView }: Props) {
   // Bấm một bệnh nhân đi thẳng tới màn lượt khám; nút "Lịch khám" ở đó quay về đúng ngày và kiểu xem này.
   const open = (id: string) => router.push(visitHref(id, dashboardHref(date, view)));
 
+  const nguCanh = (): NguCanhLenh => ({
+    trang: "lich",
+    homNay: toClinicDate(new Date().toISOString()),
+    ngayDangXem: date,
+    cacCa: [...data.appointments, ...data.carriedOpenItems].map(
+      (i: AppointmentItem): CaTrongLich => ({
+        id: i.appointment.id,
+        gio: formatClinicTime(i.appointment.starts_at),
+        ten: i.patient.full_name,
+        pid: i.patient.id,
+        trangThai: i.status,
+      }),
+    ),
+  });
+  const thucHien = (h: HanhDong): string | void => {
+    switch (h.loai) {
+      case "den_ngay":
+        return goTo(h.ngay);
+      case "doi_kieu_xem":
+        return changeView(h.kieu);
+      case "lam_moi":
+        return void refresh();
+      case "mo_ca":
+        return open(h.id);
+      default:
+        return "Việc này làm ở màn lượt khám. Mở một ca trước.";
+    }
+  };
+
   return (
+    <>
     <main className="mx-auto w-full max-w-7xl space-y-3 px-4 pb-6 pt-3">
       <header className="space-y-1">
         <h1 className="text-[18px] font-bold text-emr-navy">Lịch khám</h1>
@@ -184,5 +217,7 @@ export function DashboardScreen({ initialData, initialView }: Props) {
         />
       </section>
     </main>
+    <TroLyNgoai nguCanh={nguCanh} thucHien={thucHien} />
+    </>
   );
 }

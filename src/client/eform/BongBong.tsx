@@ -10,7 +10,18 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
  * Khung luôn được render (đóng thì `hidden`) để phần bên trong giữ state và vẫn nhận chữ từ micro.
  * `tuMo`: phiếu còn trống lúc vào trang thì tự mở và đặt con trỏ vào ô gõ (chỉ xét một lần, lúc mở trang).
  */
-export function BongBong({ children, dangGhi, tuMo = false }: { children: ReactNode; dangGhi: boolean; tuMo?: boolean }) {
+export function BongBong({
+  children,
+  dangGhi,
+  tuMo = false,
+  nhan = "Trợ lý điền phiếu",
+}: {
+  children: ReactNode;
+  dangGhi: boolean;
+  tuMo?: boolean;
+  /** Nhãn đọc cho dialog và nút tròn; trang ngoài dùng "Trợ lý" */
+  nhan?: string;
+}) {
   const [mo, setMo] = useState(false);
   /** Phần tử cuối cùng được focus ngoài bong bóng; đóng lại thì trả con trỏ về đó */
   const truocDo = useRef<HTMLElement | null>(null);
@@ -74,15 +85,15 @@ export function BongBong({ children, dangGhi, tuMo = false }: { children: ReactN
 
   return (
     // Lớp bọc không nhận chuột: vùng trống giữa khung và nút tròn từng che menu In ▾ của thanh đáy (bấm "Phiếu khám" không ăn khi bong bóng mở)
-    <div className="pointer-events-none fixed right-4 bottom-[calc(var(--cao-day)+1rem)] z-40 flex flex-col items-end gap-2 sm:right-6 print:hidden">
+    <div className="pointer-events-none fixed right-4 bottom-[calc(var(--cao-day,0px)+1rem)] z-40 flex flex-col items-end gap-2 sm:right-6 print:hidden">
       <div
         ref={khung}
         id="khung-tro-ly"
         role="dialog"
-        aria-label="Trợ lý điền phiếu"
+        aria-label={nhan}
         tabIndex={-1}
         hidden={!mo}
-        className="pointer-events-auto max-h-[calc(var(--vh-bu)*100-var(--cao-dau)-var(--cao-day)-6rem)] w-[26rem] max-w-[calc(var(--vw-bu)*100-2rem)] overflow-y-auto rounded-xl border border-tim-vien bg-white text-[13px] shadow-[0_12px_32px_-12px_rgba(26,37,51,0.35)] outline-none"
+        className="pointer-events-auto max-h-[calc(var(--vh-bu)*100-var(--cao-dau,0px)-var(--cao-day,0px)-6rem)] w-[26rem] max-w-[calc(var(--vw-bu)*100-2rem)] overflow-y-auto rounded-xl border border-tim-vien bg-white text-[13px] shadow-[0_12px_32px_-12px_rgba(26,37,51,0.35)] outline-none"
         onKeyDown={(e) => {
           if (e.key === "Escape" && !e.nativeEvent.isComposing) {
             e.stopPropagation();
@@ -107,7 +118,7 @@ export function BongBong({ children, dangGhi, tuMo = false }: { children: ReactN
       <button
         ref={nut}
         type="button"
-        aria-label={dangGhi ? "Trợ lý điền phiếu, đang ghi âm" : "Trợ lý điền phiếu"}
+        aria-label={dangGhi ? `${nhan}, đang ghi âm` : nhan}
         aria-expanded={mo}
         aria-controls="khung-tro-ly"
         title="Trợ lý (F2)"

@@ -16,8 +16,8 @@ type Cot = { key: "duong_dung" | "lieu_moi_lan" | "so_lan_ngay" | "thoi_diem" | 
 
 /** Cột trước và sau ô "Khi cần" */
 const COT_TRUOC: Cot[] = [
-  { key: "duong_dung", nhan: "Đường dùng", rong: "w-24" },
   { key: "lieu_moi_lan", nhan: "Liều/lần", rong: "w-20" },
+  { key: "duong_dung", nhan: "Đường dùng", rong: "w-24" },
 ];
 const COT_SAU: Cot[] = [
   { key: "so_lan_ngay", nhan: "Lần/ngày", rong: "w-16" },

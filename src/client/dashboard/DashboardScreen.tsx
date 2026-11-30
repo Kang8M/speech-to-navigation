@@ -170,7 +170,7 @@ export function DashboardScreen({ initialData, initialView }: Props) {
                 aria-pressed={view === key}
                 onClick={() => changeView(key)}
                 className={`border border-gray-300 px-3 py-1 text-[13px] first:rounded-l-sm last:rounded-r-sm last:border-l-0 ${
-                  view === key ? "border-emr-navy bg-emr-navy font-semibold text-white" : "bg-white text-ink hover:bg-soft"
+                  view === key ? "border-emr-muc bg-emr-muc font-semibold text-white" : "bg-white text-ink hover:bg-soft"
                 }`}
               >
                 {label}

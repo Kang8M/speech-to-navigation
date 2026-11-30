@@ -623,12 +623,12 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
                       aria-selected={tab === item.id}
                       onClick={() => setTab(item.id)}
                       className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-ef-xanh ${
-                        tab === item.id ? "border-ef-xanh font-semibold text-ef-dam" : "border-transparent text-ef-phu hover:text-ef-dam"
+                        tab === item.id ? "border-emr-muc bg-emr-muc font-semibold text-white" : "border-transparent text-ef-phu hover:text-ef-dam"
                       }`}
                     >
                       {item.nhan}
                       {coGoiY[item.id] && (
-                        <span className="text-tim" title="Có gợi ý theo chẩn đoán">
+                        <span className={tab === item.id ? "text-white" : "text-tim"} title="Có gợi ý theo chẩn đoán">
                           <Sparkles size={14} aria-hidden="true" />
                         </span>
                       )}

@@ -3,7 +3,7 @@
 import { ArrowLeft, TriangleAlert, X } from "lucide-react";
 import { useEform } from "@/client/eform/EformContext";
 import { chanDoanChinh } from "@/client/eform/BanIn";
-import { BTN_CHINH, BTN_OUTLINE } from "@/client/eform/fields";
+import { BTN_OUTLINE } from "@/client/eform/fields";
 import { nhanIcd } from "@/client/eform/IcdField";
 import type { DongChiDinh } from "@/shared/eform/dien-phieu";
 import { chiaNhom, thanhTien, vnd } from "@/shared/eform/goi-chi-dinh";
@@ -183,7 +183,7 @@ export function XacNhanChiDinh({
           <button type="button" className={BTN_OUTLINE} onClick={onQuayLai}>
             Thêm chỉ định
           </button>
-          <button type="button" className={BTN_CHINH} disabled={Boolean(loi)} title={loi || undefined} onClick={() => onXacNhan(tongTien)}>
+          <button type="button" className="rounded-md bg-emr-luu px-4 py-1.5 text-sm font-semibold text-emr-luu-chu hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ef-xanh" disabled={Boolean(loi)} title={loi || undefined} onClick={() => onXacNhan(tongTien)}>
             Xác nhận chỉ định
           </button>
         </span>

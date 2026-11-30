@@ -4,6 +4,15 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Giao diện giống EMR phần C: tab phiếu, nút Xác nhận chỉ định, cột đơn thuốc, màu Lịch khám
+- **Loại:** Giao diện
+- **Thay đổi:** (1) `EformScreen.tsx`: tab Phiếu khám/Chỉ định/Đơn thuốc đang chọn nền `emr-muc` chữ trắng (trước: gạch chân xanh `ef-xanh`), tab khác giữ nguyên; biểu tượng gợi ý của tab đang chọn đổi sang trắng cho đọc được. (2) `XacNhanChiDinh.tsx`: nút "Xác nhận chỉ định" dùng `emr-luu` chữ `emr-luu-chu` như nút Lưu (trước: `BTN_CHINH` xanh); nút khác không đổi. (3) `DonThuocTab.tsx`: cột Liều/lần đứng trước Đường dùng (đổi thứ tự mảng `COT_TRUOC`, tiêu đề, ô và thứ tự Tab đi theo; độ rộng, logic Tổng SL không đổi). (4) `DashboardScreen.tsx`: nút kiểu xem đang chọn (Danh sách / Lịch theo giờ) `emr-navy` thành `emr-muc`.
+- **Lý do:** bác sĩ quen EMR thấy cùng tông thanh mục và nút lưu; chỉ đổi màu và thứ tự cột, không đổi bố cục.
+- **Cố ý KHÔNG làm:** cột "Dịch vụ đã chọn + giá" và dòng tổng tiền ở bước chỉ định (đã bỏ khỏi phạm vi, tránh thêm khối làm rối); chữ tiêu đề `emr-navy`, badge trạng thái ca, đầu khối sáng/chiều của lịch (vàng và navy phân biệt buổi), màn lượt khám, `/ket-qua`, bong bóng Trợ lý (tím riêng) giữ nguyên vì đã hợp tông.
+- **File:** `src/client/eform/EformScreen.tsx`, `src/client/eform/XacNhanChiDinh.tsx`, `src/client/eform/DonThuocTab.tsx`, `src/client/dashboard/DashboardScreen.tsx`
+- **Kiểm tra:** `npx tsc --noEmit` sạch, `npm run lint` 0 lỗi/6 cảnh báo, `npm test` 573/0, `npm run build` qua.
+- **Ảnh hưởng:** `COT_TRUOC` chỉ dùng trong `DonThuocTab.tsx`; `BanIn.tsx` và dữ liệu không đổi.
+
 ### Trợ lý trang ngoài: sửa hai lỗi hiểu nhầm ngày (sau review)
 - **Loại:** Sửa lỗi
 - **Thay đổi:** `src/shared/tro-ly-ngoai/lenh.ts`: (1) chữ lẻ "nay", "mai", "qua", "mốt" chỉ là ngày khi câu có "lịch"/"xem"/"sang" hoặc chỉ có đúng chữ đó ("hôm nay", "ngày mai", "hôm qua", "ngày kia" vẫn như cũ); (2) ngày d/m không ghi năm lấy năm (trước/nay/sau) cho ngày gần hôm nay nhất, thay vì luôn lấy năm nay.

@@ -4,6 +4,13 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Sửa lỗi: bong bóng Trợ lý đang mở che menu In ▾, bấm "Phiếu khám"/"Đơn thuốc" không ăn (bước G1.9)
+- **Loại:** Sửa lỗi, Giao diện
+- **Thay đổi:** Lớp bọc `fixed z-40` của bong bóng (`BongBong.tsx`) rộng bằng khung 26rem và cao tới nút tròn; vùng trống giữa khung và nút nằm đè lên menu In ▾ (menu `z-50` nhưng ở trong thanh đáy `sticky z-30` nên vẫn thấp hơn). Lớp bọc nay `pointer-events-none`, khung và nút tròn `pointer-events-auto`: menu nhìn thấy được thì bấm được.
+- **Lý do:** Lượt thử trình duyệt G1.9 (Chrome, khung 1277×571 và 621×527): sau khi điền mẫu, bong bóng còn mở, bấm chuột vào In ▾ › Phiếu khám không có gì xảy ra (bấm bằng JS thì được). `document.elementFromPoint` ở giữa mục menu trả về lớp bọc bong bóng.
+- **File:** `src/client/eform/BongBong.tsx`, `docs/CHANGELOG.md`.
+- **Kiểm tra:** thử lại bằng chuột thật trên trình duyệt: mở bong bóng → In ▾ › Phiếu khám hiện hộp "Còn 1 ô cần xem lại · Khám chuyên khoa TMH" → Vẫn in: gọi in, hồ sơ lên phiên bản 3, ghi nhận duyệt ngầm phần Kết luận (phần ban đầu bỏ qua vì chẩn đoán kèm theo của mẫu còn giai đoạn "Chưa rõ"), bản in ghi "Bản in phiếu khám · phiên bản hồ sơ 3". In ▾ › Đơn thuốc hiện thêm lỗi đơn "Budesonid xịt mũi: không xác định được Tổng SL" → Vẫn in: bản in "Bản in đơn thuốc · phiên bản hồ sơ 3". `npm test`, `npm run lint`, `npx tsc --noEmit` như mục dưới.
+
 ### Sửa sau review G1.8: cảnh báo đơn thuốc khi in, duyệt ngầm đúng phần đang in, chặn quay lại khi ghi âm
 - **Loại:** Logic, Giao diện
 - **Thay đổi:**

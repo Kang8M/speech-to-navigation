@@ -73,7 +73,8 @@ export function BongBong({ children, dangGhi, tuMo = false }: { children: ReactN
   }, [mo]);
 
   return (
-    <div className="fixed right-4 bottom-[calc(var(--cao-day)+1rem)] z-40 flex flex-col items-end gap-2 sm:right-6 print:hidden">
+    // Lớp bọc không nhận chuột: vùng trống giữa khung và nút tròn từng che menu In ▾ của thanh đáy (bấm "Phiếu khám" không ăn khi bong bóng mở)
+    <div className="pointer-events-none fixed right-4 bottom-[calc(var(--cao-day)+1rem)] z-40 flex flex-col items-end gap-2 sm:right-6 print:hidden">
       <div
         ref={khung}
         id="khung-tro-ly"
@@ -81,7 +82,7 @@ export function BongBong({ children, dangGhi, tuMo = false }: { children: ReactN
         aria-label="Trợ lý điền phiếu"
         tabIndex={-1}
         hidden={!mo}
-        className="max-h-[calc(100vh-var(--cao-dau)-var(--cao-day)-6rem)] w-[26rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-tim-vien bg-white text-[13px] shadow-[0_12px_32px_-12px_rgba(26,37,51,0.35)] outline-none"
+        className="pointer-events-auto max-h-[calc(100vh-var(--cao-dau)-var(--cao-day)-6rem)] w-[26rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-tim-vien bg-white text-[13px] shadow-[0_12px_32px_-12px_rgba(26,37,51,0.35)] outline-none"
         onKeyDown={(e) => {
           if (e.key === "Escape" && !e.nativeEvent.isComposing) {
             e.stopPropagation();
@@ -110,7 +111,7 @@ export function BongBong({ children, dangGhi, tuMo = false }: { children: ReactN
         aria-expanded={mo}
         aria-controls="khung-tro-ly"
         title="Trợ lý (F2)"
-        className={`relative flex h-12 w-12 items-center justify-center rounded-full bg-tim text-lg text-white shadow-lg hover:opacity-90 ${FOCUS}`}
+        className={`pointer-events-auto relative flex h-12 w-12 items-center justify-center rounded-full bg-tim text-lg text-white shadow-lg hover:opacity-90 ${FOCUS}`}
         onClick={() => doiTrangThai(!moRef.current)}
       >
         <Sparkles className="size-5" aria-hidden />

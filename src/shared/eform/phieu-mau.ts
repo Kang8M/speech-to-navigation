@@ -4,6 +4,7 @@
 import type { PipelineResult } from "../api";
 import { expandAbbreviations, foldKeepLength, normalizeVi } from "../normalize";
 import type { Draft, FieldValue, Values, VietTat } from "../types";
+import type { SinhHieu } from "./types";
 
 /** Một mẫu trong data/eform/phieu-mau.json */
 export interface PhieuMauGoc {
@@ -181,6 +182,50 @@ export function dienChoTrongNhap(nhap: Draft, chiTiet: string, vietTat: VietTat)
       form,
       Array.isArray(value) ? value.map((row) => dienValues(row, chiTiet, vietTat)) : dienValues(value, chiTiet, vietTat),
     ]),
+  );
+}
+
+const CHO_SO_DEM = /\[số\](\s+)(ngày|tuần|tháng|năm|giờ|lần)/giu;
+const soVN = (n: number) => String(n).replace(".", ",");
+
+/**
+ * Đoán nốt các chỗ trống mà bác sĩ không nói tới, để phiếu không còn [..] (người dùng chốt 30/11):
+ * [số] độ/mmHg/%/kg lấy từ sinh hiệu; [số] ngày/tháng… thành "vài ngày"; [a|b|c] lấy lựa chọn đầu.
+ * Chạy SAU dienChoTrong (chỗ bác sĩ đã nói thì giữ). Ô bị đổi vẫn tô vàng "cần xem lại" (ganNguonMau).
+ * Ngoặc một vế như [VA], [cảm thường] là tên ICD, không phải chỗ trống: giữ nguyên.
+ */
+export function doanChoTrong(text: string, sh?: Partial<SinhHieu>, ghi?: string[]): string {
+  const tuSinhHieu: Record<string, string | null> = {
+    "độ": sh?.nhiet_do ? soVN(sh.nhiet_do) : null,
+    mmhg: sh?.ha_tam_thu && sh.ha_tam_truong ? `${sh.ha_tam_thu}/${sh.ha_tam_truong}` : null,
+    "%": sh?.spo2 ? String(sh.spo2) : null,
+    kg: sh?.can_nang ? soVN(sh.can_nang) : null,
+  };
+  return text
+    .replace(/\[số\](\s*)(độ|mmHg|%|kg)/giu, (cho, cach: string, donVi: string) => {
+      const so = tuSinhHieu[donVi.toLowerCase()];
+      if (so) ghi?.push(`${so} ${donVi} (lấy từ sinh hiệu)`);
+      return so ? `${so}${cach}${donVi}` : cho;
+    })
+    .replace(CHO_SO_DEM, (_cho, cach: string, donVi: string) => {
+      ghi?.push(`"vài ${donVi}"`);
+      return `vài${cach}${donVi}`;
+    })
+    .replace(/(^|[.!?]\s+|\n)vài/g, "$1Vài")
+    .replace(CHO_CHON, (cho, noiDung: string) => {
+      if (!noiDung.includes("|")) return cho;
+      const chon = noiDung.split("|")[0];
+      ghi?.push(`"${chon}" (có thể là ${noiDung.split("|").slice(1).join(", ")})`);
+      return chon;
+    });
+}
+
+/** doanChoTrong cho mọi trường chữ của bản nháp */
+export function doanChoTrongNhap(nhap: Draft, sh?: Partial<SinhHieu>): Draft {
+  const doan = (values: Values): Values =>
+    Object.fromEntries(Object.entries(values).map(([k, v]) => [k, typeof v === "string" ? doanChoTrong(v, sh) : v]));
+  return Object.fromEntries(
+    Object.entries(nhap).map(([form, value]) => [form, Array.isArray(value) ? value.map(doan) : doan(value)]),
   );
 }
 

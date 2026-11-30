@@ -66,7 +66,7 @@ function DateField({ id, label, type }: { id: string; label: string; type: "date
   return (
     <label id={anchorId(id)} className="block scroll-mt-36">
       <span className="mb-1 block">
-        <FieldLabel id={id} label={label} nguon={field.nguon} />
+        <FieldLabel label={label} nguon={field.nguon} />
       </span>
       <input type={type} value={field.value} onChange={(e) => edit(id, e.target.value)} className={inputClass(field.nguon)} />
     </label>
@@ -135,7 +135,7 @@ function DanhGiaChung() {
           <>
             <fieldset>
               <legend className="mb-1">
-                <FieldLabel id="di_ung_loai" label="Loại dị ứng" nguon={loaiDiUng.nguon} />
+                <FieldLabel label="Loại dị ứng" nguon={loaiDiUng.nguon} />
               </legend>
               <div className="flex flex-wrap gap-1.5">
                 {tuyChon.loai_di_ung.map((loai) => (

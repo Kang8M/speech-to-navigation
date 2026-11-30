@@ -7,7 +7,7 @@ import { khoaDong } from "./goi-y";
 import type { LenhDien } from "./lenh-nhanh";
 import { datGoTat, ganNguonMau } from "./nguon-mau";
 import { chuanHoaNguonThuoc } from "./don-thuoc";
-import { icdTheoMau } from "./phieu-mau";
+import { doanChoTrong, doanChoTrongNhap, icdTheoMau } from "./phieu-mau";
 import type { EformData, Nguon, Truong } from "./types";
 
 export interface ApLenh {
@@ -26,6 +26,8 @@ export interface ApLenh {
   soO: number;
   /** Số chỗ vàng cần xem: ô nguồn "xem" và dòng chỉ định/thuốc nguồn "xem" */
   soVang: number;
+  /** Ô có chỗ máy tự đoán (bác sĩ không nói tới): id → các chỗ đã đoán, để nhắc nhỏ dưới ô */
+  doan: Record<string, string[]>;
 }
 
 const TRONG: Truong = { value: "", nguon: null };
@@ -40,6 +42,7 @@ export function apKetQuaLenh(kq: LenhDien, data: EformData, get: (id: string) =>
   let boQua = 0;
   let chiDinhThem: DongChiDinh[] = [];
   let thuocThem: DongThuoc[] = [];
+  const doan: Record<string, string[]> = {};
 
   if (mau) {
     const ketQua = kq.ketQua ?? mau.ketQua;
@@ -52,9 +55,16 @@ export function apKetQuaLenh(kq: LenhDien, data: EformData, get: (id: string) =>
         clinicalOnly: true,
         kemThuoc: true,
       });
-    const moi = dien(ketQua.draft, ketQua.matches);
+    // Chỗ trống bác sĩ không nói tới: máy đoán nốt (sinh hiệu, "vài ngày", lựa chọn đầu), ô vẫn tô vàng
+    const moi = dien(doanChoTrongNhap(ketQua.draft, data.ca?.sinh_hieu), ketQua.matches);
     const goc = dien(mau.ketQua.draft, mau.ketQua.matches);
     truong = ganNguonMau(moi.truong, goc.truong);
+    // Ghi lại chỗ nào là máy đoán: chạy lại bản chưa đoán, ô nào còn [..] thì đoán lại có ghi chú (cùng kết quả)
+    for (const [id, t] of Object.entries(dien(ketQua.draft, ketQua.matches).truong)) {
+      const ghi: string[] = [];
+      doanChoTrong(t.value, data.ca?.sinh_hieu, ghi);
+      if (ghi.length > 0) doan[id] = ghi;
+    }
     for (const muc of moi.daDien) nhan[muc.id] = muc.nhan;
     boQua = moi.boQua.length;
 
@@ -136,5 +146,7 @@ export function apKetQuaLenh(kq: LenhDien, data: EformData, get: (id: string) =>
     thongBao,
     soO: n,
     soVang: vang,
+    // Ô bị gõ tắt ghi đè sau đó không còn là chữ máy đoán
+    doan: Object.fromEntries(Object.entries(doan).filter(([id]) => truong[id]?.nguon === "xem")),
   };
 }

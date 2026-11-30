@@ -20,15 +20,14 @@ import { FOCUS } from "@/client/chung/kieu-tro-ly";
 
 export type TabId = "phieu" | "chi_dinh" | "don_thuoc";
 
-/** Kết quả áp một mẫu hoặc gõ tắt vào phiếu, cho dòng "Đã điền N ô · M ô cần xem [Xem] [Hoàn tác]" */
+/** Kết quả áp một mẫu hoặc gõ tắt vào phiếu: chỉ đọc cho trình đọc màn hình và giữ nút Hoàn tác.
+ * Không hiện dòng đếm "N ô cần xem" (30/11): số đó không cập nhật khi bác sĩ sửa, ô vàng trên phiếu đã đủ. */
 export interface KetQuaApLenh {
   thongBao: string;
   soO: number;
   soVang: number;
   soChiDinh: number;
   soThuoc: number;
-  /** Đưa con trỏ tới chỗ vàng đầu tiên; không có chỗ vàng thì không có */
-  xem?: () => void;
   hoanTac: () => void;
 }
 
@@ -297,83 +296,79 @@ export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, vanBanDau,
     <div className="flex flex-col gap-2.5 text-[13px]">
       {bridge && !canWrite && <p role="status" className="rounded-md bg-ef-nen px-3 py-2 text-xs text-ef-phu">Lượt khám không ở trạng thái Đang khám nên chưa ghi âm hoặc gửi Trợ lý AI. Đổi Trạng thái về Đang khám để làm tiếp.</p>}
 
-      <div className="relative">
-        <label htmlFor="o-tro-ly" className="mb-1 block text-xs font-semibold text-ef-chu">Gõ mẫu, gõ tắt hoặc mô tả ca</label>
-        <textarea
-          id="o-tro-ly"
-          aria-label="Gõ mẫu, gõ tắt hoặc mô tả ca"
-          aria-autocomplete="list"
-          aria-controls={goiY.length > 0 ? "goi-y-mau" : undefined}
-          aria-activedescendant={chonGoiY >= 0 && goiY[chonGoiY] ? `goi-y-${goiY[chonGoiY].id}` : undefined}
-          rows={text.includes("\n") || text.length > 70 || interim ? 5 : 2}
-          value={interim ? noiChu(text, interim, noiTiepMic) : text}
-          readOnly={dangNghe}
-          onChange={(event) => { suaChu(event.target.value); setAnGoiY(false); setChonGoiY(-1); setThongBaoLenh(""); onBatDau("go", false); }}
-          onKeyDown={(event) => {
-            if (event.nativeEvent.isComposing) return;
-            if (goiY.length > 0 && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
-              event.preventDefault();
-              const buoc = event.key === "ArrowDown" ? 1 : -1;
-              // Vòng qua -1 (chưa chọn) → 0 … n-1 → -1
-              setChonGoiY((i) => {
-                const next = i + buoc;
-                return next < -1 ? goiY.length - 1 : next >= goiY.length ? -1 : next;
-              });
-              return;
-            }
-            if (event.key === "Escape" && goiY.length > 0) {
-              event.stopPropagation();
-              setAnGoiY(true);
-              setChonGoiY(-1);
-              return;
-            }
-            if (event.key === "Enter" && !event.shiftKey) {
-              event.preventDefault();
-              guiDi();
-            }
-          }}
-          placeholder="Vd: viêm họng cấp, sốt 38 · gõ tắt · hoặc kể ca bệnh. Enter để điền, Shift+Enter xuống dòng"
-          className="w-full resize-y rounded-lg border border-ef-vien bg-white px-3 py-2 text-sm leading-6 text-ef-chu outline-none placeholder:text-ef-phu/80 focus:border-tim focus:ring-2 focus:ring-tim/20"
-        />
-        {goiY.length > 0 && (
-          <ul id="goi-y-mau" role="listbox" aria-label="Mẫu phiếu khớp chữ đang gõ" className="absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-lg border border-tim-vien bg-white py-1 shadow-lg">
-            {goiY.map((mau, i) => (
-              <li
-                key={mau.id}
-                id={`goi-y-${mau.id}`}
-                role="option"
-                aria-selected={i === chonGoiY}
-                className={`cursor-pointer px-3 py-1.5 ${i === chonGoiY ? "bg-tim-nhat" : "hover:bg-ef-nen"}`}
-                onMouseDown={(event) => { event.preventDefault(); chonMau(mau); }}
-              >
-                <span className="font-medium text-ef-chu">{mau.ten}</span>
-                {mau.bi_danh.length > 0 && <span className="ml-1.5 text-xs text-ef-phu">{mau.bi_danh.slice(0, 3).join(", ")}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      {/* Thu/mở giống mục "Tóm tắt buổi khám & ghi âm" (góp ý người dùng 30/11). Đóng thì chỉ ẩn, chữ đang gõ vẫn giữ */}
+      <details open className="rounded-lg border border-ef-vien px-3 py-2">
+        <summary className="cursor-pointer text-[13px] font-semibold text-ef-dam">Gõ mẫu, gõ tắt hoặc mô tả ca</summary>
+        <div className="mt-2 flex flex-col gap-2.5">
+          <div className="relative">
+            <textarea
+              id="o-tro-ly"
+              aria-label="Gõ mẫu, gõ tắt hoặc mô tả ca"
+              aria-autocomplete="list"
+              aria-controls={goiY.length > 0 ? "goi-y-mau" : undefined}
+              aria-activedescendant={chonGoiY >= 0 && goiY[chonGoiY] ? `goi-y-${goiY[chonGoiY].id}` : undefined}
+              rows={text.includes("\n") || text.length > 70 || interim ? 5 : 2}
+              value={interim ? noiChu(text, interim, noiTiepMic) : text}
+              readOnly={dangNghe}
+              onChange={(event) => { suaChu(event.target.value); setAnGoiY(false); setChonGoiY(-1); setThongBaoLenh(""); onBatDau("go", false); }}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
+                if (goiY.length > 0 && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+                  event.preventDefault();
+                  const buoc = event.key === "ArrowDown" ? 1 : -1;
+                  // Vòng qua -1 (chưa chọn) → 0 … n-1 → -1
+                  setChonGoiY((i) => {
+                    const next = i + buoc;
+                    return next < -1 ? goiY.length - 1 : next >= goiY.length ? -1 : next;
+                  });
+                  return;
+                }
+                if (event.key === "Escape" && goiY.length > 0) {
+                  event.stopPropagation();
+                  setAnGoiY(true);
+                  setChonGoiY(-1);
+                  return;
+                }
+                if (event.key === "Enter" && !event.shiftKey) {
+                  event.preventDefault();
+                  guiDi();
+                }
+              }}
+              placeholder="Vd: viêm họng cấp, sốt 38 · gõ tắt · hoặc kể ca bệnh. Enter để điền, Shift+Enter xuống dòng"
+              className="w-full resize-y rounded-lg border border-ef-vien bg-white px-3 py-2 text-sm leading-6 text-ef-chu outline-none placeholder:text-ef-phu/80 focus:border-tim focus:ring-2 focus:ring-tim/20"
+            />
+            {goiY.length > 0 && (
+              <ul id="goi-y-mau" role="listbox" aria-label="Mẫu phiếu khớp chữ đang gõ" className="absolute inset-x-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-lg border border-tim-vien bg-white py-1 shadow-lg">
+                {goiY.map((mau, i) => (
+                  <li
+                    key={mau.id}
+                    id={`goi-y-${mau.id}`}
+                    role="option"
+                    aria-selected={i === chonGoiY}
+                    className={`cursor-pointer px-3 py-1.5 ${i === chonGoiY ? "bg-tim-nhat" : "hover:bg-ef-nen"}`}
+                    onMouseDown={(event) => { event.preventDefault(); chonMau(mau); }}
+                  >
+                    <span className="font-medium text-ef-chu">{mau.ten}</span>
+                    {mau.bi_danh.length > 0 && <span className="ml-1.5 text-xs text-ef-phu">{mau.bi_danh.slice(0, 3).join(", ")}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
-      <div className="flex items-center gap-2">
-        <button type="button" className={`${NUT_GUI} ml-auto`} disabled={loading || !text.trim() || dangNghe || Boolean(bridge?.recordingActive)} onClick={guiDi}>
-          {loading ? "Đang xử lý…" : "Điền"}
-        </button>
-      </div>
+          <div className="flex items-center gap-2">
+            {ketQuaAp && <>
+              <span role="status" className="sr-only">{tieuDeKetQua}{ketQuaAp.soVang > 0 ? `, ${ketQuaAp.soVang} ô cần xem lại (tô vàng)` : ""}</span>
+              <button type="button" className={NUT_LINK} title="Trả phiếu về như trước lần điền vừa rồi" onClick={() => { ketQuaAp.hoanTac(); setKetQuaAp(null); setThongBaoLenh("Đã hoàn tác lần điền vừa rồi."); }}>Hoàn tác lần điền</button>
+            </>}
+            <button type="button" className={`${NUT_GUI} ml-auto`} disabled={loading || !text.trim() || dangNghe || Boolean(bridge?.recordingActive)} onClick={guiDi}>
+              {loading ? "Đang xử lý…" : "Điền"}
+            </button>
+          </div>
 
-      {ketQuaAp && (
-        <div role="status" title={ketQuaAp.thongBao} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-tim-nhat/60 px-3 py-1.5 text-xs text-ef-chu">
-          <Check className="size-3.5 text-tim" aria-hidden />
-          <span>
-            {tieuDeKetQua}
-            {ketQuaAp.soVang > 0 && <> · <span className="font-semibold text-xem">{ketQuaAp.soVang} ô cần xem</span></>}
-          </span>
-          <span className="ml-auto flex gap-1">
-            {ketQuaAp.xem && <button type="button" className={NUT_LINK} onClick={ketQuaAp.xem}>Xem</button>}
-            <button type="button" className={NUT_LINK} onClick={() => { ketQuaAp.hoanTac(); setKetQuaAp(null); setThongBaoLenh("Đã hoàn tác lần điền vừa rồi."); }}>Hoàn tác</button>
-          </span>
+          {thongBaoLenh && <p role="status" className="text-xs text-ef-chu">{thongBaoLenh}</p>}
         </div>
-      )}
-      {thongBaoLenh && <p role="status" className="text-xs text-ef-chu">{thongBaoLenh}</p>}
+      </details>
       {choChon && (
         <div className="flex flex-wrap gap-1.5">
           {choChon.cacMau.map((mau) => (

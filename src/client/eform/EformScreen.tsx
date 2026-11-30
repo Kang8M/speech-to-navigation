@@ -251,10 +251,13 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
     finally { setLoadingRecord(false); }
   };
 
+  /** Ô có chỗ máy đoán: id → câu nhắc nhỏ dưới ô (chỉ hiện khi ô còn vàng: sửa ô, Lưu hoặc Hoàn tác thì mất) */
+  const [canhBao, setCanhBao] = useState<Record<string, string>>({});
   const api = useMemo<EformApi>(
     () => ({
       data,
       notify,
+      canhBao: (id) => (fields[id]?.nguon === "xem" ? canhBao[id] : undefined),
       get: (id) => fields[id] ?? EMPTY,
       edit: (id, value) =>
         setFields((prev) => ({ ...prev, [id]: { value, nguon: afterEdit(prev[id]?.nguon) } })),
@@ -283,7 +286,7 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
         },
       },
     }),
-    [data, fields, notify, tabBat, daQuenTab],
+    [data, fields, notify, tabBat, daQuenTab, canhBao],
   );
 
   const goTo = (id: string) => {
@@ -448,6 +451,17 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
     const truocTruong = Object.fromEntries(daDoi.map((id) => [id, fields[id] ?? EMPTY]));
     const truocMau = new Set(daDoi.filter((id) => oTuMau.has(id)));
     const truocKhongKeDon = khongKeDon;
+    const truocCanhBao = canhBao;
+    if (daDoi.length > 0) {
+      setCanhBao((prev) => {
+        const moi = { ...prev };
+        for (const id of daDoi) {
+          if (r.doan[id]) moi[id] = `Máy đoán: ${r.doan[id].join("; ")}. Xem lại.`;
+          else delete moi[id];
+        }
+        return moi;
+      });
+    }
     if (daDoi.length > 0) setFields((prev) => ({ ...prev, ...r.truong }));
     if (r.chiDinhThem.length > 0) setChiDinh((prev) => [...prev, ...r.chiDinhThem]);
     if (r.thuocThem.length > 0) setDonThuoc([...donThuoc, ...r.thuocThem]);
@@ -470,16 +484,9 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
     if (mauId) setLuot((prev) => ({ ...prev, mauId }));
     batDauNhap("go", false);
 
-    const oXem = daDoi.find((id) => r.truong[id].nguon === "xem");
-    const xem = oXem
-      ? () => goTo(oXem)
-      : r.chiDinhThem.some((row) => row.nguon === "xem")
-        ? () => setTab("chi_dinh")
-        : r.thuocThem.some((row) => row.nguon === "xem")
-          ? () => setTab("don_thuoc")
-          : undefined;
     const hoanTac = () => {
       if (daDoi.length > 0) {
+        setCanhBao(truocCanhBao);
         setFields((prev) => {
           const next = { ...prev };
           for (const id of daDoi) if (prev[id] === r.truong[id]) next[id] = truocTruong[id];
@@ -497,7 +504,7 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
         setKhongKeDon(truocKhongKeDon);
       }
     };
-    return { thongBao: r.thongBao, soO: r.soO, soVang: r.soVang, soChiDinh: r.chiDinhThem.length, soThuoc: r.thuocThem.length, xem, hoanTac };
+    return { thongBao: r.thongBao, soO: r.soO, soVang: r.soVang, soChiDinh: r.chiDinhThem.length, soThuoc: r.thuocThem.length, hoanTac };
   };
 
   /** Ghi số đo lượt thử vào data/sessions/ (chỉ số đếm), hiện ở trang Kết quả thử nghiệm. Trả câu báo thêm */

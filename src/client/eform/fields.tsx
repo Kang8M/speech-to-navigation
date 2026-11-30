@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, ChevronUp, Sparkles, TriangleAlert } from "lucide-react";
+import { ChevronDown, ChevronUp, Sparkles, TriangleAlert } from "lucide-react";
 import { useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useEform } from "@/client/eform/EformContext";
 import { cauThuVien, khoCau, maGoTatCuaO, nhanGoiY, O_XUONG_DONG, timGoiYTab, type NguCanh } from "@/shared/eform/goi-y-tab";
@@ -53,28 +53,13 @@ export function BcytTag() {
   );
 }
 
-/** Nút bỏ đánh dấu "cần xem lại" ngay tại trường, bác sĩ không phải sang cột Trợ lý AI */
-function XacNhanButton({ id }: { id: string }) {
-  const { get, put } = useEform();
-  return (
-    <button
-      type="button"
-      title="Giá trị đã đúng, bỏ đánh dấu cần xem lại"
-      onClick={() => put(id, get(id).value, "ai")}
-      className={`rounded-full border border-xem/50 bg-white px-2 py-px text-xs font-semibold text-xem hover:bg-xem-nhat ${FOCUS}`}
-    >
-      <Check className="inline size-[1em] align-[-0.125em]" /> Đúng
-    </button>
-  );
-}
-
-export function FieldLabel({ label, nguon, bcyt, id }: { label: string; nguon?: Nguon | null; bcyt?: boolean; id?: string }) {
+export function FieldLabel({ label, nguon, bcyt }: { label: string; nguon?: Nguon | null; bcyt?: boolean }) {
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       <span className="text-[13px] font-semibold text-ef-chu">{label}</span>
       {bcyt && <BcytTag />}
-      <SourceBadge nguon={nguon ?? null} />
-      {id && nguon === "xem" && <XacNhanButton id={id} />}
+      {/* Ô "cần xem lại" chỉ tô vàng, không hiện nhãn và nút Đúng (góp ý BS 30/11): sửa ô thì thành "Đã sửa" */}
+      {nguon === "xem" ? <span className="sr-only">(cần xem lại)</span> : <SourceBadge nguon={nguon ?? null} />}
     </span>
   );
 }
@@ -132,8 +117,9 @@ function useNguCanh(): NguCanh {
 }
 
 export function TextBox({ id, label, rows = 2, bcyt, actions, children }: TextBoxProps) {
-  const { data, get, edit, goiYTab } = useEform();
+  const { data, get, edit, goiYTab, canhBao } = useEform();
   const field = get(id);
+  const nhac = canhBao?.(id);
   const nguCanh = useNguCanh();
   const kho = useMemo(() => khoCau(id, data, nguCanh), [id, data, nguCanh]);
   const maGoTat = useMemo(() => maGoTatCuaO(id, data.goTat), [id, data.goTat]);
@@ -169,7 +155,7 @@ export function TextBox({ id, label, rows = 2, bcyt, actions, children }: TextBo
   return (
     <div id={anchorId(id)} className="scroll-mt-36">
       <div className="mb-0.5 flex flex-wrap items-center justify-between gap-2">
-        <FieldLabel id={id} label={label} nguon={field.nguon} bcyt={bcyt} />
+        <FieldLabel label={label} nguon={field.nguon} bcyt={bcyt} />
         {actions && <div className="flex flex-wrap gap-1.5">{actions}</div>}
       </div>
       {/* Ô nhập và lớp chữ mờ chồng lên nhau trong cùng một ô lưới: lớp chữ mờ có cùng khung chữ nên dòng xuống y hệt,
@@ -207,6 +193,7 @@ export function TextBox({ id, label, rows = 2, bcyt, actions, children }: TextBo
           <span className="invisible">{"​"}</span>
         </div>
       </div>
+      {nhac && <p className="mt-1 text-xs text-xem">{nhac}</p>}
       {goiY && !goiYTab.daQuen && (
         <p id={`${anchorId(id)}-goi-y`} className="mt-1 text-xs text-ef-phu">
           <kbd className="rounded border border-ef-vien bg-ef-nen px-1 font-sans">Tab</kbd> để nhận gợi ý,{" "}
@@ -228,7 +215,7 @@ export function RadioField({ id, label, options }: { id: string; label: string; 
   return (
     <fieldset id={anchorId(id)} className="scroll-mt-36">
       <legend className="mb-0.5">
-        <FieldLabel id={id} label={label} nguon={field.nguon} />
+        <FieldLabel label={label} nguon={field.nguon} />
       </legend>
       <div className="flex flex-wrap gap-1.5">
         {options.map((option) => (

@@ -39,13 +39,13 @@ test("ngày trước/sau tính từ ngày đang xem", () => {
   assert.equal(ngayCua("hôm sau", "2026-12-05"), "2026-12-06");
 });
 
-test("ngày d/m, d-m, d/m/y; thiếu năm lấy năm hôm nay", () => {
+test("ngày d/m, d-m, d/m/y; thiếu năm lấy năm gần hôm nay nhất", () => {
   assert.equal(ngayCua("sang ngày 2/12"), "2026-12-02");
   assert.equal(ngayCua("2/12"), "2026-12-02");
   assert.equal(ngayCua("2-12"), "2026-12-02");
   assert.equal(ngayCua("02/12/2026"), "2026-12-02");
   assert.equal(ngayCua("ngày 5/1/2027"), "2027-01-05");
-  assert.equal(ngayCua("ngày 5 tháng 1"), "2026-01-05");
+  assert.equal(ngayCua("ngày 5 tháng 1"), "2027-01-05");
 });
 
 test("ngày không hợp lệ", () => {
@@ -216,4 +216,22 @@ test("câu ví dụ trong huongDan và kho gợi ý đều hiểu được", () 
       assert.ok(r.loai === "lam" || r.loai === "chon_ca", `${t}: “${c}” → ${r.loai}`);
     }
   }
+});
+
+test("chữ lẻ nay/mai/qua không bị hiểu là ngày khi câu không nói về lịch", () => {
+  for (const cau of ["làm lại ca này đi", "tạo phiếu cho bệnh nhân này", "khám bệnh nhân này", "xóa ca này"]) {
+    assert.equal(ngayCua(cau, "2026-11-30", "luot"), null, cau);
+  }
+  for (const cau of ["chị Mai", "đau quá"]) assert.equal(ngayCua(cau), null, cau);
+  // Câu nói về lịch, hoặc chỉ có đúng chữ đó, vẫn là ngày
+  assert.equal(ngayCua("xem lịch mai"), "2026-12-01");
+  assert.equal(ngayCua("mai"), "2026-12-01");
+  assert.equal(ngayCua("lịch qua"), "2026-11-29");
+});
+
+test("ngày d/m không ghi năm lấy năm gần hôm nay nhất", () => {
+  assert.equal(ngayCua("xem lịch 2/1"), "2027-01-02");
+  assert.equal(ngayCua("29/11"), "2026-11-29");
+  assert.equal(ngayCua("15/6"), "2026-06-15");
+  assert.equal(ngayCua("xem lịch 29/2"), null, "29/2 không có trong 2025–2027");
 });

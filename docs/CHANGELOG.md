@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Trợ lý trang ngoài: sửa hai lỗi hiểu nhầm ngày (sau review)
+- **Loại:** Sửa lỗi
+- **Thay đổi:** `src/shared/tro-ly-ngoai/lenh.ts`: (1) chữ lẻ "nay", "mai", "qua", "mốt" chỉ là ngày khi câu có "lịch"/"xem"/"sang" hoặc chỉ có đúng chữ đó ("hôm nay", "ngày mai", "hôm qua", "ngày kia" vẫn như cũ); (2) ngày d/m không ghi năm lấy năm (trước/nay/sau) cho ngày gần hôm nay nhất, thay vì luôn lấy năm nay.
+- **Lý do:** review trước khi merge: "làm lại ca này đi", "tạo phiếu cho bệnh nhân này" ở màn lượt khám bị hiểu là "xem lịch hôm nay" và đưa bác sĩ rời trang; "chị Mai" nhảy sang ngày mai, "đau quá" sang hôm qua; cuối tháng 11 gõ "xem lịch 2/1" mở 02/01 của năm đã qua.
+- **File:** `src/shared/tro-ly-ngoai/lenh.ts`, `src/shared/tro-ly-ngoai/lenh.test.ts`
+- **Kiểm tra:** thêm 2 test; `npm test` 573/0, `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch, `npm run build` qua (trước khi sửa).
+- **Ảnh hưởng:** còn để sau (nhẹ): ca dở từ ngày trước cũng được khớp theo giờ/tên mà nút chọn không ghi ngày; mục Ghi âm của eForm thu gọn thì lỗi ghi âm tự dừng không thấy ngay.
+
 ### Tách hằng `FOCUS` của các bong bóng Trợ lý ra file dùng chung
 - **Loại:** Refactor
 - **Thay đổi:** thêm `src/client/chung/kieu-tro-ly.ts` (export `FOCUS`, viền tím khi dùng bàn phím); `BongBong.tsx`, `TroLyAi.tsx`, `TroLyNgoai.tsx` bỏ bản chép riêng, import từ đó.

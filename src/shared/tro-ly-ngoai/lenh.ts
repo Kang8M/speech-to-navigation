@@ -133,16 +133,33 @@ function dungNgay(y: number, m: number, d: number): string | null {
 
 const hai = (n: number) => String(n).padStart(2, "0");
 
+/** Năm (năm trước, năm nay, năm sau) làm ngày d/m gần `homNay` nhất; ngày không hợp lệ thì trả năm nay để báo lỗi */
+function namGanNhat(d: number, m: number, homNay: ClinicDate, hnY: number): number {
+  const goc = Date.parse(`${homNay}T00:00:00Z`);
+  let tot = hnY;
+  let lech = Infinity;
+  for (const y of [hnY - 1, hnY, hnY + 1]) {
+    const ngay = dungNgay(y, m, d);
+    if (!ngay) continue;
+    const x = Math.abs(Date.parse(`${ngay}T00:00:00Z`) - goc);
+    if (x < lech) [tot, lech] = [y, x];
+  }
+  return tot;
+}
+
 type KetQuaNgay = { ngay: ClinicDate } | { loi: string } | null;
 
 /** Tìm ngày trong câu đã chuẩn hóa; null = câu không nói về ngày. */
 function docNgay(t: string, nc: NguCanhLenh): KetQuaNgay {
   if (coCum(t, "ngay truoc|hom truoc")) return { ngay: shiftClinicDate(nc.ngayDangXem, -1) };
   if (coCum(t, "ngay sau|hom sau")) return { ngay: shiftClinicDate(nc.ngayDangXem, 1) };
-  if (coCum(t, "hom nay|hnay|nay")) return { ngay: nc.homNay };
-  if (coCum(t, "ngay mai|mai")) return { ngay: shiftClinicDate(nc.homNay, 1) };
-  if (coCum(t, "hom qua|hqua|qua")) return { ngay: shiftClinicDate(nc.homNay, -1) };
-  if (coCum(t, "ngay kia|mot|ngay mot")) return { ngay: shiftClinicDate(nc.homNay, 2) };
+  // Chữ lẻ "nay", "mai", "qua", "mốt" chỉ là ngày khi câu đang nói về lịch hoặc chỉ có đúng chữ đó:
+  // "làm lại ca này", "chị Mai", "đau quá" không phải câu đổi ngày.
+  const le = (tu: string) => t === tu || (coCum(t, "lich|xem|sang") && coCum(t, tu));
+  if (coCum(t, "hom nay|hnay") || le("nay")) return { ngay: nc.homNay };
+  if (coCum(t, "ngay mai|hom mai") || le("mai")) return { ngay: shiftClinicDate(nc.homNay, 1) };
+  if (coCum(t, "hom qua|hqua") || le("qua")) return { ngay: shiftClinicDate(nc.homNay, -1) };
+  if (coCum(t, "ngay kia|ngay mot") || le("mot")) return { ngay: shiftClinicDate(nc.homNay, 2) };
 
   const hnY = Number(nc.homNay.slice(0, 4));
   const dm =
@@ -151,7 +168,8 @@ function docNgay(t: string, nc: NguCanhLenh): KetQuaNgay {
   if (dm) {
     const d = Number(dm[1]);
     const m = Number(dm[2]);
-    const y = dm[3] ? (dm[3].length === 2 ? 2000 + Number(dm[3]) : Number(dm[3])) : hnY;
+    // Không ghi năm: lấy năm cho ngày gần hôm nay nhất (cuối tháng 11 gõ "2/1" là tháng 1 năm sau)
+    const y = dm[3] ? (dm[3].length === 2 ? 2000 + Number(dm[3]) : Number(dm[3])) : namGanNhat(d, m, nc.homNay, hnY);
     const ngay = dungNgay(y, m, d);
     return ngay ? { ngay } : { loi: `Ngày ${hai(d)}/${hai(m)}${dm[3] ? `/${y}` : ""} không có trong lịch.` };
   }

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import type { Draft } from "../types";
 import {
   dienChoTrong,
+  doanChoTrong,
   dienChoTrongNhap,
   goiYTenMau,
   icdTheoMau,
@@ -165,4 +166,13 @@ test("icdTheoMau giữ mã mẫu khi chẩn đoán vẫn là bệnh của mẫu"
 test("icdTheoMau bỏ mã mẫu khi LLM đổi chẩn đoán", () => {
   const m: PhieuMau = { ...M[2], icd: "J02.9", ketQua: { ...M[2].ketQua, draft: { phieu_kham: { chan_doan_chinh: "Viêm họng cấp" } } } };
   assert.equal(icdTheoMau(m, { phieu_kham: { chan_doan_chinh: "Viêm amidan cấp" } }), undefined);
+});
+
+test("doanChoTrong: lấy sinh hiệu, 'vài ngày', lựa chọn đầu; giữ ngoặc tên ICD", () => {
+  const sh = { nhiet_do: 37.8, ha_tam_thu: 120, ha_tam_truong: 80, spo2: 97 };
+  assert.equal(doanChoTrong("[số] ngày nay đau tai [phải|trái|2 bên], sốt.", sh), "Vài ngày nay đau tai phải, sốt.");
+  assert.equal(doanChoTrong("Tỉnh. Sốt [số] độ. Huyết áp [số] mmHg, SpO2 [số]%.", sh), "Tỉnh. Sốt 37,8 độ. Huyết áp 120/80 mmHg, SpO2 97%.");
+  assert.equal(doanChoTrong("Nghe kém [số] năm nay. Viêm mũi họng cấp tính [cảm thường]", sh), "Nghe kém vài năm nay. Viêm mũi họng cấp tính [cảm thường]");
+  // Không có sinh hiệu thì để nguyên chỗ trống số đo
+  assert.equal(doanChoTrong("Sốt [số] độ."), "Sốt [số] độ.");
 });

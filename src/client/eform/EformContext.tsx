@@ -16,6 +16,8 @@ export interface EformApi {
   append: (id: string, text: string, nguon?: Nguon) => void;
   notify: (message: string) => void;
   goiYTab: GoiYTabApi;
+  /** Nhắc nhỏ dưới ô có chỗ máy tự đoán (vd 'Máy đoán: "phải"…'); chỉ hiện khi ô còn vàng, sửa ô hoặc Lưu thì mất */
+  canhBao?: (id: string) => string | undefined;
 }
 
 /** Gợi ý chữ mờ trong ô chữ tự do (bấm Tab để nhận) và bộ đếm số đo của nó */

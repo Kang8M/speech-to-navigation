@@ -31,7 +31,7 @@ function GoiYButton({ open, onToggle }: { open: boolean; onToggle: () => void })
 
 /** Một mã ICD10 kèm ô ghi chẩn đoán bằng chữ (không nhãn, dùng khi không tìm được mã) */
 export function IcdField({ id, moTaId, label }: { id: string; moTaId: string; label: string }) {
-  const { data, get, put, edit } = useEform();
+  const { data, get, put, edit, canhBao } = useEform();
   const [open, setOpen] = useState(false);
   const field = get(id);
   const moTa = get(moTaId);
@@ -39,7 +39,7 @@ export function IcdField({ id, moTaId, label }: { id: string; moTaId: string; la
     <div className="space-y-1.5">
       <div id={anchorId(id)} className="scroll-mt-36">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-          <FieldLabel id={id} label={`${label} (ICD10)`} nguon={field.nguon} />
+          <FieldLabel label={`${label} (ICD10)`} nguon={field.nguon} />
           <GoiYButton open={open} onToggle={() => setOpen((value) => !value)} />
         </div>
         <div className="flex items-start gap-1.5">
@@ -79,6 +79,7 @@ export function IcdField({ id, moTaId, label }: { id: string; moTaId: string; la
           placeholder="Không tìm được mã thì ghi chẩn đoán ở đây"
           className={inputClass(moTa.nguon)}
         />
+        {canhBao?.(moTaId) && <p className="mt-1 text-xs text-xem">{canhBao(moTaId)}</p>}
       </div>
     </div>
   );
@@ -102,7 +103,7 @@ export function IcdMultiField({ id, label, loaiTru }: { id: string; label: strin
   return (
     <div id={anchorId(id)} className="scroll-mt-36">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-        <FieldLabel id={id} label={`${label} (ICD10)`} nguon={field.nguon} bcyt />
+        <FieldLabel label={`${label} (ICD10)`} nguon={field.nguon} bcyt />
         <GoiYButton open={open} onToggle={() => setOpen((value) => !value)} />
       </div>
       {codes.length > 0 && (

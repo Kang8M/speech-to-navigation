@@ -141,3 +141,11 @@ test("gõ tắt chẩn đoán vào ô mã ICD: không nối mã bằng dấu cá
   // Đã đúng mã: không đổi gì
   assert.deepEqual(apKetQuaLenh(kq, data, getTu({ icd_ban_dau: { value: "J01.9", nguon: "sua" } }), []).truong, {});
 });
+
+test("chỗ bác sĩ không nói tới: máy đoán, ô vẫn 'xem' và có ghi chú để nhắc; bác sĩ đã nói thì không nhắc", () => {
+  const doan = apKetQuaLenh(lenh(""), DATA, getTu({}), []);
+  assert.deepEqual(doan.truong.ly_do, { value: "Đau họng vài ngày", nguon: "xem" });
+  assert.deepEqual(doan.doan.ly_do, ['"vài ngày"']);
+  const daNoi = apKetQuaLenh(lenh("3 ngày"), DATA, getTu({}), []);
+  assert.equal(daNoi.doan.ly_do, undefined);
+});

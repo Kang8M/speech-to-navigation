@@ -42,6 +42,8 @@ interface Props {
   onLenh: (kq: LenhDien) => KetQuaApLenh;
   vanBanDau?: string;
   hoiThoai?: { ai: "BS" | "BN"; cau: string }[];
+  /** Nội dung mục thu gọn "Tóm tắt buổi khám & ghi âm" (tóm tắt, phiên ghi âm); nút Ghi âm đặt đầu mục này */
+  tomTatGhiAm?: ReactNode;
 }
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tim";
@@ -69,7 +71,7 @@ function BanDaChe({ text }: { text: string }) {
 }
 const usable = (session: RecordingSession) => session.content_state !== "discarded";
 
-export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, vanBanDau, hoiThoai }: Props) {
+export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, vanBanDau, hoiThoai, tomTatGhiAm }: Props) {
   const { data } = useEform();
   // Ô nhập giữ chữ gốc, chỉ nằm trong bộ nhớ trình duyệt; máy chủ là nơi duy nhất che trước khi tạo bản nháp.
   const [text, setText] = useState(() => vanBanDau ?? "");
@@ -353,22 +355,7 @@ export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, vanBanDau,
       </div>
 
       <div className="flex items-center gap-2">
-        {bridge && canWrite && (
-          <div className="min-w-0 flex-1">
-            <MicButton
-              onStart={() => { setDangGhi(true); setLyDoVaiTro(""); onBatDau("noi", false); }}
-              onInterim={setInterim}
-              onGiongBacSi={(speaker) => { giongBacSiRef.current = speaker; }}
-              onText={(chunk, source) => { if (source) bridge.routeText(source, chunk); }}
-              beforeStart={bridge.beforeStart}
-              onCaptureReady={bridge.onCaptureReady}
-              onCaptureFailed={bridge.onCaptureFailed}
-              onStopRequest={() => { void bridge.stopAndSave().catch((cause) => setError(cause instanceof Error ? cause.message : "Không dừng được ghi âm.")); }}
-              onStop={() => { ketThucGhi(); void bridge.stopAndSave().catch(() => undefined); }}
-            />
-          </div>
-        )}
-        <button type="button" className={`${NUT_GUI} ${bridge && canWrite ? "" : "ml-auto"}`} disabled={loading || !text.trim() || dangNghe || Boolean(bridge?.recordingActive)} onClick={guiDi}>
+        <button type="button" className={`${NUT_GUI} ml-auto`} disabled={loading || !text.trim() || dangNghe || Boolean(bridge?.recordingActive)} onClick={guiDi}>
           {loading ? "Đang xử lý…" : "Điền"}
         </button>
       </div>
@@ -445,6 +432,29 @@ export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, vanBanDau,
           </section>}
           {extraction && extraction.draft.bang_chung.length > 0 && <div><p className="font-semibold text-ef-chu">Bằng chứng trích từ nội dung đã lọc</p><ul className="mt-1 list-disc space-y-1 pl-5">{extraction.draft.bang_chung.map((evidence, index) => <li key={`${evidence.field_path}-${index}`}><span className="text-ef-phu">{evidence.field_path}: </span>“{evidence.trich_doan}”</li>)}</ul></div>}
           {!bridge && <p className="text-ef-phu">Trang trình diễn không có lượt khám thật: chỉ điền mẫu và gõ tắt, không ghi âm, không gửi Trợ lý AI.</p>}
+        </div>
+      </details>
+
+      {/* Nút Ghi âm dời vào mục này (30/11, góp ý người dùng). Mục đóng thì nội dung chỉ ẩn, ghi âm vẫn chạy */}
+      <details className="rounded-lg border border-ef-vien px-3 py-2">
+        <summary className="cursor-pointer text-[13px] font-semibold text-ef-dam">Tóm tắt buổi khám &amp; ghi âm</summary>
+        <div className="mt-2 space-y-2">
+          {bridge && canWrite && (
+            <div>
+              <MicButton
+                onStart={() => { setDangGhi(true); setLyDoVaiTro(""); onBatDau("noi", false); }}
+                onInterim={setInterim}
+                onGiongBacSi={(speaker) => { giongBacSiRef.current = speaker; }}
+                onText={(chunk, source) => { if (source) bridge.routeText(source, chunk); }}
+                beforeStart={bridge.beforeStart}
+                onCaptureReady={bridge.onCaptureReady}
+                onCaptureFailed={bridge.onCaptureFailed}
+                onStopRequest={() => { void bridge.stopAndSave().catch((cause) => setError(cause instanceof Error ? cause.message : "Không dừng được ghi âm.")); }}
+                onStop={() => { ketThucGhi(); void bridge.stopAndSave().catch(() => undefined); }}
+              />
+            </div>
+          )}
+          {tomTatGhiAm}
         </div>
       </details>
     </div>

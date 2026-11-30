@@ -712,11 +712,7 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
                 onLenh={apLenh}
                 vanBanDau={kichBan === 3 ? data.trinhDien?.lenh : undefined}
                 hoiThoai={kichBan === 4 ? data.trinhDien?.hoiThoai : undefined}
-              />
-              {/* Dời từ đầu phiếu (Phiên 3, 30/11): tóm tắt buổi khám và các phiên ghi âm, thu gọn mặc định */}
-              <details className="rounded-lg border border-ef-vien px-3 py-2">
-                <summary className="cursor-pointer text-[13px] font-semibold text-ef-dam">Tóm tắt buổi khám &amp; ghi âm</summary>
-                <div className="mt-2 space-y-2">
+                tomTatGhiAm={<>
                   <label className="block text-xs font-semibold" htmlFor="clinical-summary">Tóm tắt buổi khám</label>
                   <textarea id="clinical-summary" aria-label="Tóm tắt buổi khám" className="w-full rounded border border-ef-vien p-2" rows={3} value={summary} onChange={event => { setSummary(event.target.value); setReviewConfirmed(false); }} disabled={saving || loadingRecord} />
                   {lastExtraction && <details className="text-xs"><summary>Nguồn và điểm cần kiểm tra của lượt AI gần nhất</summary>
@@ -724,8 +720,8 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
                     <ul className="mt-2 list-disc pl-5">{lastExtraction.draft.bang_chung.map((item, i) => <li key={i}>{item.field_path}: “{item.trich_doan}”</li>)}</ul>
                   </details>}
                   {bridge && record && <RecordingSessions sessions={record.recording_sessions} busy={saving || bridge.busy} onDiscard={(session) => { void bridge.discardSession(session).catch((error) => setClinicalError(error instanceof Error ? error.message : "Không bỏ được phần chưa duyệt.")); }} />}
-                </div>
-              </details>
+                </>}
+              />
             </fieldset>
           </BongBong>
         </div>

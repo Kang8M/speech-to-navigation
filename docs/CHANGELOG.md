@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Nút "Bấm để nói" đổi thành "Ghi âm", dời vào mục "Tóm tắt buổi khám & ghi âm"
+- **Loại:** Giao diện
+- **Thay đổi:** chữ nút thu âm "Bấm để nói · Chữ hiện dần trong ô bên dưới" → "Ghi âm · Chữ hiện dần trong ô nhập" (`mic-ui.tsx`, dùng chung eForm và /stt). Trong bong bóng Trợ lý, nút Ghi âm không còn nằm cạnh nút Điền mà ở đầu mục thu gọn "Tóm tắt buổi khám & ghi âm". Mục này chuyển từ `EformScreen.tsx` vào `TroLyAi.tsx` (prop mới `tomTatGhiAm` nhận phần tóm tắt và các phiên ghi âm) vì nút ghi âm phải ở trong `TroLyAi` để chữ chảy vào ô Trợ lý. Vị trí mục trên màn không đổi (cuối bong bóng, sau Công cụ thử nghiệm).
+- **Lý do:** người dùng muốn gọi đúng tên "Ghi âm" và gom nút vào mục ghi âm.
+- **File:** `src/client/chung/mic-ui.tsx`, `src/client/eform/TroLyAi.tsx`, `src/client/eform/EformScreen.tsx`, `docs/cau-truc-du-an.md`
+- **Kiểm tra:** `npm test` 551/0, `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch. Chưa xem bằng mắt.
+- **Ảnh hưởng:** mục thu gọn mặc định nên phải mở mục mới thấy nút Ghi âm. Đóng mục khi đang ghi thì ghi âm vẫn chạy (nội dung chỉ ẩn), chữ vẫn hiện trong ô Trợ lý.
+
 ### Nút thu âm "Bấm để nói" gọn thành một hàng
 - **Loại:** Giao diện
 - **Thay đổi:** `GIAO_DIEN_MIC` và `NoiDungMic` (`src/client/chung/mic-ui.tsx`): nút `rounded-xl px-4 py-2.5` → `rounded-lg px-3 py-1.5`; vòng tròn biểu tượng 40px → 28px; hai dòng chữ (15px + dòng phụ) gộp thành một hàng "Bấm để nói · Chữ hiện dần trong ô bên dưới", cắt bớt nếu hẹp. Các trạng thái Đang nghe/Đang mở micro/Đang chốt giữ nguyên chữ.

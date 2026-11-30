@@ -40,7 +40,7 @@ export type PhaMic = "idle" | "opening" | "recording" | "processing";
 /** Nội dung nút: biểu tượng trong vòng tròn bên trái, hai dòng chữ bên phải */
 export function NoiDungMic({ pha, clock }: { pha: PhaMic; clock: string }) {
   const { bieuTuong, chinh, phu } = {
-    idle: { bieuTuong: <MicIcon />, chinh: "Bấm để nói", phu: "Chữ hiện dần trong ô bên dưới" },
+    idle: { bieuTuong: <MicIcon />, chinh: "Ghi âm", phu: "Chữ hiện dần trong ô nhập" },
     opening: { bieuTuong: <Spinner />, chinh: "Đang mở micro…", phu: "Chờ trình duyệt cấp quyền micro" },
     recording: {
       bieuTuong: (

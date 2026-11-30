@@ -5,7 +5,7 @@ import { requiredApprovalScopes } from "@/shared/clinical/approvals";
 import type { Encounter, JsonValue } from "@/shared/clinical/types";
 import type { WarningRules } from "@/shared/types";
 import type { DongThuoc } from "./dien-phieu";
-import { canChonLaiThuoc, chuanHoaNguonThuoc, dieuKienIn, duyetMoiNhat, duyetPhieuMoiNhat, moTaLieu, nhanThuoc, tongSoLuong } from "./don-thuoc";
+import { canChonLaiThuoc, chuanHoaNguonThuoc, dieuKienIn, duyetMoiNhat, duyetPhieuMoiNhat, moTaLieu, nhanThuoc, phieuDaDuyetDu, tongSoLuong } from "./don-thuoc";
 
 const rules = JSON.parse(fs.readFileSync("config/canh-bao.json", "utf8")) as WarningRules;
 const dong = (patch: Partial<DongThuoc> = {}): DongThuoc => ({ ma: "T1", ten: "Paracetamol", ham_luong: "500mg", duong_dung: "uống", lieu_moi_lan: "1 viên", khi_can: false, so_lan_ngay: "3", thoi_diem: "sau ăn", so_ngay: "5", so_luong_ke: "", ghi_chu: "", nguon: "bs", ung_vien: [], ...patch });
@@ -46,20 +46,13 @@ test("dieuKienIn: chưa lưu tắt cả hai nút", () => {
   assert.deepEqual([kq.phieu.ok, kq.phieu.lyDo, kq.don.ok, kq.don.lyDo], [false, "Chưa lưu", false, "Chưa lưu"]);
 });
 
-test("dieuKienIn: đơn chưa duyệt nhưng phiếu đủ thì chỉ in được phiếu", () => {
-  const record = base(); themThuoc(record); duyetHet(record, ["prescription"]);
-  const kq = dieuKienIn(record, false);
-  assert.equal(kq.phieu.ok, true);
-  assert.deepEqual([kq.don.ok, kq.don.lyDo], [false, "Đơn thuốc chưa duyệt"]);
-});
-
-test("dieuKienIn: đơn đã duyệt, phiếu thiếu duyệt chỉ định thì in được đơn mà không in được phiếu", () => {
+test("dieuKienIn: đã lưu thì in được phiếu và đơn dù chưa duyệt phần nào", () => {
   const record = base(); themThuoc(record);
-  const chiDinh = `service_order:${record.chi_dinh.items[0].id}`;
-  duyetHet(record, [chiDinh]);
   const kq = dieuKienIn(record, false);
-  assert.equal(kq.don.ok, true);
-  assert.equal(kq.phieu.ok, false);
+  assert.deepEqual([kq.phieu.ok, kq.don.ok], [true, true]);
+  assert.equal(phieuDaDuyetDu(record), false);
+  duyetHet(record, ["prescription"]);
+  assert.equal(phieuDaDuyetDu(record), true);
 });
 
 test("dieuKienIn: chưa có thuốc và không kê đơn thì tắt nút đơn", () => {
@@ -68,17 +61,6 @@ test("dieuKienIn: chưa có thuốc và không kê đơn thì tắt nút đơn",
   const khong = base(); themThuoc(khong, "khong_ke_don"); duyetHet(khong);
   assert.equal(dieuKienIn(khong, false).don.ok, false);
   assert.equal(dieuKienIn(khong, false).don.lyDo, "Không kê đơn thuốc");
-});
-
-test("dieuKienIn: coLoiDan theo phần Kết luận", () => {
-  const record = base(); themThuoc(record);
-  assert.equal(dieuKienIn(record, false).coLoiDan, true, "không đòi Kết luận thì in được lời dặn");
-  record.phieu_kham.loi_dan = "Uống nhiều nước";
-  assert.ok(requiredApprovalScopes(record).includes("conclusion"), "fixture phải đòi phần Kết luận");
-  duyetHet(record, ["conclusion"]);
-  assert.equal(dieuKienIn(record, false).coLoiDan, false);
-  approve(record, "conclusion");
-  assert.equal(dieuKienIn(record, false).coLoiDan, true);
 });
 
 test("duyetMoiNhat: lấy lần duyệt mới nhất đúng phần, không có thì undefined", () => {

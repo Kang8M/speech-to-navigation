@@ -29,7 +29,8 @@ interface Props {
 }
 
 /**
- * Duyệt từng phần trước khi in, dời từ đầu phiếu vào hộp mở từ menu In ▾ (Phiên 3, 30/11).
+ * Duyệt từng phần, dời từ đầu phiếu vào menu In ▾ (Phiên 3, 30/11), rồi vào menu ⋯ cạnh tab (G1.8, 30/11):
+ * In không còn đợi Duyệt, bấm In tự ghi nhận duyệt ngầm. Hộp này giữ cho ai muốn duyệt riêng từng phần.
  * Đổi trạng thái lượt khám (Chờ kết quả, Tiếp tục, Hoàn tất) nằm ở ô Trạng thái của thanh đáy.
  */
 export function DuyetDialog({ muc, chon, onChon, daKiemTra, onDaKiemTra, onDuyet, khoaThaoTac, khoa, chuaLuu, duyetDu, donChuaDeCap, inPhieu, inDon, onClose }: Props) {
@@ -47,11 +48,11 @@ export function DuyetDialog({ muc, chon, onChon, daKiemTra, onDaKiemTra, onDuyet
     <dialog
       ref={ref}
       onClose={onClose}
-      aria-label="Duyệt hồ sơ trước khi in"
+      aria-label="Duyệt từng phần hồ sơ"
       className="m-auto w-full max-w-lg rounded-xl p-5 text-sm text-ef-chu shadow-xl backdrop:bg-ef-dam/40"
     >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="text-base font-bold text-ef-dam">Duyệt trước khi in</h2>
+        <h2 className="text-base font-bold text-ef-dam">Duyệt từng phần</h2>
         <button type="button" className={BTN_OUTLINE} onClick={() => ref.current?.close()}>
           Đóng
         </button>
@@ -81,7 +82,7 @@ export function DuyetDialog({ muc, chon, onChon, daKiemTra, onDaKiemTra, onDuyet
         <button type="button" className={BTN_OUTLINE} onClick={onDuyet} disabled={khoaThaoTac || khoa || !daKiemTra || chon.length === 0}>
           Duyệt các phần đã chọn
         </button>
-        <span className="text-xs text-ef-phu">{duyetDu && !chuaLuu ? "Đã duyệt đủ các phần" : chuaLuu ? "Còn thay đổi chưa lưu, lưu rồi mới duyệt" : "Bản nháp, duyệt xong mới in được"}</span>
+        <span className="text-xs text-ef-phu">{duyetDu && !chuaLuu ? "Đã duyệt đủ các phần" : chuaLuu ? "Còn thay đổi chưa lưu, lưu rồi mới duyệt" : "Bấm In cũng tự ghi nhận duyệt các phần đủ điều kiện"}</span>
       </div>
       {(inPhieu || inDon) && (
         <div className="mt-4 flex flex-wrap justify-end gap-2 border-t border-ef-vien/70 pt-3">

@@ -13,7 +13,7 @@ import { loadClinicalRun } from "./extraction";
 
 const repository = new ClinicalRepository();
 const scopeSchema = z.union([z.literal("initial_note"), z.literal("conclusion"), z.literal("summary"), z.literal("prescription"), z.string().regex(/^service_order:\S+$/)]);
-const approvalSchema = z.object({ id: z.uuid(), expected_revision: z.number().int().positive(), scopes: z.array(scopeSchema).min(1).max(202), acknowledged_issues: z.literal(true) }).strict();
+const approvalSchema = z.object({ id: z.uuid(), expected_revision: z.number().int().positive(), scopes: z.array(scopeSchema).min(1).max(202), acknowledged_issues: z.literal(true), bo_qua_phan_chua_du: z.literal(true).optional() }).strict();
 const transitionSchema = z.object({ id: z.uuid(), expected_revision: z.number().int().positive(), action: z.enum(["wait", "resume", "complete"]) }).strict();
 
 function response(actor: ClinicalActor, record: Encounter): ClinicalResponse {
@@ -93,9 +93,18 @@ function sourceScope(record: Encounter, path: string): ApprovalScope[] {
 
 export function approveScopes(actor: ClinicalActor, value: ApproveClinicalRequest, store = repository): ClinicalResponse {
   const request = approvalSchema.parse(value);
-  resolveEncounterContextForRecord(actor, store.read(request.id));
+  const existing = store.read(request.id);
+  resolveEncounterContextForRecord(actor, existing);
   const now = new Date().toISOString();
-  const scopes = [...new Set(request.scopes)] as ApprovalScope[];
+  let scopes = [...new Set(request.scopes)] as ApprovalScope[];
+  if (request.bo_qua_phan_chua_du) {
+    // Duyệt ngầm khi In: bỏ phần đã duyệt bản hiện tại và phần chưa đủ điều kiện; không còn phần nào thì trả hồ sơ như cũ
+    scopes = scopes.filter(scope => {
+      if (approvalState(existing, scope) === "current") return false;
+      try { validateScope(existing, scope); return true; } catch (error) { if (error instanceof ClinicalError) return false; throw error; }
+    });
+    if (!scopes.length) return response(actor, existing);
+  }
   const record = store.update(request.id, request.expected_revision, draft => {
     resolveEncounterContextForRecord(actor, draft); assertOpen(draft);
     for (const scope of scopes) validateScope(draft, scope);

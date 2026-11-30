@@ -4,6 +4,19 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Luồng: bỏ bước Duyệt khỏi luồng chính, Lưu xong là In được, hộp nhắc ô AI chưa xem (bước G1.8)
+- **Loại:** Giao diện, Logic
+- **Thay đổi:**
+  - `dieuKienIn` (`src/shared/eform/don-thuoc.ts`) không còn đòi duyệt: đã Lưu là in được phiếu khám; đơn thuốc in được khi đã Lưu và "Có kê đơn". Bỏ `coLoiDan` (bản in luôn có Lời dặn & Hẹn tái khám). Thêm `phieuDaDuyetDu` để bản in chọn dòng "Bản đã duyệt phiếu khám…" hay "Bản in phiếu khám · phiên bản hồ sơ N".
+  - Bấm **In ▾ › Phiếu khám / Đơn thuốc**: còn ô AI điền chưa xem (ô `nguon: "xem"`, sau Lưu vẫn giữ tới khi duyệt) hoặc (khi in đơn) thuốc chưa chọn đúng danh mục thì mở hộp mới `NhacInDialog.tsx`: "Còn N ô AI điền chưa xem" + nhãn các ô (tối đa 6) + **Xem từng ô** (tới ô đầu tiên, hoặc tab Đơn thuốc) / **Vẫn in**. Không còn gì thì in luôn.
+  - In (cả "Vẫn in") **ghi nhận duyệt ngầm**: gọi `/api/clinical/approve` với cờ mới `bo_qua_phan_chua_du: true` cho các phần bắt buộc chưa duyệt bản hiện tại. Máy chủ (`approval-service.ts › approveScopes`) bỏ phần đã duyệt và phần chưa đủ điều kiện (vd chưa có mã ICD) thay vì báo lỗi cả lượt; không còn phần nào thì trả hồ sơ như cũ, không tăng phiên bản. Ghi nhận lỗi thì vẫn in bản đã lưu và báo một dòng.
+  - Chọn **Trạng thái › Hoàn thành khám**: còn ô AI chưa xem thì cùng hộp nhắc (nút **Vẫn hoàn tất**); rồi tự duyệt các phần còn thiếu (không có cờ bỏ qua, nên phần chưa đủ điều kiện báo lỗi rõ như cũ) trước khi hoàn tất.
+  - "Duyệt trước khi in…" dời từ In ▾ sang ⋯ cạnh tab, đổi tên **Duyệt từng phần…** (không xoá `DuyetDialog`); câu "Bản nháp, duyệt xong mới in được" đổi thành "Bấm In cũng tự ghi nhận duyệt các phần đủ điều kiện". Câu dự phòng khi in lúc chưa Lưu: "Phiếu còn thay đổi chưa Lưu. Hãy bấm Lưu trước khi in."
+- **Lý do:** Bước G1.8 kế hoạch UX trước buổi test 1/12: bước Duyệt khoá nút In là thao tác thêm mà bác sĩ không có ở EMR (mục tiêu sản phẩm: không thêm bước AI). Bác sĩ vẫn được nhắc ô AI chưa xem, và hồ sơ vẫn có bản duyệt bất biến cho mỗi lần in.
+- **File:** `src/shared/eform/don-thuoc.ts`, `src/shared/eform/don-thuoc.test.ts`, `src/shared/clinical/approvals.ts`, `src/server/clinical/approval-service.ts`, `src/server/clinical/approval-service.test.ts`, `src/client/eform/{EformScreen,DuyetDialog,NhacInDialog}.tsx`, `README.md`, `docs/CHANGELOG.md`.
+- **Kiểm tra:** `npm test` 547 pass/0 fail (bỏ 2 test điều kiện in theo duyệt và test `coLoiDan`, thêm 1 test điều kiện in mới và 1 test `bo_qua_phan_chua_du`), `npm run lint` 0 lỗi/6 cảnh báo (bằng mốc), `npx tsc --noEmit` sạch. GitNexus không có trong repo (`.gitnexus/run.cjs` thiếu), phạm vi ảnh hưởng kiểm bằng grep: `dieuKienIn` chỉ `EformScreen` dùng, `approveScopes` chỉ route `/api/clinical/approve` và `EformScreen`.
+- **Còn chờ:** "Xem từng ô" chỉ đưa tới ô đầu tiên; xem xong mà giữ nguyên ô (không sửa) thì lần In sau vẫn nhắc, bấm Vẫn in.
+
 ### Giao diện: bong bóng Trợ lý một ô, gợi ý mẫu khi gõ, dòng kết quả có Hoàn tác, tự mở khi phiếu trống (bước G1.7)
 - **Loại:** Giao diện
 - **Thay đổi:**

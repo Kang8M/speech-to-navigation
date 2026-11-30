@@ -15,6 +15,7 @@ import { EformForm } from "@/client/eform/EformForm";
 import { ArrowLeft, ArrowUp, ChevronDown, CircleHelp, ClipboardCheck, Ellipsis, Lock, Printer, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { DuyetDialog } from "@/client/eform/DuyetDialog";
+import { NhacInDialog } from "@/client/eform/NhacInDialog";
 import { MenuNho, MUC_MENU } from "@/client/eform/MenuNho";
 import { visitHref } from "@/shared/clinic/links";
 import { EformHeader } from "@/client/eform/EformHeader";
@@ -25,7 +26,7 @@ import { TroLyAi, type KetQuaApLenh, type TabId } from "@/client/eform/TroLyAi";
 import { apKetQuaLenh } from "@/shared/eform/ap-lenh";
 import type { DongChiDinh, DongThuoc, KetQuaDien } from "@/shared/eform/dien-phieu";
 import { demLuot } from "@/shared/eform/do-luong";
-import { canChonLaiThuoc, chuanHoaNguonThuoc, dieuKienIn, duyetMoiNhat, duyetPhieuMoiNhat } from "@/shared/eform/don-thuoc";
+import { canChonLaiThuoc, chuanHoaNguonThuoc, dieuKienIn, duyetMoiNhat, duyetPhieuMoiNhat, phieuDaDuyetDu } from "@/shared/eform/don-thuoc";
 import type { LenhDien } from "@/shared/eform/lenh-nhanh";
 import { doiNguonKhiLuu } from "@/shared/eform/nguon-mau";
 import { ghepGoiY } from "@/shared/eform/thoi-quen";
@@ -99,6 +100,13 @@ function afterEdit(nguon: Nguon | null | undefined): Nguon {
 /** Dòng dưới tiêu đề bản in: loại bản duyệt, phiên bản hồ sơ, giờ duyệt (giờ Việt Nam) */
 function banDuyet(nhan: string, revision: number, luc?: string): string {
   return `${nhan} · phiên bản hồ sơ ${revision}${luc ? ` · duyệt lúc ${new Date(luc).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}` : ""}`;
+}
+
+/** Nhãn ô trên phiếu đang hiện (đọc từ ô nhập hoặc tiêu đề nhóm); null khi ô không có trên màn (đang ở tab khác) */
+function nhanOTrenPhieu(id: string): string | null {
+  const el = document.getElementById(anchorId(id));
+  if (!el) return null;
+  return el.querySelector("textarea, select, input")?.getAttribute("aria-label") ?? el.querySelector("legend")?.textContent?.trim() ?? null;
 }
 
 function nowText(): string {
@@ -181,6 +189,8 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
   const [loaiIn, setLoaiIn] = useState<LoaiBanIn>("phieu-kham");
   const [showReport, setShowReport] = useState(false);
   const [showDuyet, setShowDuyet] = useState(false);
+  /** Hộp nhắc còn ô AI điền chưa xem, mở khi bấm In hoặc chọn Hoàn tất (G1.8) */
+  const [nhacIn, setNhacIn] = useState<{ viec: LoaiBanIn | "hoan-tat"; nhan: string[] } | null>(null);
   const router = useRouter();
   const [toast, setToast] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -298,10 +308,42 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
   const banInSnapshot = useMemo(() => (inDuoc ? projectEform(inDuoc) : null), [inDuoc]);
   const dkIn = record ? dieuKienIn(record, chuaLuu) : null;
   const choIn = (loai: LoaiBanIn) => (loai === "phieu-kham" ? dkIn?.phieu : dkIn?.don)?.ok === true;
-  const inBan = (loai: LoaiBanIn) => {
-    if (!choIn(loai)) return;
+  /** Ô AI điền mà bác sĩ chưa xem (sau Lưu vẫn giữ "xem" tới khi duyệt) và thuốc chưa chọn đúng danh mục */
+  const oChuaXem = Object.keys(fields).filter((id) => fields[id].nguon === "xem");
+  const thuocCanChon = donThuoc.filter(canChonLaiThuoc).length;
+  const canNhac = (viec: LoaiBanIn | "hoan-tat") => oChuaXem.length > 0 || (viec !== "phieu-kham" && thuocCanChon > 0);
+  const moNhac = (viec: LoaiBanIn | "hoan-tat") =>
+    setNhacIn({ viec, nhan: oChuaXem.map(nhanOTrenPhieu).filter((nhan): nhan is string => Boolean(nhan)) });
+
+  /** Các phần bắt buộc chưa duyệt bản hiện tại của hồ sơ mới nhất */
+  const phanChuaDuyet = (current: Encounter) => requiredApprovalScopes(current).filter((scope) => approvalState(current, scope) !== "current");
+
+  /**
+   * Bấm In là bác sĩ đã xem (G1.8, 30/11): ghi nhận duyệt ngầm các phần đủ điều kiện, phần còn thiếu bỏ qua, rồi in.
+   * Ghi nhận lỗi thì vẫn in (bản in ghi phiên bản hồ sơ, không ghi "đã duyệt").
+   */
+  const inNgay = async (loai: LoaiBanIn) => {
+    if (!choIn(loai) || saving || loadingRecord) return;
+    if (bridge && !khoa) {
+      const current = bridge.latest().record;
+      const scopes = phanChuaDuyet(current);
+      if (scopes.length > 0) {
+        setSaving(true);
+        try {
+          const response = await approveScopes({ id: current.id, expected_revision: current.revision, scopes, acknowledged_issues: true, bo_qua_phan_chua_du: true });
+          flushSync(() => finish(response));
+        } catch (error) {
+          notify(error instanceof Error ? `Chưa ghi nhận được duyệt (${error.message}). Vẫn in bản đã lưu.` : "Chưa ghi nhận được duyệt. Vẫn in bản đã lưu.");
+        } finally { setSaving(false); }
+      }
+    }
     flushSync(() => setLoaiIn(loai));
     window.print();
+  };
+  const inBan = (loai: LoaiBanIn) => {
+    if (!choIn(loai)) return;
+    if (canNhac(loai)) { moNhac(loai); return; }
+    void inNgay(loai);
   };
   const printApi = useMemo<EformApi>(() => (banInSnapshot ? { ...api, get: (id) => banInSnapshot.fields[id] ?? EMPTY } : api), [api, banInSnapshot]);
 
@@ -330,11 +372,25 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
       return;
     }
     const done = { wait: "Lượt khám chuyển sang chờ kết quả. Có thể chuyển sang bệnh nhân khác.", resume: "Đã tiếp tục khám.", complete: "Đã hoàn tất lượt khám." }[action];
-    void runAction("Không đổi được trạng thái lượt khám.", (current) => transitionEncounter({ id: current.id, expected_revision: current.revision, action }), done);
+    void runAction("Không đổi được trạng thái lượt khám.", async (current) => {
+      // Hoàn tất cần duyệt đủ: không còn bước Duyệt riêng nên duyệt các phần còn thiếu ngay tại đây (báo lỗi rõ nếu phần nào chưa đủ điều kiện)
+      const scopes = action === "complete" ? phanChuaDuyet(current) : [];
+      if (scopes.length > 0) {
+        const approved = await approveScopes({ id: current.id, expected_revision: current.revision, scopes, acknowledged_issues: true });
+        finish(approved);
+        current = approved.record;
+      }
+      return transitionEncounter({ id: current.id, expected_revision: current.revision, action });
+    }, done);
   };
 
   const changeStatus = (next: string) => {
-    if (next === TRANG_THAI_HOAN_THANH) { if (bridge) transition("complete"); return; }
+    if (next === TRANG_THAI_HOAN_THANH) {
+      if (!bridge) return;
+      if (!chuaLuu && canNhac("hoan-tat")) { moNhac("hoan-tat"); return; }
+      transition("complete");
+      return;
+    }
     if (next === TRANG_THAI_NOI_SOI) { if (bridge) transition("wait"); return; }
     if (next === TRANG_THAI_DANG_KHAM && bridge && (record?.status === "cho_kq_cls" || record?.status === "hoan_thanh_kham")) { transition("resume"); return; }
     setTrangThai(next);
@@ -584,6 +640,15 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
                           </button>
                         )}
                       </div>
+                      {bridge && record && (
+                        <button type="button" className={`${MUC_MENU} border-t border-ef-vien/70 pt-2`} onClick={() => { dong(); setShowDuyet(true); }}>
+                          <ClipboardCheck size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-ef-xanh" />
+                          <span>
+                            Duyệt từng phần…
+                            <span className="block text-xs text-ef-phu">{duyetDu && !chuaLuu ? "Đã duyệt đủ các phần" : "Bấm In cũng tự ghi nhận duyệt"}</span>
+                          </span>
+                        </button>
+                      )}
                       <label className="flex cursor-pointer items-center gap-1.5 border-t border-ef-vien/70 pt-2 text-ef-chu" title="Tắt để đo lượt đối chứng không có gợi ý">
                         <input type="checkbox" checked={tabBat} onChange={(e) => setTabBat(e.target.checked)} className="accent-ef-xanh" />
                         Gợi ý chữ mờ, bấm Tab để nhận
@@ -691,15 +756,6 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
                         {!dkIn?.don.ok && <span className="block text-xs text-ef-phu">{dkIn?.don.lyDo ?? "Chưa có hồ sơ"}</span>}
                       </span>
                     </button>
-                    {bridge && record && (
-                      <button type="button" className={`${MUC_MENU} mt-1 border-t border-ef-vien/70 pt-2`} onClick={() => { dong(); setShowDuyet(true); }}>
-                        <ClipboardCheck size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-ef-xanh" />
-                        <span>
-                          Duyệt trước khi in…
-                          <span className="block text-xs text-ef-phu">{duyetDu && !chuaLuu ? "Đã duyệt đủ các phần" : "Còn phần chưa duyệt"}</span>
-                        </span>
-                      </button>
-                    )}
                   </>
                 )}
               </MenuNho>
@@ -726,6 +782,26 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
         </div>
 
         {showReport && <BaoCaoDialog onClose={() => setShowReport(false)} />}
+        {nhacIn && (
+          <NhacInDialog
+            nhan={nhacIn.nhan}
+            soO={oChuaXem.length}
+            soThuoc={nhacIn.viec === "phieu-kham" ? 0 : thuocCanChon}
+            nutVan={nhacIn.viec === "hoan-tat" ? "Vẫn hoàn tất" : "Vẫn in"}
+            dangXuLy={saving || loadingRecord}
+            onXem={() => {
+              const dau = oChuaXem[0];
+              if (dau) goTo(dau);
+              else setTab("don_thuoc");
+            }}
+            onVan={() => {
+              const viec = nhacIn.viec;
+              if (viec === "hoan-tat") transition("complete");
+              else void inNgay(viec);
+            }}
+            onClose={() => setNhacIn(null)}
+          />
+        )}
         {showDuyet && bridge && record && (
           <DuyetDialog
             muc={duyet.map(({ scope, state }) => ({ scope, state, nhan: scopeLabel(record, scope) }))}
@@ -752,14 +828,15 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
             loai={loaiIn}
             chiDinh={banInSnapshot.chiDinh}
             donThuoc={banInSnapshot.donThuoc ?? []}
-            loiDan={dkIn?.coLoiDan}
             trangThai={banInSnapshot.trangThai}
             summary={inDuoc.tom_tat ?? ""}
             followUpText={inDuoc.phieu_kham.hen_tai_kham.nguyen_van ?? undefined}
-            duyet={loaiIn === "don-thuoc" ? banDuyet("Bản đã duyệt đơn thuốc", inDuoc.revision, duyetMoiNhat(inDuoc, "prescription")) : banDuyet("Bản đã duyệt phiếu khám", inDuoc.revision, duyetPhieuMoiNhat(inDuoc))}
+            duyet={loaiIn === "don-thuoc"
+              ? approvalState(inDuoc, "prescription") === "current" ? banDuyet("Bản đã duyệt đơn thuốc", inDuoc.revision, duyetMoiNhat(inDuoc, "prescription")) : banDuyet("Bản in đơn thuốc", inDuoc.revision)
+              : phieuDaDuyetDu(inDuoc) ? banDuyet("Bản đã duyệt phiếu khám", inDuoc.revision, duyetPhieuMoiNhat(inDuoc)) : banDuyet("Bản in phiếu khám", inDuoc.revision)}
           />
         </EformContext.Provider>
-      ) : <p className="hidden print:block">Hồ sơ đang là bản nháp hoặc còn phần chưa duyệt. Hãy lưu và duyệt đủ các phần trước khi in.</p>}
+      ) : <p className="hidden print:block">Phiếu còn thay đổi chưa Lưu. Hãy bấm Lưu trước khi in.</p>}
     </EformContext.Provider>
   );
 }

@@ -47,11 +47,9 @@ export function nhanThuoc(row: DongThuoc): string | null {
 interface DieuKien { ok: boolean; lyDo: string }
 
 /** Điều kiện bật nút In phiếu khám / In đơn thuốc, và có in lời dặn, hẹn tái khám trên đơn không */
-export function dieuKienIn(record: Encounter, chuaLuu: boolean): { phieu: DieuKien; don: DieuKien; coLoiDan: boolean } {
-  const required = requiredApprovalScopes(record);
-  const current = (scope: Parameters<typeof approvalState>[1]) => approvalState(record, scope) === "current";
-  const phieuThieu = required.some((scope) => scope !== "prescription" && !current(scope));
-  const phieu: DieuKien = chuaLuu ? { ok: false, lyDo: "Chưa lưu" } : phieuThieu ? { ok: false, lyDo: "Phiếu còn phần chưa duyệt" } : { ok: true, lyDo: "" };
+export function dieuKienIn(record: Encounter, chuaLuu: boolean): { phieu: DieuKien; don: DieuKien } {
+  // G1.8 (30/11): In không còn đợi bước Duyệt. Đã Lưu là in được; duyệt được ghi ngầm lúc bấm In (EformScreen)
+  const phieu: DieuKien = chuaLuu ? { ok: false, lyDo: "Chưa lưu" } : { ok: true, lyDo: "" };
 
   const deCap = (record.don_thuoc ?? DON_THUOC_TRONG).de_cap;
   const don: DieuKien = chuaLuu
@@ -60,11 +58,14 @@ export function dieuKienIn(record: Encounter, chuaLuu: boolean): { phieu: DieuKi
       ? { ok: false, lyDo: "Không kê đơn thuốc" }
       : deCap !== "co_ke_don"
         ? { ok: false, lyDo: "Đơn chưa có thuốc" }
-        : !current("prescription")
-          ? { ok: false, lyDo: "Đơn thuốc chưa duyệt" }
-          : { ok: true, lyDo: "" };
+        : { ok: true, lyDo: "" };
 
-  return { phieu, don, coLoiDan: !required.includes("conclusion") || current("conclusion") };
+  return { phieu, don };
+}
+
+/** Các phần của phiếu khám (không tính đơn thuốc) đều đã duyệt bản hiện tại: bản in ghi "Bản đã duyệt" */
+export function phieuDaDuyetDu(record: Encounter): boolean {
+  return requiredApprovalScopes(record).filter((scope) => scope !== "prescription").every((scope) => approvalState(record, scope) === "current");
 }
 
 /** Thời điểm duyệt mới nhất của một phần (chuỗi ISO); undefined khi chưa duyệt lần nào */

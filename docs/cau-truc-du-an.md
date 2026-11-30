@@ -29,9 +29,10 @@ src/
     clinic/api.ts         gọi /api/clinic/* (no-store, AbortSignal, kiểu trong shared/clinic/types.ts)
     patient/              trang /benh-nhan/[patientId]: PatientScreen, InsuranceSummary, EncounterHistory, history-controller.ts (hủy request cũ khi tải phiếu)
     chung/                component dùng được ở mọi trang
-      MicButton.tsx       nút 🎤: Web Speech hoặc Zipformer (gọi /api/asr)
-      Header.tsx          thanh trên cùng (link eForm, Kết quả, chế độ AI)
-    eform/                trang / (màn giống EMR + bong bóng Trợ lý góc dưới phải; Lưu ghi số đo lượt thử)
+      MicButton.tsx       nút micro: Web Speech hoặc Zipformer (gọi /api/asr)
+      Header.tsx          thanh app (logo, Lịch khám, BS + phòng, nút ⚙ Công cụ thử nghiệm: trang kỹ thuật, chế độ AI, thông tin kỹ thuật)
+      ThanhBenhNhan.tsx   thanh bệnh nhân dính dùng chung cho eForm và màn lượt khám
+    eform/                trang /phieu-kham (màn giống EMR + bong bóng Trợ lý góc dưới phải; Lưu ghi số đo lượt thử)
     ket-qua/              trang /ket-qua
 
   server/                 BE: chỉ chạy trên server (có import "server-only")

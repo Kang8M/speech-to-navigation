@@ -12,7 +12,7 @@ import { DonThuocTab } from "@/client/eform/DonThuocTab";
 import type { EncounterBridge } from "@/client/eform/encounter-bridge";
 import { EformContext, MO_PHONG, type EformApi } from "@/client/eform/EformContext";
 import { EformForm } from "@/client/eform/EformForm";
-import { ArrowLeft, ArrowUp, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowUp, Lock, Sparkles } from "lucide-react";
 import { EformHeader } from "@/client/eform/EformHeader";
 import { BTN_CHINH, BTN_OUTLINE, BcytTag, SourceBadge, anchorId } from "@/client/eform/fields";
 import { splitCodes } from "@/client/eform/IcdField";
@@ -571,7 +571,7 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
 
             {khoa && (
               <p role="status" className="rounded-lg border border-ef-vien bg-white px-4 py-2.5 text-[13px] text-ef-chu">
-                🔒 Lượt khám đã <strong>Hoàn tất</strong>, phiếu chỉ đọc.
+                <Lock aria-hidden className="inline size-[1em] align-[-0.125em]" /> Lượt khám đã <strong>Hoàn tất</strong>, phiếu chỉ đọc.
               </p>
             )}
 

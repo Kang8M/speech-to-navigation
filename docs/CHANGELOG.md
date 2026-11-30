@@ -4,6 +4,20 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Giao diện: thanh app mới, nút Công cụ thử nghiệm, thanh bệnh nhân dính, icon lucide-react (bước G1.3b + G1.4)
+- **Loại:** Giao diện
+- **Thay đổi:**
+  - Thêm dependency `lucide-react` 1.84.0 (repo chính thức lucide-icons/lucide, không có script cài đặt). Từ nay **chỉ dùng lucide-react** cho biểu tượng: thay ký tự/emoji làm icon (✨ ✓ ⚠ × ✕ ✖ ✗ ▶ ← ↑ ‹ › ▾ ▲ ▼ ⋯ ● ⏹ 🔒 ♀ ♂) trong khoảng 30 file `src/client`. Giữ nguyên ký tự nằm trong câu văn/tooltip ("A → B", "liều × lần/ngày", "R × n"), comment và hai câu hướng dẫn trích tên nút "▶ Ghi phiên mới" ở `/demo-luong`. `DangKyGiong.tsx` vẫn dùng `MicIcon` SVG tự vẽ của `chung/mic-ui`.
+  - Logo `public/logo-vinmec.png` (chép từ `docs/logo-vinmec.png`) ở góc trái thanh app, `next/image` cao 28 px, `loading="eager"` (Next 16 bỏ `priority`).
+  - `Header.tsx`: thanh app nền trắng một hàng `[logo] Trợ lý điền bệnh án TMH · Lịch khám ……… BS. A · Phòng khám TMH 02 · Dữ liệu giả lập · ⚙`. Bỏ chữ "– Prototype". Tên bác sĩ lấy từ `data/clinic/directory-demo.json` qua `getClinicActorDisplay()` (`src/server/clinic/demo-actor.ts`). Phòng là hằng giả `PHONG_KHAM_GIA`. Thanh app không dính, ẩn khi in.
+  - Nút ⚙ **Công cụ thử nghiệm**. Không xoá gì, chỉ dời vào đây: 4 trang kỹ thuật (Kết quả thử nghiệm, Thử nghiệm STT, Giọng bác sĩ, Demo luồng dữ liệu; trước nằm trên menu), chip "Chế độ AI", Thông tin kỹ thuật (mã lịch ở `/luot-kham/…`, mã hồ sơ khi có `?ho_so=`), Giới thiệu (Prototype, dữ liệu giả lập, cơ sở mô phỏng). `useSearchParams` bọc `Suspense`.
+  - `src/client/chung/ThanhBenhNhan.tsx` mới: thanh bệnh nhân dính (`sticky top-0`), dùng chung cho eForm và màn lượt khám. Gồm tên, giới (Venus/Mars), tuổi (chỉ màn lượt khám), PID, dị ứng đỏ, sinh hiệu một dòng M/T/HA/SpO2/BMI. Ở eForm, các mục sau dời vào tooltip: nhịp thở/cao/nặng (dòng sinh hiệu), mã lượt khám (PID), "Sửa lần cuối" (icon Info). "Đánh giá ban đầu", Xem LSKB và nút Mở rộng/Thu hẹp (icon) nằm bên phải. Bỏ khối "VINMEC / Bệnh án điện tử", cơ sở, tài khoản và nút "Menu" giả khỏi `EformHeader` (đã có trên thanh app).
+  - Bỏ thanh "Lượt khám / Mở mã khám khác" khỏi eForm (chuyển lượt đi từ Lịch khám). Xoá `EncounterSwitcher.tsx` và phần chuyển lượt trong `EncounterWorkspace.tsx`, giữ nguyên logic dừng micro và chốt phiên ghi âm. `PopupMenu` nhận `label` kiểu ReactNode.
+  - Title trang Lịch khám bỏ "– Prototype".
+- **Lý do:** Người dùng chốt ngày 30/11: màn bác sĩ chỉ còn Lịch khám, thanh BN, phiếu, bong bóng, Lưu/In. Thứ kỹ thuật dồn vào một nút ít gây chú ý, và giao diện dùng một bộ icon thống nhất cho buổi test với bác sĩ ngày 1/12.
+- **Kiểm tra:** `npm test` 548 pass/0 fail, `npm run lint` 0 lỗi/6 cảnh báo (bằng mốc), `npx tsc --noEmit` sạch. Chưa xem trên trình duyệt (người dùng tự xem ở localhost:3000).
+- **Còn chờ:** tuổi chưa hiện trên thanh BN ở eForm vì `CaGia` không có tuổi (`age_months` chỉ ở ngữ cảnh phía server); màn lượt khám chưa có tooltip nhịp thở/cao/nặng.
+
 ### Giao diện UX/UI cho buổi test: Lịch khám làm trang chủ, màn lượt khám, 5 ca giả lập (bước G1.3)
 - **Loại:** Tính năng
 - **Thay đổi:**

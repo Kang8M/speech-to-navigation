@@ -8,7 +8,7 @@ Mở **[http://localhost:3000/demo-luong](http://localhost:3000/demo-luong)** đ
 
 ## Đăng ký giọng bác sĩ (`/giong-bac-si`)
 
-Mở **[http://localhost:3000/giong-bac-si](http://localhost:3000/giong-bac-si)** (mục "Giọng bác sĩ" trên thanh menu), bấm **Bắt đầu thu**, đọc đoạn mẫu khoảng 30 giây, bấm dừng. STT backend tạo đặc trưng giọng TitaNet và chỉ lưu dãy số đó ở `data/giong-bac-si/<mã bác sĩ>.json` (gitignore), không lưu âm thanh; nút "Xóa giọng đã đăng ký" xóa file. Mã bác sĩ do máy chủ xác định (actor demo `user_bs01`). Sau đó, mỗi lần ghi âm trên eForm, khi dừng máy so giọng Người nói 1/2 với giọng đã đăng ký (giống ≥ 0,6 và hơn giọng kia ≥ 0,15) để gắn BS/BN; chưa đăng ký hoặc không khớp rõ thì đoán theo nội dung lời nói. Cần `npm run stt:start`. Đặc trưng giọng là dữ liệu sinh trắc học: chỉ đăng ký giọng của chính mình. Chi tiết: [docs/STT.md](docs/STT.md) mục "Đăng ký giọng bác sĩ".
+Mở **[http://localhost:3000/giong-bac-si](http://localhost:3000/giong-bac-si)** (mục "Giọng bác sĩ" trong nút ⚙ Công cụ thử nghiệm ở góc phải thanh app), bấm **Bắt đầu thu**, đọc đoạn mẫu khoảng 30 giây, bấm dừng. STT backend tạo đặc trưng giọng TitaNet và chỉ lưu dãy số đó ở `data/giong-bac-si/<mã bác sĩ>.json` (gitignore), không lưu âm thanh; nút "Xóa giọng đã đăng ký" xóa file. Mã bác sĩ do máy chủ xác định (actor demo `user_bs01`). Sau đó, mỗi lần ghi âm trên eForm, khi dừng máy so giọng Người nói 1/2 với giọng đã đăng ký (giống ≥ 0,6 và hơn giọng kia ≥ 0,15) để gắn BS/BN; chưa đăng ký hoặc không khớp rõ thì đoán theo nội dung lời nói. Cần `npm run stt:start`. Đặc trưng giọng là dữ liệu sinh trắc học: chỉ đăng ký giọng của chính mình. Chi tiết: [docs/STT.md](docs/STT.md) mục "Đăng ký giọng bác sĩ".
 
 ## Lớp NER che PII (mặc định bật)
 

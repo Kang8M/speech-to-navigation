@@ -8,7 +8,7 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 - **Loại:** Giao diện
 - **Thay đổi:**
   - Thêm 9 màu `emr_*` vào `config/theme.json` (`emr_muc`, `emr_luu`, `emr_luu_chu`, `emr_phu`, `emr_day`, `emr_nen`, `emr_o`, `emr_nu`, `emr_nam`) và token Tailwind `emr-*` trong `globals.css`; `emr-blue`/`emr-navy` cũ giữ nguyên, `ef_*`, `ai_tim`, `xem` không đổi. Nền màn phiếu khám đổi sang `emr-nen` (Lịch khám, lượt khám, `/ket-qua` không đổi).
-  - `Section` (`fields.tsx`) thành thanh tiêu đề nền `emr-muc` chữ trắng, nút thu/mở `ChevronUp`/`ChevronDown` bên phải (`aria-expanded`, `aria-controls`), prop `defaultOpen` (mặc định mở). Mục "3. Thông tin khác" mặc định thu. Nội dung mục thu vẫn ở trong DOM (`hidden`); `goTo` trong `EformScreen.tsx` tự mở mục chứa ô trước khi cuộn và đặt con trỏ.
+  - `Section` (`fields.tsx`) thành thanh tiêu đề nền `emr-muc` chữ trắng, nút thu/mở `ChevronUp`/`ChevronDown` bên phải (`aria-expanded`, `aria-controls`), prop `defaultOpen` (mặc định mở). Mục "3. Thông tin khác" mặc định thu. Nội dung mục thu vẫn ở trong DOM (`hidden`); `goTo` trong `EformScreen.tsx` tự mở mục chứa ô (bấm nút trong `flushSync` để bỏ `hidden` ngay) trước khi cuộn và đặt con trỏ.
   - Ô nhập trạng thái trống/BS nhập: nền `bg-white` đổi thành `emr-o`; ô AI (tím), cần xem lại, từ phiếu cũ giữ nguyên.
 - **Lý do:** Kế hoạch giao diện quen mắt EMR (`~/.gemini/may-tinh/ke-hoach/2026-11-30-giao-dien-quen-mat-emr.md`).
 - **File:** `config/theme.json`, `src/app/globals.css`, `src/client/eform/fields.tsx`, `src/client/eform/EformForm.tsx`, `src/client/eform/EformScreen.tsx`, `docs/CHANGELOG.md`.

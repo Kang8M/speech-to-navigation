@@ -292,7 +292,9 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
     setTimeout(() => {
       const el = document.getElementById(anchorId(id));
       // Ô nằm trong mục đang thu thì mở mục đó trước khi cuộn và đặt con trỏ
-      el?.closest("section")?.querySelector<HTMLButtonElement>(":scope > h2 > button[aria-expanded=false]")?.click();
+      // flushSync: bỏ `hidden` ngay, nếu không scrollIntoView/focus chạy khi mục còn ẩn
+      const nutMo = el?.closest("section")?.querySelector<HTMLButtonElement>(":scope > h2 > button[aria-expanded=false]");
+      if (nutMo) flushSync(() => nutMo.click());
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
       el?.querySelector<HTMLElement>("textarea, select, input")?.focus({ preventScroll: true });
     }, 50);

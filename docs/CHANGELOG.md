@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Bộ hiểu lệnh cho Trợ lý ở trang ngoài (bước 1)
+- **Loại:** Tính năng
+- **Thay đổi:** `hieuLenh` và `huongDan` trong `src/shared/tro-ly-ngoai/lenh.ts` thay phần tạm bằng bộ quy tắc chạy trên máy (không gọi LLM, không phân biệt dấu/hoa thường). Hiểu: ngày (hôm nay/mai/qua/kia, ngày trước/sau theo ngày đang xem, d/m, d-m, d/m/y, thứ 2..CN, tuần sau/trước), kiểu xem (danh sách/theo giờ), làm mới, mở ca theo giờ/tên/PID/ca đang khám/ca tiếp theo (1 ca = mở, nhiều ca = chọn ca, 0 ca = báo và gợi ý ca có thật), lệnh màn lượt khám (tạo/mở phiếu, về lịch, làm lại ca chỉ mở hộp xác nhận), "giúp". Lệnh của trang kia và câu không hiểu trả `khong_hieu` kèm tối đa 3 câu gợi ý. Thêm export phụ `khoViDu`; các kiểu export giữ nguyên.
+- **Lý do:** bác sĩ gõ một câu ở Lịch khám hoặc màn lượt khám để Trợ lý làm thay.
+- **File:** `src/shared/tro-ly-ngoai/lenh.ts`, `src/shared/tro-ly-ngoai/lenh.test.ts`, `docs/CHANGELOG.md`
+- **Kiểm tra:** `npx tsx --test` file mới 20/20; `npm test` 571/0; `npm run lint` 0 lỗi/6 cảnh báo; `npx tsc --noEmit` sạch.
+- **Ảnh hưởng:** chưa có thay đổi nhìn thấy cho tới khi giao diện nối vào; chỉ thêm test.
+
 ### Bong bóng "Trợ lý" ở Lịch khám và màn lượt khám (bước 2–3)
 - **Loại:** Tính năng
 - **Thay đổi:** thêm `src/client/tro-ly-ngoai/TroLyNgoai.tsx` (props `nguCanh`, `thucHien`): bác sĩ gõ một câu, `hieuLenh` (`src/shared/tro-ly-ngoai/lenh.ts`) hiểu, Trợ lý gọi thao tác sẵn có của trang; có danh sách việc làm được, chip câu ví dụ, nút chọn ca khi nhiều ca khớp. Gắn vào `DashboardScreen` (mở ca, đổi ngày, đổi kiểu xem, làm mới) và `VisitScreen` (tạo/mở phiếu, về lịch, mở hộp xác nhận "Làm lại ca này" chứ không tự làm lại). `BongBong` thêm prop `nhan` (mặc định "Trợ lý điền phiếu") và giá trị dự phòng `var(--cao-day,0px)`, `var(--cao-dau,0px)`.

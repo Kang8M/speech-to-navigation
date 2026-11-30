@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Nút thu âm "Bấm để nói" gọn thành một hàng
+- **Loại:** Giao diện
+- **Thay đổi:** `GIAO_DIEN_MIC` và `NoiDungMic` (`src/client/chung/mic-ui.tsx`): nút `rounded-xl px-4 py-2.5` → `rounded-lg px-3 py-1.5`; vòng tròn biểu tượng 40px → 28px; hai dòng chữ (15px + dòng phụ) gộp thành một hàng "Bấm để nói · Chữ hiện dần trong ô bên dưới", cắt bớt nếu hẹp. Các trạng thái Đang nghe/Đang mở micro/Đang chốt giữ nguyên chữ.
+- **Lý do:** người dùng thấy nút thu âm trong bong bóng Trợ lý quá to.
+- **File:** `src/client/chung/mic-ui.tsx`
+- **Kiểm tra:** `npm test` 551/0, `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch. Chưa xem bằng mắt.
+- **Ảnh hưởng:** nút ở eForm và trang /stt (dùng chung) thấp còn khoảng một nửa.
+
 ### Thu gọn toàn giao diện 80% từ khổ 1024px, chữ nhỏ nhất 13px
 - **Loại:** Giao diện
 - **Thay đổi:** thêm `ui_scale` (mặc định `0.8`) vào `config/theme.json`; `globals.css` áp `zoom: var(--ui_scale)` cho `html` khi `@media screen and (min-width: 1024px)`, kèm `--vh-bu`/`--vw-bu` (1vh/1vw đã bù zoom) dùng ở `BongBong.tsx` và `GoiChiDinh.tsx`. Chữ: `body` 14px → 15px; `text-xs` đổi thành 13px (`@theme`), các `text-[11px]`/`text-[12px]` trong `src/client` đổi thành `text-xs`. Giữ phần làm gọn khoảng cách của mục dưới.

@@ -275,7 +275,7 @@ function ThongTinKhac({ noiSoiEnabled }: { noiSoiEnabled: boolean }) {
   const uyQuyen = get("bs_uy_quyen");
   const noiSoi = get("chuyen_noi_soi");
   return (
-    <Section title="3. Thông tin khác">
+    <Section title="3. Thông tin khác" defaultOpen={false}>
       <div className="grid gap-4 md:grid-cols-2">
         <ReadonlyItem label="Bác sĩ chính" value={data.ca.bac_si_chinh} />
         <div>

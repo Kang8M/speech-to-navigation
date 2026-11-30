@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, Sparkles, TriangleAlert } from "lucide-react";
-import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Check, ChevronDown, ChevronUp, Sparkles, TriangleAlert } from "lucide-react";
+import { useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useEform } from "@/client/eform/EformContext";
 import { cauThuVien, khoCau, maGoTatCuaO, nhanGoiY, O_XUONG_DONG, timGoiYTab, type NguCanh } from "@/shared/eform/goi-y-tab";
 import type { Nguon } from "@/shared/eform/types";
@@ -23,7 +23,7 @@ export function inputClass(nguon: Nguon | null) {
   if (nguon === "ai") return `${INPUT_BASE} border-tim-vien bg-tim-nhat shadow-[inset_3px_0_0_var(--ai_tim)]`;
   if (nguon === "xem") return `${INPUT_BASE} border-xem/50 bg-xem-nhat shadow-[inset_3px_0_0_var(--xem)]`;
   if (nguon === "cu") return `${INPUT_BASE} border-ef-vien bg-ef-nen/60`;
-  return `${INPUT_BASE} border-ef-vien bg-white`;
+  return `${INPUT_BASE} border-ef-vien bg-emr-o`;
 }
 
 /** id của khối bao quanh một trường, để cột Trợ lý AI cuộn tới */
@@ -74,11 +74,28 @@ export function FieldLabel({ label, nguon, bcyt, id }: { label: string; nguon?: 
   );
 }
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * Mục của phiếu kiểu EMR: thanh tiêu đề xanh, nút thu/mở bên phải. Nội dung mục thu vẫn nằm trong DOM (chỉ `hidden`)
+ * để cuộn tới ô và đọc nhãn ô vẫn chạy; khi in thì luôn hiện đủ.
+ */
+export function Section({ title, children, defaultOpen = true }: { title: string; children: ReactNode; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const bodyId = useId();
   return (
-    <section className="rounded-lg border border-ef-vien bg-white">
-      <h2 className="border-b border-ef-vien px-5 py-3 text-[15px] font-semibold text-ef-dam">{title}</h2>
-      <div className="space-y-5 p-5">{children}</div>
+    <section className="rounded-t-lg border border-ef-vien bg-white">
+      <h2 className="text-[15px] font-semibold">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          onClick={() => setOpen((v) => !v)}
+          className={`flex w-full items-center justify-between gap-3 rounded-t-lg bg-emr-muc px-5 py-2.5 text-left text-white hover:bg-emr-day ${FOCUS}`}
+        >
+          <span>{title}</span>
+          {open ? <ChevronUp className="size-5 shrink-0" aria-hidden="true" /> : <ChevronDown className="size-5 shrink-0" aria-hidden="true" />}
+        </button>
+      </h2>
+      <div id={bodyId} hidden={!open} className="space-y-5 p-5">{children}</div>
     </section>
   );
 }

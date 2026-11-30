@@ -291,6 +291,8 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
     // Đợi tab phiếu khám hiện ra rồi mới cuộn và đặt con trỏ vào ô
     setTimeout(() => {
       const el = document.getElementById(anchorId(id));
+      // Ô nằm trong mục đang thu thì mở mục đó trước khi cuộn và đặt con trỏ
+      el?.closest("section")?.querySelector<HTMLButtonElement>(":scope > h2 > button[aria-expanded=false]")?.click();
       el?.scrollIntoView({ behavior: "smooth", block: "center" });
       el?.querySelector<HTMLElement>("textarea, select, input")?.focus({ preventScroll: true });
     }, 50);
@@ -575,7 +577,7 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
   return (
     <EformContext.Provider value={api}>
       <div
-        className="flex flex-1 flex-col bg-ef-nen text-sm text-ef-chu print:hidden"
+        className="flex flex-1 flex-col bg-emr-nen text-sm text-ef-chu print:hidden"
         style={KHUNG}
         onClickCapture={() => {
           soLanBam.current += 1;

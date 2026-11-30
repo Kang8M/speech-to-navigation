@@ -26,6 +26,16 @@
   /* Dashboard lịch khám và hồ sơ bệnh nhân: xanh thao tác chính và xanh đậm cho tiêu đề (trước đây chưa khai báo nên nền không hiện) */
   --color-emr-blue: var(--ef_xanh);
   --color-emr-navy: var(--navy);
+  /* Giao diện quen mắt EMR: thanh mục xanh, nút lưu cam, nền xanh xám nhạt, ô nhập xám nhạt */
+  --color-emr-muc: var(--emr_muc);
+  --color-emr-luu: var(--emr_luu);
+  --color-emr-luu-chu: var(--emr_luu_chu);
+  --color-emr-phu: var(--emr_phu);
+  --color-emr-day: var(--emr_day);
+  --color-emr-nen: var(--emr_nen);
+  --color-emr-o: var(--emr_o);
+  --color-emr-nu: var(--emr_nu);
+  --color-emr-nam: var(--emr_nam);
   --color-tim: var(--ai_tim);
   --color-tim-nhat: color-mix(in srgb, var(--ai_tim) 7%, white);
   --color-tim-vien: color-mix(in srgb, var(--ai_tim) 35%, white);

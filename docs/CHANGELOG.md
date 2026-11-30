@@ -4,6 +4,17 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Giao diện quen mắt EMR, bước 1-2: bảng màu và thân phiếu
+- **Loại:** Giao diện
+- **Thay đổi:**
+  - Thêm 9 màu `emr_*` vào `config/theme.json` (`emr_muc`, `emr_luu`, `emr_luu_chu`, `emr_phu`, `emr_day`, `emr_nen`, `emr_o`, `emr_nu`, `emr_nam`) và token Tailwind `emr-*` trong `globals.css`; `emr-blue`/`emr-navy` cũ giữ nguyên, `ef_*`, `ai_tim`, `xem` không đổi. Nền màn phiếu khám đổi sang `emr-nen` (Lịch khám, lượt khám, `/ket-qua` không đổi).
+  - `Section` (`fields.tsx`) thành thanh tiêu đề nền `emr-muc` chữ trắng, nút thu/mở `ChevronUp`/`ChevronDown` bên phải (`aria-expanded`, `aria-controls`), prop `defaultOpen` (mặc định mở). Mục "3. Thông tin khác" mặc định thu. Nội dung mục thu vẫn ở trong DOM (`hidden`); `goTo` trong `EformScreen.tsx` tự mở mục chứa ô trước khi cuộn và đặt con trỏ.
+  - Ô nhập trạng thái trống/BS nhập: nền `bg-white` đổi thành `emr-o`; ô AI (tím), cần xem lại, từ phiếu cũ giữ nguyên.
+- **Lý do:** Kế hoạch giao diện quen mắt EMR (`~/.gemini/may-tinh/ke-hoach/2026-11-30-giao-dien-quen-mat-emr.md`).
+- **File:** `config/theme.json`, `src/app/globals.css`, `src/client/eform/fields.tsx`, `src/client/eform/EformForm.tsx`, `src/client/eform/EformScreen.tsx`, `docs/CHANGELOG.md`.
+- **Kiểm tra:** `npm test` 551 pass/0 fail, `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch, `npm run build` qua. Chưa xem bằng trình duyệt. Bản in dùng `BanIn.tsx` riêng (cả màn phiếu `print:hidden`), không đi qua `Section`, nên mục thu không mất nội dung khi in. Bỏ qua gitnexus impact.
+- **Còn chờ:** Tiêu đề lớn căn giữa chưa thêm vì `EformScreen.tsx` đã có `h1` "Phiếu khám ngoại trú" (chung cho cả 3 tab). Thanh app, thanh BN, thanh đáy, Lịch khám là phiên sau.
+
 ### Bản test 1/12: gộp nhánh làm gọn giao diện vào `dev` (bước G1.10)
 - **Loại:** Phát hành
 - **Thay đổi:** Gộp nhánh `giao-dien/ux-ui-uat` (G1.3 → G1.9) vào `dev` làm bản dùng cho buổi test với bác sĩ ngày 1/12: Lịch khám là trang chủ với 5 ca giả lập GL-01…05, màn lượt khám + Tạo phiếu ▾, thanh app mới (logo, nút Công cụ thử nghiệm), thanh bệnh nhân dính, icon lucide-react, thanh đáy một hàng, bong bóng Trợ lý một ô, bỏ bước Duyệt khỏi luồng chính (Lưu xong là In được, có hộp nhắc).

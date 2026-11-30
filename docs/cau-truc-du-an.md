@@ -28,10 +28,11 @@ src/
     clinic/ClinicDialog, AppointmentDialog, AppointmentActions   popup lịch hẹn (dialog gốc) và link/nút thao tác
     clinic/api.ts         gọi /api/clinic/* (no-store, AbortSignal, kiểu trong shared/clinic/types.ts)
     patient/              trang /benh-nhan/[patientId]: PatientScreen, InsuranceSummary, EncounterHistory, history-controller.ts (hủy request cũ khi tải phiếu)
-    chung/                component dùng được ở mọi trang
+    chung/                component dùng được ở mọi trang (kieu-tro-ly.ts: hằng kiểu chung của các bong bóng Trợ lý)
       MicButton.tsx       nút micro: Web Speech hoặc Zipformer (gọi /api/asr)
       Header.tsx          thanh app (logo link về Lịch khám, BS + phòng, nút ⚙ Công cụ thử nghiệm: trang kỹ thuật, chế độ AI, thông tin kỹ thuật)
       ThanhBenhNhan.tsx   thanh bệnh nhân dính dùng chung cho eForm và màn lượt khám
+    tro-ly-ngoai/         bong bóng Trợ lý ở Lịch khám và màn lượt khám (TroLyNgoai, dùng vỏ BongBong của eform)
     eform/                trang /phieu-kham (màn giống EMR + bong bóng Trợ lý góc dưới phải; Lưu ghi số đo lượt thử)
     ket-qua/              trang /ket-qua
 
@@ -61,6 +62,7 @@ src/
     validate.ts           tính tổng số lượng thuốc
     metrics.ts            kiểu số đo lượt thử, tính trung bình, xuất CSV
     clinic/               DTO, schema, phép tính lịch (schedule.ts), thứ tự lịch sử khám (history.ts), giờ/ngày VN và nhãn thiếu dữ liệu, định dạng hồ sơ bệnh nhân (format.ts), chia nhóm và bố cục calendar (layout.ts), đường dẫn nội bộ an toàn (links.ts)
+    tro-ly-ngoai/         lenh.ts: hiểu câu bác sĩ gõ ở trang ngoài theo quy tắc (không gọi LLM), trả việc cần làm
     eform/                logic trang eForm, gồm cả "AI" bằng rule (xem dưới) và đếm số đo lượt thử (do-luong.ts)
 
 config/  data/  scripts/  models/  docs/   giữ nguyên ở gốc (dữ liệu, script, tài liệu)

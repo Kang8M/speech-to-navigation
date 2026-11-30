@@ -4,6 +4,38 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Trợ lý trang ngoài: sửa hai lỗi hiểu nhầm ngày (sau review)
+- **Loại:** Sửa lỗi
+- **Thay đổi:** `src/shared/tro-ly-ngoai/lenh.ts`: (1) chữ lẻ "nay", "mai", "qua", "mốt" chỉ là ngày khi câu có "lịch"/"xem"/"sang" hoặc chỉ có đúng chữ đó ("hôm nay", "ngày mai", "hôm qua", "ngày kia" vẫn như cũ); (2) ngày d/m không ghi năm lấy năm (trước/nay/sau) cho ngày gần hôm nay nhất, thay vì luôn lấy năm nay.
+- **Lý do:** review trước khi merge: "làm lại ca này đi", "tạo phiếu cho bệnh nhân này" ở màn lượt khám bị hiểu là "xem lịch hôm nay" và đưa bác sĩ rời trang; "chị Mai" nhảy sang ngày mai, "đau quá" sang hôm qua; cuối tháng 11 gõ "xem lịch 2/1" mở 02/01 của năm đã qua.
+- **File:** `src/shared/tro-ly-ngoai/lenh.ts`, `src/shared/tro-ly-ngoai/lenh.test.ts`
+- **Kiểm tra:** thêm 2 test; `npm test` 573/0, `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch, `npm run build` qua (trước khi sửa).
+- **Ảnh hưởng:** còn để sau (nhẹ): ca dở từ ngày trước cũng được khớp theo giờ/tên mà nút chọn không ghi ngày; mục Ghi âm của eForm thu gọn thì lỗi ghi âm tự dừng không thấy ngay.
+
+### Tách hằng `FOCUS` của các bong bóng Trợ lý ra file dùng chung
+- **Loại:** Refactor
+- **Thay đổi:** thêm `src/client/chung/kieu-tro-ly.ts` (export `FOCUS`, viền tím khi dùng bàn phím); `BongBong.tsx`, `TroLyAi.tsx`, `TroLyNgoai.tsx` bỏ bản chép riêng, import từ đó.
+- **Lý do:** ba bong bóng dùng chung một kiểu viền; đổi một chỗ là mọi bong bóng đổi theo, không bị lệch nhau.
+- **File:** `src/client/chung/kieu-tro-ly.ts`, `src/client/eform/BongBong.tsx`, `src/client/eform/TroLyAi.tsx`, `src/client/tro-ly-ngoai/TroLyNgoai.tsx`
+- **Kiểm tra:** `npm test` 571/0, `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch. Thử bộ hiểu lệnh trên lịch giả của cổng 3006: "mở ca 8h30" → `LK-GL-02` (08:30), mọi câu ví dụ của trang Lịch khám đều ra đúng việc; `/` và `/luot-kham/LK-GL-02` trả 200.
+- **Ảnh hưởng:** không đổi giao diện.
+
+### Bộ hiểu lệnh cho Trợ lý ở trang ngoài (bước 1)
+- **Loại:** Tính năng
+- **Thay đổi:** `hieuLenh` và `huongDan` trong `src/shared/tro-ly-ngoai/lenh.ts` thay phần tạm bằng bộ quy tắc chạy trên máy (không gọi LLM, không phân biệt dấu/hoa thường). Hiểu: ngày (hôm nay/mai/qua/kia, ngày trước/sau theo ngày đang xem, d/m, d-m, d/m/y, thứ 2..CN, tuần sau/trước), kiểu xem (danh sách/theo giờ), làm mới, mở ca theo giờ/tên/PID/ca đang khám/ca tiếp theo (1 ca = mở, nhiều ca = chọn ca, 0 ca = báo và gợi ý ca có thật), lệnh màn lượt khám (tạo/mở phiếu, về lịch, làm lại ca chỉ mở hộp xác nhận), "giúp". Lệnh của trang kia và câu không hiểu trả `khong_hieu` kèm tối đa 3 câu gợi ý. Thêm export phụ `khoViDu`; các kiểu export giữ nguyên.
+- **Lý do:** bác sĩ gõ một câu ở Lịch khám hoặc màn lượt khám để Trợ lý làm thay.
+- **File:** `src/shared/tro-ly-ngoai/lenh.ts`, `src/shared/tro-ly-ngoai/lenh.test.ts`, `docs/CHANGELOG.md`
+- **Kiểm tra:** `npx tsx --test` file mới 20/20; `npm test` 571/0; `npm run lint` 0 lỗi/6 cảnh báo; `npx tsc --noEmit` sạch.
+- **Ảnh hưởng:** chưa có thay đổi nhìn thấy cho tới khi giao diện nối vào; chỉ thêm test.
+
+### Bong bóng "Trợ lý" ở Lịch khám và màn lượt khám (bước 2–3)
+- **Loại:** Tính năng
+- **Thay đổi:** thêm `src/client/tro-ly-ngoai/TroLyNgoai.tsx` (props `nguCanh`, `thucHien`): bác sĩ gõ một câu, `hieuLenh` (`src/shared/tro-ly-ngoai/lenh.ts`) hiểu, Trợ lý gọi thao tác sẵn có của trang; có danh sách việc làm được, chip câu ví dụ, nút chọn ca khi nhiều ca khớp. Gắn vào `DashboardScreen` (mở ca, đổi ngày, đổi kiểu xem, làm mới) và `VisitScreen` (tạo/mở phiếu, về lịch, mở hộp xác nhận "Làm lại ca này" chứ không tự làm lại). `BongBong` thêm prop `nhan` (mặc định "Trợ lý điền phiếu") và giá trị dự phòng `var(--cao-day,0px)`, `var(--cao-dau,0px)`.
+- **Lý do:** bác sĩ làm việc ở trang ngoài bằng một câu thay vì bấm nhiều bước.
+- **File:** `src/client/tro-ly-ngoai/TroLyNgoai.tsx`, `src/client/eform/BongBong.tsx`, `src/client/dashboard/DashboardScreen.tsx`, `src/client/visit/VisitScreen.tsx`, `docs/cau-truc-du-an.md`
+- **Kiểm tra:** `npm test` 551/0, `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch; dev cổng 3006: `/` và `/luot-kham/LK-GL-01` trả 200, HTML có nút "Trợ lý". Chưa xem bằng mắt; bộ hiểu lệnh thật do bước 1 viết (lúc làm bước này còn bản tạm).
+- **Ảnh hưởng:** eForm giữ nguyên chữ và vị trí cũ. Chưa có thanh đáy cố định ở hai trang ngoài nên bong bóng nằm cách đáy 1rem.
+
 ### Nút "Bấm để nói" đổi thành "Ghi âm", dời vào mục "Tóm tắt buổi khám & ghi âm"
 - **Loại:** Giao diện
 - **Thay đổi:** chữ nút thu âm "Bấm để nói · Chữ hiện dần trong ô bên dưới" → "Ghi âm · Chữ hiện dần trong ô nhập" (`mic-ui.tsx`, dùng chung eForm và /stt). Trong bong bóng Trợ lý, nút Ghi âm không còn nằm cạnh nút Điền mà ở đầu mục thu gọn "Tóm tắt buổi khám & ghi âm". Mục này chuyển từ `EformScreen.tsx` vào `TroLyAi.tsx` (prop mới `tomTatGhiAm` nhận phần tóm tắt và các phiên ghi âm) vì nút ghi âm phải ở trong `TroLyAi` để chữ chảy vào ô Trợ lý. Vị trí mục trên màn không đổi (cuối bong bóng, sau Công cụ thử nghiệm).

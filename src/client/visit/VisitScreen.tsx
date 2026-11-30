@@ -9,12 +9,14 @@ import { ClinicDialog } from "@/client/clinic/ClinicDialog";
 import { openHref, openReasonText } from "@/client/clinic/open-appointment";
 import { StatusBadge } from "@/client/clinic/status";
 import { formatClinicDate, formatClinicDateTimeLenient, formatClinicTime } from "@/shared/clinic/format";
-import { eformHref } from "@/shared/clinic/links";
+import { dashboardHref, eformHref, visitHref } from "@/shared/clinic/links";
 import { NHOM_PHIEU, PHIEU_KHAM_NGOAI_TRU } from "@/shared/clinic/loai-phieu";
 import { toClinicDate } from "@/shared/clinic/schedule";
 import type { VisitData } from "@/shared/clinic/types";
 import { priorVisitLine } from "@/shared/clinic/visit";
 import { ThanhBenhNhan } from "@/client/chung/ThanhBenhNhan";
+import { TroLyNgoai } from "@/client/tro-ly-ngoai/TroLyNgoai";
+import type { HanhDong, NguCanhLenh } from "@/shared/tro-ly-ngoai/lenh";
 import { PopupMenu } from "./PopupMenu";
 
 const BTN_PRIMARY =
@@ -74,6 +76,36 @@ export function VisitScreen({ data, returnTo }: Props) {
       setResetting(false);
     }
   }
+
+  const nguCanh = (): NguCanhLenh => ({
+    trang: "luot",
+    homNay: toClinicDate(new Date().toISOString()),
+    ngayDangXem: toClinicDate(appointment.starts_at),
+    cacCa: [],
+  });
+  const thucHien = (h: HanhDong): string | void => {
+    switch (h.loai) {
+      case "tao_phieu":
+        if (!canCreate) return blockedReason;
+        return void createForm();
+      case "mo_phieu":
+        if (record === null) return "Lượt này chưa có phiếu. Gõ “tạo phiếu” để tạo.";
+        return router.push(eformHref(record.id));
+      case "ve_lich":
+        return router.push(returnTo);
+      case "lam_lai_ca":
+        setResetError("");
+        return setConfirmReset(true);
+      case "den_ngay":
+        return router.push(dashboardHref(h.ngay, "list"));
+      case "doi_kieu_xem":
+        return router.push(dashboardHref(toClinicDate(appointment.starts_at), h.kieu));
+      case "lam_moi":
+        return router.refresh();
+      case "mo_ca":
+        return router.push(visitHref(h.id));
+    }
+  };
 
   return (
     <>
@@ -221,6 +253,7 @@ export function VisitScreen({ data, returnTo }: Props) {
         </div>
       </ClinicDialog>
     </main>
+    <TroLyNgoai nguCanh={nguCanh} thucHien={thucHien} />
     </>
   );
 }

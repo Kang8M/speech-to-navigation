@@ -16,6 +16,7 @@ import { ganVaiTroChoDoan, noiChu } from "@/shared/clinical/vai-tro-nguoi-noi";
 import { NHAN_CHE, RULES, TEN_LY_DO_CHAN, TEN_RULE, gioVN, nhanNer } from "@/shared/clinical/pii/nhan";
 import type { RecordingSession } from "@/shared/clinical/types";
 import type { InputMode } from "@/shared/metrics";
+import { FOCUS } from "@/client/chung/kieu-tro-ly";
 
 export type TabId = "phieu" | "chi_dinh" | "don_thuoc";
 
@@ -46,7 +47,6 @@ interface Props {
   tomTatGhiAm?: ReactNode;
 }
 
-const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tim";
 const NUT_LINK = `rounded px-1 text-xs font-semibold text-tim underline-offset-2 hover:underline ${FOCUS}`;
 const NUT_NHO = `rounded-md border border-tim-vien bg-white px-2.5 py-1 text-xs font-medium text-tim hover:bg-tim-nhat disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`;
 const NUT_GUI = `rounded-lg bg-tim px-3 py-1.5 text-xs font-semibold text-white hover:bg-tim/90 disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`;

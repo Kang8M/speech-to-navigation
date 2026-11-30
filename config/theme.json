@@ -25,5 +25,6 @@
   "emr_nen": "#E8EEF4",
   "emr_o": "#F1F3F6",
   "emr_nu": "#E05BB5",
-  "emr_nam": "#4A7DB0"
+  "emr_nam": "#4A7DB0",
+  "ui_scale": "0.8"
 }

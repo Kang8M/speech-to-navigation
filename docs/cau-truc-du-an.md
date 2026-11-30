@@ -23,14 +23,14 @@ src/
   client/                 FE: chạy trên trình duyệt (component có "use client")
     api.ts                gọi /api/extract, /api/sessions (dùng kiểu trong shared/api.ts)
     visit/                màn lượt khám: VisitScreen, PopupMenu (menu Tạo phiếu và ⋯)
-    dashboard/            trang Lịch khám (/): DashboardScreen, EncounterGroup, AppointmentList, DayCalendar, StatusLegend
+    dashboard/            trang Lịch khám (/): DashboardScreen, EncounterGroup, AppointmentList, DayCalendar
     clinic/status.tsx, AppointmentRow.tsx   nhãn/màu trạng thái và dòng ca khám dùng chung dashboard, bệnh nhân
     clinic/ClinicDialog, AppointmentDialog, AppointmentActions   popup lịch hẹn (dialog gốc) và link/nút thao tác
     clinic/api.ts         gọi /api/clinic/* (no-store, AbortSignal, kiểu trong shared/clinic/types.ts)
     patient/              trang /benh-nhan/[patientId]: PatientScreen, InsuranceSummary, EncounterHistory, history-controller.ts (hủy request cũ khi tải phiếu)
     chung/                component dùng được ở mọi trang
       MicButton.tsx       nút micro: Web Speech hoặc Zipformer (gọi /api/asr)
-      Header.tsx          thanh app (logo, Lịch khám, BS + phòng, nút ⚙ Công cụ thử nghiệm: trang kỹ thuật, chế độ AI, thông tin kỹ thuật)
+      Header.tsx          thanh app (logo link về Lịch khám, BS + phòng, nút ⚙ Công cụ thử nghiệm: trang kỹ thuật, chế độ AI, thông tin kỹ thuật)
       ThanhBenhNhan.tsx   thanh bệnh nhân dính dùng chung cho eForm và màn lượt khám
     eform/                trang /phieu-kham (màn giống EMR + bong bóng Trợ lý góc dưới phải; Lưu ghi số đo lượt thử)
     ket-qua/              trang /ket-qua

@@ -7,9 +7,6 @@ import { Suspense } from "react";
 import { MapPin, Settings } from "lucide-react";
 import { PopupMenu } from "@/client/visit/PopupMenu";
 
-// `cungNhom`: các đường dẫn con coi như đang ở mục này (lượt khám, phiếu khám, hồ sơ bệnh nhân đều đi từ Lịch khám).
-const LICH_KHAM = { href: "/", label: "Lịch khám", cungNhom: ["/luot-kham", "/phieu-kham", "/benh-nhan"] };
-
 // Các trang kỹ thuật, không phục vụ bác sĩ thao tác: dời vào nút ⚙ Công cụ thử nghiệm.
 const TRANG_THU_NGHIEM = [
   { href: "/ket-qua", label: "Kết quả thử nghiệm" },
@@ -57,25 +54,14 @@ interface Props {
 
 export function Header({ provider, doctorName, room }: Props) {
   const pathname = usePathname();
-  const lichKhamActive =
-    pathname === LICH_KHAM.href || LICH_KHAM.cungNhom.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const dangOTrangThuNghiem = TRANG_THU_NGHIEM.some((t) => pathname === t.href || pathname.startsWith(`${t.href}/`));
 
   return (
-    <header className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-gray-300 bg-white px-4 py-2 text-ink print:hidden">
-      <Link href="/" className="flex items-center gap-2.5" title="Về Lịch khám">
+    <header className="relative z-40 flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-gray-300 bg-white px-4 py-2 text-ink print:hidden">
+      <Link href="/" className="flex items-center gap-2.5" title="Về Lịch khám" aria-label="Trợ lý điền bệnh án TMH, về Lịch khám">
         <Image src="/logo-vinmec.png" alt="Vinmec" width={33} height={28} loading="eager" className="h-7 w-auto" />
         <span className="text-[15px] font-semibold text-emr-navy">Trợ lý điền bệnh án TMH</span>
       </Link>
-      <nav aria-label="Điều hướng chính" className="flex gap-1">
-        <Link
-          href={LICH_KHAM.href}
-          aria-current={lichKhamActive ? "page" : undefined}
-          className={`rounded px-3 py-1 text-sm ${lichKhamActive ? "bg-soft font-semibold text-primary" : "hover:bg-soft"}`}
-        >
-          {LICH_KHAM.label}
-        </Link>
-      </nav>
       <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className="flex items-center gap-1.5 text-[13px]">
           <strong className="font-semibold">{doctorName}</strong>

@@ -4,6 +4,16 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Góp ý giao diện: thu nhỏ 80% trên màn rộng, bỏ nút Lịch khám, đảo thứ tự trang Lịch khám, sửa menu ⚙ bị che
+- **Loại:** Giao diện
+- **Thay đổi:**
+  - Thêm `"ui_scale": "0.8"` vào `config/theme.json`; `globals.css` áp `zoom: var(--ui_scale)` cho `html` chỉ khi `@media screen and (min-width: 1600px)` (laptop nhỏ giữ 100%, không ảnh hưởng bản in). Thêm biến `--vh-bu`/`--vw-bu` (1vh/1vw đã bù zoom) cho `BongBong.tsx` (chiều cao/rộng tối đa bong bóng Trợ lý) và `GoiChiDinh.tsx` (`max-h` 60vh) để `vh`/`vw` trong vùng bị zoom vẫn đúng. Biến thể `tall` giữ nguyên.
+  - `Header.tsx`: bỏ nút xanh "Lịch khám" và hằng `LICH_KHAM`; logo + tên app vẫn là link về `/` (thêm `aria-label`). `<header>` thêm `relative z-40` để menu ⚙ nổi trên thanh bệnh nhân `sticky z-30`; toast/bong bóng Trợ lý (`fixed z-40`) nằm sau trong DOM nên vẫn trên header, `<dialog>` ở top layer nên vẫn trên cùng.
+  - `DashboardScreen.tsx`: "Lịch hẹn trong ngày" lên trên "Số liệu lịch khám". Bỏ chú giải trạng thái: xoá `StatusLegend.tsx` và `LEGEND_ORDER` trong `clinic/status.tsx`. Danh sách và lịch theo giờ vốn đã ghi trạng thái bằng chữ (`StatusBadge`, `statusLabel`) nên không mất nghĩa.
+- **Lý do:** bác sĩ góp ý: ở 100% quá to, 67% quá nhỏ; nút Lịch khám thừa; muốn thấy lịch hẹn trước số liệu; menu ⚙ ở trang phiếu khám bị thanh bệnh nhân đè.
+- **File:** `config/theme.json`, `src/app/globals.css`, `src/client/chung/Header.tsx`, `src/client/dashboard/DashboardScreen.tsx`, `src/client/dashboard/StatusLegend.tsx` (xoá), `src/client/clinic/status.tsx`, `src/client/eform/BongBong.tsx`, `src/client/eform/GoiChiDinh.tsx`, `README.md`, `docs/cau-truc-du-an.md`
+- **Kiểm tra:** `npm test` 551 pass/0 fail (không có test nào của StatusLegend), `npm run lint` 0 lỗi/6 cảnh báo, `tsc --noEmit` sạch. Chưa xem trên trình duyệt.
+
 ### Giao diện quen mắt EMR, bước 3-4: thanh app, thanh bệnh nhân, thanh đáy
 - **Loại:** Giao diện
 - **Thay đổi:**

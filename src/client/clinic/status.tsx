@@ -30,7 +30,7 @@ export function statusLabel(item: Pick<AppointmentItem, "status" | "encounter_id
 export function StatusBadge({ item }: { item: Pick<AppointmentItem, "status" | "encounter_id"> }) {
   return (
     <span
-      className={`inline-block whitespace-nowrap rounded-sm border px-1.5 py-0.5 text-[11px] font-semibold ${STATUS_META[item.status].badge}`}
+      className={`inline-block whitespace-nowrap rounded-sm border px-1.5 py-0.5 text-xs font-semibold ${STATUS_META[item.status].badge}`}
     >
       {statusLabel(item)}
     </span>

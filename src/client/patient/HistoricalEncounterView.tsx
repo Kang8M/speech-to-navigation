@@ -22,11 +22,11 @@ export function HistoricalEncounterView({ value }: { value: HistoricalEncounterV
         </p>
         <p className="flex flex-wrap items-center gap-2">
           <StatusBadge item={{ status: value.status, encounter_id: null }} />
-          <span className={`inline-block rounded-sm border px-2 py-0.5 text-[11px] ${APPROVAL_STYLE[value.approval.state]}`}>
+          <span className={`inline-block rounded-sm border px-2 py-0.5 text-xs ${APPROVAL_STYLE[value.approval.state]}`}>
             {value.approval.label}
           </span>
         </p>
-        <p className="text-[11px] text-muted">
+        <p className="text-xs text-muted">
           Họ tên và PID lấy từ hồ sơ hiện tại của bệnh nhân, không phải bản chụp lúc khám.
         </p>
       </header>
@@ -51,7 +51,7 @@ export function HistoricalEncounterView({ value }: { value: HistoricalEncounterV
       ))}
 
       {value.missingSections.length > 0 && (
-        <p className="rounded border border-gray-300 bg-soft p-2 text-[12px] text-muted">
+        <p className="rounded border border-gray-300 bg-soft p-2 text-xs text-muted">
           Phiếu này chưa có dữ liệu cho: {value.missingSections.join("; ")}.
         </p>
       )}

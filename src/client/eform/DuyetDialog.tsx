@@ -69,7 +69,7 @@ export function DuyetDialog({ muc, chon, onChon, daKiemTra, onDaKiemTra, onDuyet
               onChange={(event) => onChon(event.target.checked ? [...chon, scope] : chon.filter((item) => item !== scope))}
             />
             <label htmlFor={`duyet-${scope}`}>{nhan}</label>
-            <span className={`rounded-full px-2 text-[11px] ${state === "current" ? "bg-ef-xanh/10 text-ef-xanh" : "bg-ef-nen text-ef-phu"}`}>{NHAN_DUYET[state]}</span>
+            <span className={`rounded-full px-2 text-xs ${state === "current" ? "bg-ef-xanh/10 text-ef-xanh" : "bg-ef-nen text-ef-phu"}`}>{NHAN_DUYET[state]}</span>
           </li>
         ))}
       </ul>

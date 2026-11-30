@@ -120,7 +120,7 @@ export function VisitScreen({ data, returnTo }: Props) {
                   {NHOM_PHIEU.map((nhom, i) => (
                     <Fragment key={nhom.id}>
                       <p
-                        className={`px-3 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted ${i > 0 ? "mt-1 border-t border-gray-200" : ""}`}
+                        className={`px-3 pb-0.5 pt-2 text-xs font-semibold uppercase tracking-wide text-muted ${i > 0 ? "mt-1 border-t border-gray-200" : ""}`}
                       >
                         {nhom.ten}
                       </p>
@@ -136,7 +136,7 @@ export function VisitScreen({ data, returnTo }: Props) {
                             className={MENU_ITEM}
                           >
                             <span>{phieu.ten}</span>
-                            {!phieu.sanSang && <span className="shrink-0 text-[11px] text-muted">Sắp có</span>}
+                            {!phieu.sanSang && <span className="shrink-0 text-xs text-muted">Sắp có</span>}
                           </button>
                         );
                       })}
@@ -165,14 +165,14 @@ export function VisitScreen({ data, returnTo }: Props) {
           </div>
         </div>
 
-        {blockedReason !== "" && <p className="text-[12px] text-muted">{blockedReason}</p>}
+        {blockedReason !== "" && <p className="text-xs text-muted">{blockedReason}</p>}
         {createError !== "" && (
-          <p role="alert" className="text-[12px] text-[#a02622]">
+          <p role="alert" className="text-xs text-[#a02622]">
             {createError}
           </p>
         )}
         {creating && (
-          <p role="status" className="text-[12px] text-muted">
+          <p role="status" className="text-xs text-muted">
             Đang mở phiếu…
           </p>
         )}
@@ -184,7 +184,7 @@ export function VisitScreen({ data, returnTo }: Props) {
             <span className="text-[14px] font-semibold text-ink">Phiếu khám ngoại trú</span>
             <StatusBadge item={item} />
             {record.updated_at !== null && (
-              <span className="text-[12px] text-muted">Sửa lần cuối {formatClinicDateTimeLenient(record.updated_at)}</span>
+              <span className="text-xs text-muted">Sửa lần cuối {formatClinicDateTimeLenient(record.updated_at)}</span>
             )}
             <Link href={eformHref(record.id)} className={`${BTN_PRIMARY} ml-auto`}>
               Tiếp tục

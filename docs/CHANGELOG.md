@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Thu gọn toàn giao diện 80% từ khổ 1024px, chữ nhỏ nhất 13px
+- **Loại:** Giao diện
+- **Thay đổi:** thêm `ui_scale` (mặc định `0.8`) vào `config/theme.json`; `globals.css` áp `zoom: var(--ui_scale)` cho `html` khi `@media screen and (min-width: 1024px)`, kèm `--vh-bu`/`--vw-bu` (1vh/1vw đã bù zoom) dùng ở `BongBong.tsx` và `GoiChiDinh.tsx`. Chữ: `body` 14px → 15px; `text-xs` đổi thành 13px (`@theme`), các `text-[11px]`/`text-[12px]` trong `src/client` đổi thành `text-xs`. Giữ phần làm gọn khoảng cách của mục dưới.
+- **Lý do:** người dùng (laptop 1920×1080 scale 150%, tức ~1280px CSS) muốn nhìn tổng thể như Chrome zoom 67–75% nhưng chữ không bé. Bản zoom đầu chỉ áp từ 1600px nên không có tác dụng trên laptop; bản chỉ làm gọn khoảng cách thì gần như không đổi. Nay zoom áp cả laptop, chữ nền lớn hơn để sau khi thu vẫn đọc được (15px × 0.8 = 12px, chữ phụ 13px × 0.8 ≈ 10,4px).
+- **File:** `config/theme.json`, `src/app/globals.css`, `src/client/eform/BongBong.tsx`, `src/client/eform/GoiChiDinh.tsx`, 21 file `src/client/**/*.tsx` (cỡ chữ), `README.md`
+- **Kiểm tra:** `npm test` 551/0, `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch; CSS phục vụ ở localhost:3000 có `zoom: var(--ui_scale)` và `--ui_scale:0.8`. Chưa xem bằng mắt.
+- **Ảnh hưởng:** ở mọi màn ≥1024px, giao diện trông như Chrome zoom 80%. Muốn to/nhỏ hơn thì đổi `ui_scale` (vd `0.85`, `0.9`; `1` là tắt).
+
 ### Gỡ zoom 80%, làm gọn mật độ phiếu khám (chữ giữ cỡ gần 100%)
 - **Loại:** Giao diện
 - **Thay đổi:**

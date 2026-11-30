@@ -17,7 +17,7 @@ const TRANG_THU_NGHIEM = [
 
 const MUC_MENU =
   "flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-[13px] text-ink hover:bg-soft focus-visible:bg-soft focus-visible:outline-none";
-const TIEU_DE_NHOM = "px-3 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted";
+const TIEU_DE_NHOM = "px-3 pb-0.5 pt-2 text-xs font-semibold uppercase tracking-wide text-muted";
 
 /** Mã lịch (từ đường dẫn) và mã hồ sơ (từ `?ho_so=`) cho mục "Thông tin kỹ thuật"; không có thì ẩn mục. */
 function ThongTinKyThuat({ pathname }: { pathname: string }) {
@@ -27,7 +27,7 @@ function ThongTinKyThuat({ pathname }: { pathname: string }) {
   return (
     <>
       <p className={`${TIEU_DE_NHOM} mt-1 border-t border-gray-200`}>Thông tin kỹ thuật</p>
-      <dl className="space-y-0.5 px-3 pb-1 text-[12px] text-ink">
+      <dl className="space-y-0.5 px-3 pb-1 text-xs text-ink">
         {maLich && (
           <div className="flex gap-1">
             <dt className="text-muted">Mã lịch:</dt>
@@ -68,7 +68,7 @@ export function Header({ provider, doctorName, room }: Props) {
           <MapPin size={14} aria-hidden="true" className="text-emr-muc" />
           <span>{room}</span>
         </span>
-        <span className="rounded border border-gray-200 px-1.5 py-px text-[11px] text-muted">Dữ liệu giả lập</span>
+        <span className="rounded border border-gray-200 px-1.5 py-px text-xs text-muted">Dữ liệu giả lập</span>
         <PopupMenu
           label={<Settings size={18} aria-hidden="true" />}
           ariaLabel="Công cụ thử nghiệm"
@@ -98,7 +98,7 @@ export function Header({ provider, doctorName, room }: Props) {
             <ThongTinKyThuat pathname={pathname} />
           </Suspense>
           <p className={`${TIEU_DE_NHOM} mt-1 border-t border-gray-200`}>Giới thiệu</p>
-          <p className="px-3 pb-2 text-[12px] text-muted">
+          <p className="px-3 pb-2 text-xs text-muted">
             Prototype trợ lý điền bệnh án TMH. Dữ liệu giả lập, cơ sở mô phỏng.
           </p>
         </PopupMenu>

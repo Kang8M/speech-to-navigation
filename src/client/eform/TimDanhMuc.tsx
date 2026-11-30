@@ -118,7 +118,7 @@ export function TimDanhMuc<T extends CatalogItem>({
               {item.ham_luong && <span>{item.ham_luong}</span>}
               {item.dang_bao_che && <span className="text-xs text-ef-phu">{item.dang_bao_che}</span>}
               {item.uu_tien && (
-                <span className="rounded-full bg-ef-nen px-1.5 text-[11px] font-semibold text-ef-dam ring-1 ring-ef-vien" title="Có trong danh mục bệnh viện">
+                <span className="rounded-full bg-ef-nen px-1.5 text-xs font-semibold text-ef-dam ring-1 ring-ef-vien" title="Có trong danh mục bệnh viện">
                   DM BV
                 </span>
               )}

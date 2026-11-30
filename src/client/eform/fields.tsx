@@ -36,7 +36,7 @@ export function anchorId(id: string) {
   return `truong-${id}`;
 }
 
-const BADGE = "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-px text-[11px] font-semibold";
+const BADGE = "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-px text-xs font-semibold";
 
 export function SourceBadge({ nguon }: { nguon: Nguon | null }) {
   if (nguon === "ai") return <span className={`${BADGE} bg-tim-nhat text-tim ring-1 ring-tim-vien`}><Sparkles className="size-3" /> AI điền</span>;
@@ -61,7 +61,7 @@ function XacNhanButton({ id }: { id: string }) {
       type="button"
       title="Giá trị đã đúng, bỏ đánh dấu cần xem lại"
       onClick={() => put(id, get(id).value, "ai")}
-      className={`rounded-full border border-xem/50 bg-white px-2 py-px text-[11px] font-semibold text-xem hover:bg-xem-nhat ${FOCUS}`}
+      className={`rounded-full border border-xem/50 bg-white px-2 py-px text-xs font-semibold text-xem hover:bg-xem-nhat ${FOCUS}`}
     >
       <Check className="inline size-[1em] align-[-0.125em]" /> Đúng
     </button>
@@ -208,7 +208,7 @@ export function TextBox({ id, label, rows = 2, bcyt, actions, children }: TextBo
         </div>
       </div>
       {goiY && !goiYTab.daQuen && (
-        <p id={`${anchorId(id)}-goi-y`} className="mt-1 text-[11px] text-ef-phu">
+        <p id={`${anchorId(id)}-goi-y`} className="mt-1 text-xs text-ef-phu">
           <kbd className="rounded border border-ef-vien bg-ef-nen px-1 font-sans">Tab</kbd> để nhận gợi ý,{" "}
           <kbd className="rounded border border-ef-vien bg-ef-nen px-1 font-sans">Esc</kbd> để bỏ qua
         </p>

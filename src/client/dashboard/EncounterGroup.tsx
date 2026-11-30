@@ -36,7 +36,7 @@ export function EncounterGroup({
           {total === undefined ? items.length : `${items.length}/${total}`}
         </span>
       </div>
-      {note && <p className="border-b border-gray-200 px-3 py-1 text-[11px] text-muted">{note}</p>}
+      {note && <p className="border-b border-gray-200 px-3 py-1 text-xs text-muted">{note}</p>}
       {items.length === 0 ? (
         <p className="px-3 py-3 text-[13px] text-muted">{emptyText}</p>
       ) : (
@@ -89,7 +89,7 @@ export function OtherEncounters({ cancelled, other, unknown, onOpen }: OtherProp
             </button>
           </span>
         ))}
-        <span className="ml-auto text-[11px] text-muted">
+        <span className="ml-auto text-xs text-muted">
           Các ca này nằm trong tổng N nhưng không thuộc Hoàn thành hay Còn lại.
         </span>
       </div>

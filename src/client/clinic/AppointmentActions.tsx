@@ -25,7 +25,7 @@ export function AppointmentActions({ item, returnTo }: { item: AppointmentItem; 
       {item.can_open ? (
         <OpenAppointmentButton appointmentId={appointment.id} label={label} />
       ) : (
-        <p className="text-[11px] text-muted">{openReasonText(item.open_reason)}</p>
+        <p className="text-xs text-muted">{openReasonText(item.open_reason)}</p>
       )}
     </div>
   );

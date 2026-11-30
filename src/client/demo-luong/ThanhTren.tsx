@@ -46,7 +46,7 @@ export function ThanhTren({ cheDo, onCheDo, benhNhan, benhNhanId, onBenhNhan, do
               Đồng ý AI: {dongY.trang_thai ? <Check className="inline size-[1em] align-[-0.125em]" /> : <X className="inline size-[1em] align-[-0.125em]" />} (lúc tiếp đón, {gioVN(dongY.luc)})
             </span>
             {!dongY.trang_thai && (
-              <span className="ml-2 rounded-full bg-xem-nhat px-2 py-px text-[11px] font-semibold text-xem ring-1 ring-xem/40">
+              <span className="ml-2 rounded-full bg-xem-nhat px-2 py-px text-xs font-semibold text-xem ring-1 ring-xem/40">
                 Không được gửi AI ngoài — chạy bộ tách local
               </span>
             )}

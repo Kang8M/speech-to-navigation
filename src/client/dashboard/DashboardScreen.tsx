@@ -112,7 +112,7 @@ export function DashboardScreen({ initialData, initialView }: Props) {
         <button type="button" className={`${BTN} ml-auto`} onClick={() => void refresh()} disabled={refreshing}>
           {refreshing ? "Đang làm mới…" : "Làm mới"}
         </button>
-        <span className="text-[11px] text-muted">Cập nhật lúc {formatClinicTime(data.fetchedAt)}</span>
+        <span className="text-xs text-muted">Cập nhật lúc {formatClinicTime(data.fetchedAt)}</span>
       </div>
 
       {refreshError && (

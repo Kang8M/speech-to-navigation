@@ -21,7 +21,7 @@ function Json({ value, nhan }: { value: unknown; nhan: string }) {
   return (
     <details className="mt-2 rounded border border-ef-vien bg-ef-nen">
       <summary className="cursor-pointer px-3 py-1.5 text-[13px] font-semibold text-ef-dam">{nhan}</summary>
-      <pre className="max-h-96 overflow-auto px-3 py-2 font-mono text-[12px] leading-5 text-ef-chu">
+      <pre className="max-h-96 overflow-auto px-3 py-2 font-mono text-xs leading-5 text-ef-chu">
         {typeof value === "string" ? value : JSON.stringify(value, null, 2)}
       </pre>
     </details>

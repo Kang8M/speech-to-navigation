@@ -26,8 +26,8 @@ const BEN: Record<string, string> = { phai: "phải", trai: "trái", hai_ben: "h
 
 function NhanNguon({ nguon }: { nguon: DemoFieldSource | undefined }) {
   if (!nguon) return null;
-  if (nguon.nguon === "bac_si") return <span className="rounded-full bg-ef-dam/10 px-2 py-px text-[11px] font-semibold text-ef-dam">Bác sĩ sửa</span>;
-  return <span className="rounded-full bg-tim-nhat px-2 py-px text-[11px] font-semibold text-tim ring-1 ring-tim-vien">AI · phiên {nguon.phien ?? "?"}</span>;
+  if (nguon.nguon === "bac_si") return <span className="rounded-full bg-ef-dam/10 px-2 py-px text-xs font-semibold text-ef-dam">Bác sĩ sửa</span>;
+  return <span className="rounded-full bg-tim-nhat px-2 py-px text-xs font-semibold text-tim ring-1 ring-tim-vien">AI · phiên {nguon.phien ?? "?"}</span>;
 }
 
 function XungDot({ nguon }: { nguon: DemoFieldSource | undefined }) {
@@ -112,7 +112,7 @@ export function DemoPhieuPanel({ phieu, cheDo, thaoTac, banChay, onLuu, onDuyet,
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[13px] font-semibold text-ef-chu">{o.nhan}</span>
                 <NhanNguon nguon={nguon} />
-                {f[o.id]?.nguon === "xem" && <span className="rounded-full bg-xem-nhat px-2 py-px text-[11px] font-semibold text-xem ring-1 ring-xem/40"><TriangleAlert className="inline size-[1em] align-[-0.125em]" /> cần xem lại</span>}
+                {f[o.id]?.nguon === "xem" && <span className="rounded-full bg-xem-nhat px-2 py-px text-xs font-semibold text-xem ring-1 ring-xem/40"><TriangleAlert className="inline size-[1em] align-[-0.125em]" /> cần xem lại</span>}
               </div>
               {nhap ? (
                 <textarea
@@ -150,9 +150,9 @@ export function DemoPhieuPanel({ phieu, cheDo, thaoTac, banChay, onLuu, onDuyet,
               {phieu.snapshot.chiDinh.map((d, i) => (
                 <li key={d.id ?? i} className={`flex flex-wrap items-center gap-1.5 ${chu} text-ef-chu`}>
                   <span>{d.ten}{d.ben && BEN[d.ben] ? ` · ${BEN[d.ben]}` : ""}</span>
-                  {d.ma ? <span className="rounded bg-ef-nen px-1.5 py-px font-mono text-[12px] text-ef-dam" title="Mã gán bởi bộ khớp danh mục">{d.ma}</span>
-                    : <span className="rounded-full bg-xem-nhat px-2 py-px text-[11px] font-semibold text-xem">chưa khớp danh mục</span>}
-                  {d.nguon === "xem" && <span className="rounded-full bg-xem-nhat px-2 py-px text-[11px] font-semibold text-xem ring-1 ring-xem/40"><TriangleAlert className="inline size-[1em] align-[-0.125em]" /> cần xem lại</span>}
+                  {d.ma ? <span className="rounded bg-ef-nen px-1.5 py-px font-mono text-xs text-ef-dam" title="Mã gán bởi bộ khớp danh mục">{d.ma}</span>
+                    : <span className="rounded-full bg-xem-nhat px-2 py-px text-xs font-semibold text-xem">chưa khớp danh mục</span>}
+                  {d.nguon === "xem" && <span className="rounded-full bg-xem-nhat px-2 py-px text-xs font-semibold text-xem ring-1 ring-xem/40"><TriangleAlert className="inline size-[1em] align-[-0.125em]" /> cần xem lại</span>}
                 </li>
               ))}
             </ul>

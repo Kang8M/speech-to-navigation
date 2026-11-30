@@ -633,7 +633,7 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
                         </span>
                       )}
                       {item.id !== "phieu" && soDong[item.id] > 0 && (
-                        <span className="rounded-full bg-tim px-1.5 text-[11px] font-semibold leading-[18px] text-white">{soDong[item.id]}</span>
+                        <span className="rounded-full bg-tim px-1.5 text-xs font-semibold leading-[18px] text-white">{soDong[item.id]}</span>
                       )}
                     </button>
                   ))}
@@ -798,7 +798,7 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
               <button type="button" title="Lưu phiếu, chỉ định và đơn thuốc" className={`${BTN_LUU} inline-flex items-center justify-center gap-2 whitespace-nowrap px-4 py-1.5 text-sm sm:min-w-36`} onClick={save} disabled={saving || loadingRecord || khoa}>
                 {saving ? "Đang lưu…" : "Lưu"}
                 {conXem > 0 && (
-                  <span className="rounded-full bg-white px-2 py-px text-[11px] font-semibold text-xem" title="Số chỗ cần xem lại (AI chưa chắc hoặc thuốc cần chọn đúng), bác sĩ nên xem lại trước khi Lưu">
+                  <span className="rounded-full bg-white px-2 py-px text-xs font-semibold text-xem" title="Số chỗ cần xem lại (AI chưa chắc hoặc thuốc cần chọn đúng), bác sĩ nên xem lại trước khi Lưu">
                     {conXem}
                     <span className="hidden sm:inline"> cần xem lại</span>
                   </span>

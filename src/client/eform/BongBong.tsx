@@ -82,7 +82,7 @@ export function BongBong({ children, dangGhi, tuMo = false }: { children: ReactN
         aria-label="Trợ lý điền phiếu"
         tabIndex={-1}
         hidden={!mo}
-        className="pointer-events-auto max-h-[calc(100vh-var(--cao-dau)-var(--cao-day)-6rem)] w-[26rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-tim-vien bg-white text-[13px] shadow-[0_12px_32px_-12px_rgba(26,37,51,0.35)] outline-none"
+        className="pointer-events-auto max-h-[calc(var(--vh-bu)*100-var(--cao-dau)-var(--cao-day)-6rem)] w-[26rem] max-w-[calc(var(--vw-bu)*100-2rem)] overflow-y-auto rounded-xl border border-tim-vien bg-white text-[13px] shadow-[0_12px_32px_-12px_rgba(26,37,51,0.35)] outline-none"
         onKeyDown={(e) => {
           if (e.key === "Escape" && !e.nativeEvent.isComposing) {
             e.stopPropagation();

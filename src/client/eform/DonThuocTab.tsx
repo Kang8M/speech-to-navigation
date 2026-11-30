@@ -155,7 +155,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
                             <span className="font-semibold">{row.ten}</span>
                             <span>{row.ham_luong}</span>
                             {nhanThuoc(row) && (
-                              <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-[11px] font-semibold ${row.nguon === "xem" ? "bg-xem-nhat text-xem ring-1 ring-xem/40" : "bg-ef-dam/10 text-ef-dam"}`}>
+                              <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-px text-xs font-semibold ${row.nguon === "xem" ? "bg-xem-nhat text-xem ring-1 ring-xem/40" : "bg-ef-dam/10 text-ef-dam"}`}>
                                 {nhanThuoc(row)}
                               </span>
                             )}

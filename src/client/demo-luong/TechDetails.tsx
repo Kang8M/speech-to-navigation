@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { PII_POLICY_VERSION } from "@/shared/clinical/pii";
 import { isDemoError, type DemoPhieu, type DemoStep } from "@/shared/demo-luong/types";
@@ -101,7 +102,7 @@ export function TechDetails({ step, events, phieu }: { step: DemoStep; events: S
               <ul className="list-inside list-disc">{d.gate.reasons.map((r, i) => <li key={i}>{TEN_LY_DO_CHAN[r.reason] ?? r.reason}: <code className="rounded bg-ef-do-nhat px-1 text-ef-do">{r.excerpt}</code></li>)}</ul>
             </Dong>
           )}
-          <Dong nhan="Đồng ý AI (R14)">{d.dong_y.trang_thai ? "✓" : "✗"} lúc tiếp đón, {gioVN(d.dong_y.luc)}</Dong>
+          <Dong nhan="Đồng ý AI (R14)">{d.dong_y.trang_thai ? <Check className="inline size-[1em] align-[-0.125em]" /> : <X className="inline size-[1em] align-[-0.125em]" />} lúc tiếp đón, {gioVN(d.dong_y.luc)}</Dong>
           <Dong nhan="Đường AI">{d.ai_route === "external_allowed" ? "external_allowed (được gửi AI ngoài sau R11)" : "local_only (chỉ chạy bộ tách local)"}</Dong>
           <Dong nhan="Lớp NER">{nhanNer(d.ner)}</Dong>
           <Dong nhan="Thời gian">{e.ms} ms</Dong>

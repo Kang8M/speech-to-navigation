@@ -113,3 +113,15 @@ test("open_appointment_post_checks_scope_policy_and_origin", async () => {
   assert.equal((await post("LK-000003")).status, 409); // fixture test không có ngữ cảnh khám
   assert.equal((await post("LK-000003", { Origin: "http://evil.example" })).status, 403);
 });
+
+test("reset_appointment_post_checks_scope_and_origin_and_is_noop_without_record", async () => {
+  const { POST: resetPost } = await import("./appointments/[appointmentId]/reset/route");
+  const post = (id: string, headers?: Record<string, string>) =>
+    resetPost(new Request(`${BASE}/api/clinic/appointments/${id}/reset`, { method: "POST", headers: { Host: "localhost:3000", ...headers } }), apptCtx(id));
+  assert.equal((await post("LK-999999")).status, 404);
+  assert.equal((await post("LK-000011")).status, 404); // lịch của bác sĩ khác
+  assert.equal((await post("LK-000003", { Origin: "http://evil.example" })).status, 403);
+  assert.equal((await post("LK-000003", { Host: "evil.example" })).status, 403);
+  const ok = await check(await post("LK-000003"), 200); // chưa có hồ sơ cơ sở CS01 trong kho thật: không có gì để làm lại
+  assert.deepEqual(ok, { appointment_id: "LK-000003", reset: false });
+});

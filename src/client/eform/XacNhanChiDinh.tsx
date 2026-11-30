@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft, TriangleAlert, X } from "lucide-react";
 import { useEform } from "@/client/eform/EformContext";
 import { chanDoanChinh } from "@/client/eform/BanIn";
 import { BTN_CHINH, BTN_OUTLINE } from "@/client/eform/fields";
@@ -72,7 +73,7 @@ export function XacNhanChiDinh({
       <div className="grid gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-3">
           <p role="note" className="rounded-md border-2 border-ef-do/60 bg-ef-do-nhat px-3 py-2 font-semibold text-ef-do">
-            ⚠ Lưu ý: Tích chọn với các dịch vụ đủ điều kiện thanh toán BHYT
+            <TriangleAlert className="inline size-[1em] align-[-0.125em]" /> Lưu ý: Tích chọn với các dịch vụ đủ điều kiện thanh toán BHYT
           </p>
           {nhom.map(({ nhom: tenNhom, dong }) => (
             <div key={tenNhom} className="rounded-md border border-ef-vien p-3">
@@ -96,10 +97,11 @@ export function XacNhanChiDinh({
                       <button
                         type="button"
                         aria-label={`Bỏ ${row.ten}`}
+                        title={`Bỏ ${row.ten}`}
                         onClick={() => onChange(rows.filter((_, j) => j !== index))}
                         className="rounded px-1 text-ef-do hover:bg-ef-do-nhat"
                       >
-                        ✖
+                        <X className="size-3.5" aria-hidden />
                       </button>
                     </li>
                   );
@@ -169,7 +171,7 @@ export function XacNhanChiDinh({
 
       <div className="flex flex-wrap items-center gap-2 border-t border-ef-vien pt-3">
         <button type="button" className={BTN_OUTLINE} onClick={onQuayLai}>
-          ← Quay lại
+          <ArrowLeft className="inline size-[1em] align-[-0.125em]" /> Quay lại
         </button>
         <span className="font-semibold text-ef-chu">
           Tổng số: {rows.length} Dịch vụ, Thành tiền: {vnd(tongTien)}

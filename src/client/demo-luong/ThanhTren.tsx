@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, X } from "lucide-react";
 import { BTN_OUTLINE } from "@/client/eform/fields";
 import { FOCUS, gioVN, type CheDo } from "./hien-thi";
 
@@ -42,7 +43,7 @@ export function ThanhTren({ cheDo, onCheDo, benhNhan, benhNhanId, onBenhNhan, do
         {dongY ? (
           <>
             <span className={`font-semibold ${dongY.trang_thai ? "text-on-accent" : "text-ef-do"}`}>
-              Đồng ý AI: {dongY.trang_thai ? "✓" : "✗"} (lúc tiếp đón, {gioVN(dongY.luc)})
+              Đồng ý AI: {dongY.trang_thai ? <Check className="inline size-[1em] align-[-0.125em]" /> : <X className="inline size-[1em] align-[-0.125em]" />} (lúc tiếp đón, {gioVN(dongY.luc)})
             </span>
             {!dongY.trang_thai && (
               <span className="ml-2 rounded-full bg-xem-nhat px-2 py-px text-[11px] font-semibold text-xem ring-1 ring-xem/40">

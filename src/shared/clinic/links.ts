@@ -3,7 +3,7 @@ import type { ClinicDate } from "./types";
 
 export type DashboardView = "list" | "calendar";
 
-const DEFAULT_RETURN = "/dashboard";
+const DEFAULT_RETURN = "/";
 
 /**
  * Chỉ nhận đường nội bộ: bắt đầu bằng một dấu "/", không "//", không "\", không ký tự điều khiển/khoảng trắng,
@@ -29,7 +29,18 @@ export function safeReturnTo(raw: string | null | undefined, fallback: string = 
 }
 
 export function dashboardHref(date: ClinicDate, view: DashboardView): string {
-  return `/dashboard?date=${encodeURIComponent(date)}&view=${view}`;
+  return `/?date=${encodeURIComponent(date)}&view=${view}`;
+}
+
+/** Màn lượt khám của một lịch; `returnTo` là nơi quay về (mặc định Lịch khám). */
+export function visitHref(appointmentId: string, returnTo?: string): string {
+  const base = `/luot-kham/${encodeURIComponent(appointmentId)}`;
+  return returnTo === undefined ? base : `${base}?return_to=${encodeURIComponent(safeReturnTo(returnTo))}`;
+}
+
+/** eForm (phiếu khám ngoại trú) của một hồ sơ. */
+export function eformHref(encounterId: string): string {
+  return `/phieu-kham?ho_so=${encodeURIComponent(encounterId)}`;
 }
 
 /** Link sang hồ sơ bệnh nhân; PID là chuỗi giữ số 0 đầu, không dùng tên làm định danh. */

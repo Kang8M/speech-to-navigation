@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert, X } from "lucide-react";
 import { useEform } from "@/client/eform/EformContext";
 import { BTN_OUTLINE } from "@/client/eform/fields";
 import { GoiYTheoChanDoan } from "@/client/eform/GoiYTheoChanDoan";
@@ -162,7 +163,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
                           <div className="text-xs text-ef-phu">{row.ma || "Chưa có mã"}</div>
                           {diUngTrung && (
                             <p role="alert" className="mt-0.5 text-xs font-semibold text-ef-do">
-                              ⚠ Bệnh nhân dị ứng {diUng}: thuốc này cùng nhóm, cần cân nhắc.
+                              <TriangleAlert className="inline size-[1em] align-[-0.125em]" /> Bệnh nhân dị ứng {diUng}: thuốc này cùng nhóm, cần cân nhắc.
                             </p>
                           )}
                           {canChonLaiThuoc(row) && (
@@ -215,7 +216,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
                             onClick={() => onChange(rows.filter((_, i) => i !== index))}
                             className="rounded px-1 text-ef-do hover:bg-ef-do-nhat"
                           >
-                            ✖
+                            <X className="size-3.5" aria-hidden />
                           </button>
                         </td>
                       </tr>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkles, TriangleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useEform } from "@/client/eform/EformContext";
 import { BTN_AI, BTN_OUTLINE, SourceBadge } from "@/client/eform/fields";
@@ -75,7 +76,7 @@ export function GoiYTheoChanDoan<T extends Dong>({ rows, lay, moTa, canhBao, onA
   return (
     <div className="rounded-lg border border-tim-vien bg-tim-nhat p-3">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-bold text-tim">✨ Gợi ý theo chẩn đoán</span>
+        <span className="font-bold text-tim"><Sparkles className="inline size-[1em] align-[-0.125em]" /> Gợi ý theo chẩn đoán</span>
         {nhom.length > 0 && (
           <button type="button" className={`${BTN_OUTLINE} ml-auto`} onClick={() => setAn((v) => !v)}>
             {an ? "Hiện" : "Ẩn"}
@@ -131,7 +132,7 @@ export function GoiYTheoChanDoan<T extends Dong>({ rows, lay, moTa, canhBao, onA
                         {trung && <span className="block text-xs text-ef-phu">{trung}</span>}
                         {loi && (
                           <span role="alert" className="block text-xs font-semibold text-ef-do">
-                            ⚠ {loi}
+                            <TriangleAlert className="inline size-[1em] align-[-0.125em]" /> {loi}
                           </span>
                         )}
                       </span>

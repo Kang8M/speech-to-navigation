@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, X } from "lucide-react";
 import { useState } from "react";
 import { MO_PHONG, useEform } from "@/client/eform/EformContext";
 import { BTN_CHINH, BTN_OUTLINE, SourceBadge } from "@/client/eform/fields";
@@ -69,7 +70,7 @@ export function ChiDinhTab({ rows, onChange, onSave, saving, noServices, onNoSer
         <div className="space-y-4 p-5">
           {daXacNhan && (
             <p role="status" className="rounded-md border border-ef-xanh/40 bg-ef-xanh-nhat px-3 py-2 text-ef-dam">
-              ✓ Đã xác nhận {daXacNhan.rows.length} dịch vụ lúc {daXacNhan.luc}, thành tiền {vnd(daXacNhan.tien)} (mô phỏng).
+              <Check className="inline size-[1em] align-[-0.125em]" /> Đã xác nhận {daXacNhan.rows.length} dịch vụ lúc {daXacNhan.luc}, thành tiền {vnd(daXacNhan.tien)} (mô phỏng).
               {daXacNhan.rows !== rows && " Danh sách đã thay đổi sau đó, bấm Tiếp tục để xác nhận lại."}
               <span className="block text-xs text-ef-phu">Bước chọn hình thức thanh toán (quầy thu ngân, tạm ứng/QR) chưa làm vì chưa thấy màn thật.</span>
             </p>
@@ -170,10 +171,11 @@ export function ChiDinhTab({ rows, onChange, onSave, saving, noServices, onNoSer
                           <button
                             type="button"
                             aria-label={`Bỏ ${row.ten}`}
+                            title={`Bỏ ${row.ten}`}
                             onClick={() => onChange(rows.filter((_, i) => i !== index))}
                             className="rounded px-1 text-ef-do hover:bg-ef-do-nhat"
                           >
-                            ✖
+                            <X className="size-3.5" aria-hidden />
                           </button>
                         </td>
                       </tr>

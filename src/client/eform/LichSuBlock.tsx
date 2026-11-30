@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useEform } from "@/client/eform/EformContext";
 import { BTN_AI, BTN_OUTLINE, SourceBadge, TD, TH, inputClass } from "@/client/eform/fields";
@@ -42,7 +43,7 @@ export function LichSuBlock({ targetId, targetLabel, rows, columnLabel = "Nội 
       <div className="mb-1 flex flex-wrap items-center gap-2">
         <span className="text-xs font-semibold text-ef-phu">Thông tin khai thác {targetLabel.toLowerCase()}</span>
         <button type="button" className={BTN_AI} onClick={summarize}>
-          ✨ AI tóm tắt
+          <Sparkles className="inline size-[1em] align-[-0.125em]" /> AI tóm tắt
         </button>
       </div>
 

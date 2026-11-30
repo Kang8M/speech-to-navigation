@@ -1,5 +1,6 @@
 "use client";
 
+import { Circle, Square } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { encodePcm16WavFromChunks } from "@/lib/stt/audio";
 import { openBrowserMicPipeline, type MicPipeline } from "@/lib/stt/microphone";
@@ -88,7 +89,7 @@ export function MicWav({ onWav, onBan, disabled }: {
       <button type="button" disabled={disabled || trangThai === "mo"} aria-pressed={trangThai === "thu"}
         onClick={() => void (trangThai === "thu" ? dung() : batDau())}
         className={`${BTN_OUTLINE} ${trangThai === "thu" ? "border-ef-do text-ef-do" : ""}`}>
-        {trangThai === "thu" ? `⏹ Dừng thu · ${clock}` : trangThai === "mo" ? "Đang mở micro…" : "● Thu âm"}
+        {trangThai === "thu" ? <><Square className="inline size-[1em] align-[-0.125em] fill-current" /> Dừng thu · {clock}</> : trangThai === "mo" ? "Đang mở micro…" : <><Circle className="inline size-[0.7em] align-[-0.05em] fill-current" /> Thu âm</>}
       </button>
       {loi && <span role="alert" className="text-[13px] text-ef-do">{loi}</span>}
     </span>

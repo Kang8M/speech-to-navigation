@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { z } from "zod";
 import { AppointmentSchema, PatientsFixtureSchema } from "@/shared/clinic/schema";
+import { anchorToToday } from "@/shared/clinic/schedule";
 import type { Encounter } from "@/shared/clinical/types";
 import type { Appointment, PatientProfile } from "@/shared/clinic/types";
 import { storeError } from "./errors";
@@ -37,6 +38,8 @@ export interface ClinicRepository {
 export interface ClinicRepositoryOptions {
   dataDir?: string;
   source?: EncounterSource;
+  /** ISO có offset; mặc định đồng hồ hệ thống. Dùng để neo các lịch `neo_hom_nay` về hôm nay. */
+  now?: () => string;
 }
 
 function readValidated<S extends z.ZodType>(dir: string, name: string, schema: S): z.output<S> {
@@ -55,7 +58,9 @@ export function createClinicRepository(options: ClinicRepositoryOptions = {}): C
   const dir = options.dataDir ?? DEFAULT_CLINIC_DATA_DIR;
   const source = options.source ?? createClinicalEncounterSource();
   // Đọc lại mỗi lần gọi: dữ liệu demo nhỏ, và màn đọc luôn thấy fixture mới nhất.
-  const appointments = () => readValidated(dir, "appointments.json", AppointmentListSchema);
+  const now = options.now ?? (() => new Date().toISOString());
+  // Lịch có `neo_hom_nay` (ca giả lập GL) luôn rơi vào ngày hôm nay theo giờ VN; các lịch khác giữ nguyên.
+  const appointments = () => anchorToToday(readValidated(dir, "appointments.json", AppointmentListSchema), now());
   const patients = () => readValidated(dir, "patients.json", PatientsFixtureSchema);
   const directory = () => readValidated(dir, "directory-demo.json", DirectorySchema);
 

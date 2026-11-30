@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkles, X } from "lucide-react";
 import { useState } from "react";
 import { useEform } from "@/client/eform/EformContext";
 import { BTN_AI, FieldLabel, anchorId, inputClass } from "@/client/eform/fields";
@@ -23,7 +24,7 @@ export function nhanIcd(value: string, icd10: Icd10[]): string {
 function GoiYButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
     <button type="button" className={BTN_AI} aria-expanded={open} onClick={onToggle}>
-      ✨ Gợi ý ICD10
+      <Sparkles className="inline size-[1em] align-[-0.125em]" /> Gợi ý ICD10
     </button>
   );
 }
@@ -54,8 +55,8 @@ export function IcdField({ id, moTaId, label }: { id: string; moTaId: string; la
             />
           </div>
           {field.value && (
-            <button type="button" aria-label={`Bỏ mã ${field.value}`} onClick={() => put(id, "", null)} className="mt-1.5 rounded px-1.5 text-ef-phu hover:text-ef-do">
-              ×
+            <button type="button" aria-label={`Bỏ mã ${field.value}`} title={`Bỏ mã ${field.value}`} onClick={() => put(id, "", null)} className="mt-1.5 rounded px-1.5 text-ef-phu hover:text-ef-do">
+              <X className="size-3.5" aria-hidden />
             </button>
           )}
         </div>
@@ -112,8 +113,8 @@ export function IcdMultiField({ id, label, loaiTru }: { id: string; label: strin
               className={`flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[13px] ring-1 ${field.nguon === "xem" ? "bg-xem-nhat ring-xem/50" : field.nguon === "ai" ? "bg-tim-nhat ring-tim-vien" : "bg-ef-nen ring-ef-vien"}`}
             >
               {code} – {data.icd10.find((item) => item.ma === code)?.ten}
-              <button type="button" aria-label={`Bỏ ${code}`} onClick={() => remove(code)} className="text-ef-phu hover:text-ef-do">
-                ×
+              <button type="button" aria-label={`Bỏ ${code}`} title={`Bỏ ${code}`} onClick={() => remove(code)} className="text-ef-phu hover:text-ef-do">
+                <X className="size-3.5" aria-hidden />
               </button>
             </span>
           ))}

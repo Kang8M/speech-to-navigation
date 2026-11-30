@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Sparkles, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useEform } from "@/client/eform/EformContext";
 import { cauThuVien, khoCau, maGoTatCuaO, nhanGoiY, O_XUONG_DONG, timGoiYTab, type NguCanh } from "@/shared/eform/goi-y-tab";
@@ -33,8 +34,8 @@ export function anchorId(id: string) {
 const BADGE = "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-px text-[11px] font-semibold";
 
 export function SourceBadge({ nguon }: { nguon: Nguon | null }) {
-  if (nguon === "ai") return <span className={`${BADGE} bg-tim-nhat text-tim ring-1 ring-tim-vien`}>✨ AI điền</span>;
-  if (nguon === "xem") return <span className={`${BADGE} bg-xem-nhat text-xem ring-1 ring-xem/40`}>⚠ AI chưa chắc, cần xem lại</span>;
+  if (nguon === "ai") return <span className={`${BADGE} bg-tim-nhat text-tim ring-1 ring-tim-vien`}><Sparkles className="size-3" /> AI điền</span>;
+  if (nguon === "xem") return <span className={`${BADGE} bg-xem-nhat text-xem ring-1 ring-xem/40`}><TriangleAlert className="size-3" /> AI chưa chắc, cần xem lại</span>;
   if (nguon === "sua") return <span className={`${BADGE} bg-ef-dam/10 text-ef-dam`}>Đã sửa</span>;
   return null;
 }
@@ -57,7 +58,7 @@ function XacNhanButton({ id }: { id: string }) {
       onClick={() => put(id, get(id).value, "ai")}
       className={`rounded-full border border-xem/50 bg-white px-2 py-px text-[11px] font-semibold text-xem hover:bg-xem-nhat ${FOCUS}`}
     >
-      ✓ Đúng
+      <Check className="inline size-[1em] align-[-0.125em]" /> Đúng
     </button>
   );
 }

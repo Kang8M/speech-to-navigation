@@ -5,6 +5,7 @@ import "@fontsource/be-vietnam-pro/600.css";
 import "@fontsource/be-vietnam-pro/700.css";
 import "./globals.css";
 import { Header } from "@/client/chung/Header";
+import { getClinicActorDisplay } from "@/server/clinic/demo-actor";
 import { getProviderName, loadTheme } from "@/server/du-lieu/config";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
+  const doctor = getClinicActorDisplay();
   const cssVars = Object.entries(loadTheme())
     .map(([name, value]) => `--${name}:${value};`)
     .join("");
@@ -24,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <style>{`:root{${cssVars}}`}</style>
       </head>
       <body className="flex min-h-full flex-col">
-        <Header provider={getProviderName()} />
+        <Header provider={getProviderName()} doctorName={doctor.doctorName} room={doctor.room} />
         {children}
       </body>
     </html>

@@ -13,21 +13,26 @@ src/
     api/asr/, api/asr/[id]/  nhận dạng giọng nói Zipformer (gọi server/ai/asr)
     api/sessions/         lưu, liệt kê số đo lượt thử (gọi server/du-lieu/sessions)
     benh-nhan/[patientId]/  /benh-nhan/:pid  hồ sơ bệnh nhân (server gọi clinic/service, giao diện ở client/patient)
-    dashboard/            /dashboard   lịch khám theo ngày (?date=, ?view=list|calendar); page server gọi thẳng loadDashboard
-    api/clinic/           GET dashboard, appointments/[id], patients/[id] (đọc lịch khám, gọi server/clinic/service)
+    (lich-kham)/          /            Lịch khám theo ngày (?date=, ?view=list|calendar); page server gọi thẳng loadDashboard (nhóm route để loading/error chỉ áp cho trang này)
+    dashboard/            /dashboard   chỉ chuyển hướng về / (giữ query) để link cũ còn chạy
+    luot-kham/[appointmentId]/  /luot-kham/:mã lịch  màn lượt khám (server gọi clinic/visit.ts, giao diện ở client/visit)
+    phieu-kham/           /phieu-kham  eForm (Phiếu khám ngoại trú), ?ho_so=<mã hồ sơ>
+    api/clinic/           GET dashboard, appointments/[id], patients/[id]; POST appointments/[id]/open và /reset ("Làm lại ca này", chuyển hồ sơ sang data/clinical/da-lam-lai)
     layout.tsx, globals.css
 
   client/                 FE: chạy trên trình duyệt (component có "use client")
     api.ts                gọi /api/extract, /api/sessions (dùng kiểu trong shared/api.ts)
-    dashboard/            trang /dashboard: DashboardScreen, EncounterGroup, AppointmentList, DayCalendar, StatusLegend
+    visit/                màn lượt khám: VisitScreen, PopupMenu (menu Tạo phiếu và ⋯)
+    dashboard/            trang Lịch khám (/): DashboardScreen, EncounterGroup, AppointmentList, DayCalendar, StatusLegend
     clinic/status.tsx, AppointmentRow.tsx   nhãn/màu trạng thái và dòng ca khám dùng chung dashboard, bệnh nhân
     clinic/ClinicDialog, AppointmentDialog, AppointmentActions   popup lịch hẹn (dialog gốc) và link/nút thao tác
     clinic/api.ts         gọi /api/clinic/* (no-store, AbortSignal, kiểu trong shared/clinic/types.ts)
     patient/              trang /benh-nhan/[patientId]: PatientScreen, InsuranceSummary, EncounterHistory, history-controller.ts (hủy request cũ khi tải phiếu)
     chung/                component dùng được ở mọi trang
-      MicButton.tsx       nút 🎤: Web Speech hoặc Zipformer (gọi /api/asr)
-      Header.tsx          thanh trên cùng (link eForm, Kết quả, chế độ AI)
-    eform/                trang / (màn giống EMR + bong bóng Trợ lý góc dưới phải; Lưu ghi số đo lượt thử)
+      MicButton.tsx       nút micro: Web Speech hoặc Zipformer (gọi /api/asr)
+      Header.tsx          thanh app (logo, Lịch khám, BS + phòng, nút ⚙ Công cụ thử nghiệm: trang kỹ thuật, chế độ AI, thông tin kỹ thuật)
+      ThanhBenhNhan.tsx   thanh bệnh nhân dính dùng chung cho eForm và màn lượt khám
+    eform/                trang /phieu-kham (màn giống EMR + bong bóng Trợ lý góc dưới phải; Lưu ghi số đo lượt thử)
     ket-qua/              trang /ket-qua
 
   server/                 BE: chỉ chạy trên server (có import "server-only")
@@ -40,7 +45,7 @@ src/
       ports.ts            ClinicActor, EncounterRef, EncounterSource (cổng)
       fixture-source.ts, demo-actor.ts, guard.ts   adapter DEMO tạm: nguồn Encounter giả, actor cố định, guard localhost
       repository.ts, service.ts   đọc + validate data/clinic/, dựng DTO theo bác sĩ và cơ sở
-      page-guard.ts       guard localhost cho page server (dùng lại assertLocalDemoRequest); áp cho /dashboard và /benh-nhan/[patientId], có page-guard.test.ts
+      page-guard.ts       guard localhost cho page server (dùng lại assertLocalDemoRequest); áp cho /, /luot-kham/[mã lịch] và /benh-nhan/[patientId], có page-guard.test.ts
       errors.ts, http.ts  lỗi có mã HTTP, bọc GET (no-store)
     du-lieu/              đọc/ghi đĩa
       config.ts           nạp config/ và data/cases
@@ -101,7 +106,7 @@ Muốn thay một tính năng rule bằng LLM thật (ví dụ tóm tắt lịch
 
 **Giọng nói Zipformer:** `MicButton.tsx` → `GET /api/asr` (chế độ) → `POST /api/asr` (mở phiên) → `POST /api/asr/[id]` mỗi 0,4 giây (PCM 16 kHz, nhận `{ chot, tam }`) → `DELETE /api/asr/[id]`. Mỗi câu chốt (cả Web Speech) đi qua `shared/giong-noi/sua-chu.ts › suaChu` trong `TroLyAi.tsx` với bảng `data.suaChu` (`config/sua-chu-giong-noi.json`) rồi mới vào ô nhập.
 
-**Nạp trang eForm (`/`):** `src/app/page.tsx` (server) đọc `?bs=` rồi gọi `server/du-lieu/eform.ts › loadEformData` (đọc `data/eform/`, gán mã cho bộ mẫu gợi ý, đọc `data/thoi-quen/<tài khoản>.json`) → truyền xuống `EformScreen` (client). Các gợi ý rule chạy trên trình duyệt với dữ liệu đó, không gọi API.
+**Nạp trang eForm (`/phieu-kham`):** `src/app/phieu-kham/page.tsx` (server) đọc `?bs=` rồi gọi `server/du-lieu/eform.ts › loadEformData` (đọc `data/eform/`, gán mã cho bộ mẫu gợi ý, đọc `data/thoi-quen/<tài khoản>.json`) → truyền xuống `EformScreen` (client). Các gợi ý rule chạy trên trình duyệt với dữ liệu đó, không gọi API.
 
 **Đo lượt thử:** `TroLyAi.tsx` báo `onBatDau` (gõ, bấm 🎤, bấm câu mẫu) → `EformScreen` ghi mốc giờ → bấm Lưu lần đầu sau khi dùng ô Lệnh nhanh hoặc AI điền (kèm `giao_dien`, `so_lenh_nhanh`, `so_o_lenh_nhanh`, `so_cho_vang`) → `shared/eform/do-luong.ts › demLuot` đếm → `client/api.ts › luuLuotThu` → `POST /api/sessions` → `server/du-lieu/sessions.ts` ghi `data/sessions/` → trang `/ket-qua` đọc lại.
 
@@ -128,8 +133,8 @@ Muốn thay một tính năng rule bằng LLM thật (ví dụ tóm tắt lịch
 | Gợi ý theo thói quen | `shared/eform/thoi-quen.ts`, `/api/thoi-quen` | `GoiYTheoChanDoan`, `EformScreen` | `ghepGoiY` trả nhóm thói quen trước, bộ mẫu sau, dùng chung cho tab Chỉ định và Đơn thuốc |
 | Gợi ý chữ mờ Tab | `shared/eform/goi-y-tab.ts`, `data/eform/thu-vien.json` | `TextBox`, `ThuVienButton` (`client/eform/fields.tsx`) | `khoCau` gom câu theo ô từ gõ tắt, thói quen, phiếu mẫu, thư viện; `timGoiYTab` chọn câu khớp phần đang gõ |
 | Bộ gõ tắt riêng | `shared/eform/go-tat.ts`, `server/du-lieu/go-tat.ts` | `EformData.goTat`, gợi ý Tab | Đọc `data/go-tat/<tài khoản>.json` (gitignore), chưa có thì bộ giả; chưa gửi cho AI |
-| Ô lệnh nhanh | `client/eform/LenhNhanh.tsx`, `shared/eform/{lenh-nhanh,nguon-mau,ap-lenh}.ts` | `EformScreen` (trong bong bóng Trợ lý, trên `TroLyAi`) | `xuLyLenh` tách tên mẫu, chi tiết, gõ tắt; `apKetQuaLenh` trả các ô cần đổi, ô do mẫu điền (`oTuMau`), chỉ định chưa có và câu báo. Chạy trên máy, không gọi API; lúc Lưu `doiNguonKhiLuu` đổi ô do mẫu điền thành bác sĩ nhập |
-| Bong bóng Trợ lý | `client/eform/BongBong.tsx` | `EformScreen` | Nút tròn góc dưới phải (hoặc F2) mở khung chứa `LenhNhanh` và `TroLyAi`; khung luôn render, đóng thì `hidden` nên state và ghi âm không mất. Esc đóng và trả con trỏ về ô đang gõ; ghi âm tự dừng lúc đóng thì khung tự mở (không lấy con trỏ) |
+| Ô lệnh nhanh (gộp vào ô Trợ lý từ 30/11) | `client/eform/TroLyAi.tsx`, `shared/eform/{lenh-nhanh,nguon-mau,ap-lenh,phieu-mau}.ts` | `EformScreen` (trong bong bóng Trợ lý) | Một ô "Gõ mẫu, gõ tắt hoặc mô tả ca": Enter trên một dòng thì `xuLyLenh` tách tên mẫu, chi tiết, gõ tắt; không khớp (hoặc nhiều dòng, chữ từ micro) thì gửi Trợ lý AI. `goiYTenMau` gợi ý mẫu khi gõ. `apKetQuaLenh` trả các ô cần đổi, ô do mẫu điền (`oTuMau`), chỉ định chưa có, câu báo và số đếm `soO`/`soVang`; `EformScreen › apLenh` trả thêm `xem`, `hoanTac` cho dòng kết quả. Chạy trên máy, không gọi API; lúc Lưu `doiNguonKhiLuu` đổi ô do mẫu điền thành bác sĩ nhập |
+| Bong bóng Trợ lý | `client/eform/BongBong.tsx` | `EformScreen` | Nút tròn góc dưới phải (hoặc F2) mở khung chứa `TroLyAi` (một ô + micro, mục thu gọn Công cụ thử nghiệm và Tóm tắt buổi khám & ghi âm); `tuMo` tự mở lúc vào phiếu còn trống; khung luôn render, đóng thì `hidden` nên state và ghi âm không mất. Esc đóng và trả con trỏ về ô đang gõ; ghi âm tự dừng lúc đóng thì khung tự mở (không lấy con trỏ) |
 | Đơn thuốc | `shared/eform/don-thuoc.ts` (`dieuKienIn`, `tongSoLuong`), `shared/clinical/approvals.ts` (phạm vi `prescription`), `client/eform/{DonThuocTab,BanIn}.tsx` | `EformScreen`, `server/clinical/approval-service.ts` (`/api/clinical/approve`), `/api/clinical/encounters` (lưu) | Đơn lưu trong khối `don_thuoc` của hồ sơ 1.3.0; AI không kê. `dieuKienIn` quyết định hai nút in |
 | Demo luồng dữ liệu | `src/app/demo-luong`, `src/client/demo-luong/`, `src/server/demo-luong/`, `src/shared/clinical/pii/`, `src/shared/demo-luong/types.ts`, `/api/demo-luong/*` | trang `/demo-luong` | Bộ che PII là TS thuần ở `shared` (dùng được cả hai phía); điều phối 5 bước và kho phiếu ở `server`; client đọc stream NDJSON qua `client/demo-luong/api.ts` |
 

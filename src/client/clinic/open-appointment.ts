@@ -1,4 +1,5 @@
 // Chọn hành động mở phiếu từ danh sách lịch đủ điều kiện. Danh sách do server lọc; client không tự quyết quyền.
+import { eformHref } from "@/shared/clinic/links";
 import type { AppointmentItem } from "@/shared/clinic/types";
 
 export type OpenAction =
@@ -18,7 +19,7 @@ export function chooseAppointment(items: AppointmentItem[], selectedAppointmentI
 }
 
 export function openHref(encounterId: string): string {
-  return `/?ho_so=${encodeURIComponent(encounterId)}`;
+  return eformHref(encounterId);
 }
 
 const REASON_TEXT = {

@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getHistoricalEncounter } from "@/client/clinic/api";
@@ -85,10 +86,10 @@ export function EncounterHistoryDialog({
       <div ref={bodyRef} className="space-y-3">
         <div className="flex items-center gap-2">
           <button type="button" className={NAV_BTN} disabled={nav.previousId === null} onClick={() => nav.previousId && onSelect(nav.previousId)}>
-            ‹ Mới hơn
+            <ChevronLeft className="inline size-[1em] align-[-0.125em]" /> Mới hơn
           </button>
           <button type="button" className={NAV_BTN} disabled={nav.nextId === null} onClick={() => nav.nextId && onSelect(nav.nextId)}>
-            Cũ hơn ›
+            Cũ hơn <ChevronRight className="inline size-[1em] align-[-0.125em]" />
           </button>
           <button
             type="button"

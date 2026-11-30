@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tim";
@@ -7,8 +8,9 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 /**
  * Vỏ bong bóng Trợ lý: nút tròn góc dưới phải, bấm hoặc F2 để mở, Esc để đóng và trả con trỏ về ô đang gõ.
  * Khung luôn được render (đóng thì `hidden`) để phần bên trong giữ state và vẫn nhận chữ từ micro.
+ * `tuMo`: phiếu còn trống lúc vào trang thì tự mở và đặt con trỏ vào ô gõ (chỉ xét một lần, lúc mở trang).
  */
-export function BongBong({ children, dangGhi }: { children: ReactNode; dangGhi: boolean }) {
+export function BongBong({ children, dangGhi, tuMo = false }: { children: ReactNode; dangGhi: boolean; tuMo?: boolean }) {
   const [mo, setMo] = useState(false);
   /** Phần tử cuối cùng được focus ngoài bong bóng; đóng lại thì trả con trỏ về đó */
   const truocDo = useRef<HTMLElement | null>(null);
@@ -47,6 +49,12 @@ export function BongBong({ children, dangGhi }: { children: ReactNode; dangGhi: 
     dangGhiTruoc.current = dangGhi;
   }, [dangGhi]);
 
+  const tuMoLucDau = useRef(tuMo);
+  useEffect(() => {
+    // Chỉ xét lúc mở trang
+    if (tuMoLucDau.current) doiTrangThai(true);
+  }, []);
+
   // F2: phím chức năng còn trống trên trình duyệt, không đụng việc gõ chữ
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -65,7 +73,8 @@ export function BongBong({ children, dangGhi }: { children: ReactNode; dangGhi: 
   }, [mo]);
 
   return (
-    <div className="fixed right-4 bottom-[calc(var(--cao-day)+1rem)] z-40 flex flex-col items-end gap-2 sm:right-6 print:hidden">
+    // Lớp bọc không nhận chuột: vùng trống giữa khung và nút tròn từng che menu In ▾ của thanh đáy (bấm "Phiếu khám" không ăn khi bong bóng mở)
+    <div className="pointer-events-none fixed right-4 bottom-[calc(var(--cao-day)+1rem)] z-40 flex flex-col items-end gap-2 sm:right-6 print:hidden">
       <div
         ref={khung}
         id="khung-tro-ly"
@@ -73,7 +82,7 @@ export function BongBong({ children, dangGhi }: { children: ReactNode; dangGhi: 
         aria-label="Trợ lý điền phiếu"
         tabIndex={-1}
         hidden={!mo}
-        className="max-h-[calc(100vh-var(--cao-dau)-var(--cao-day)-6rem)] w-[26rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-tim-vien bg-white text-[13px] shadow-[0_12px_32px_-12px_rgba(26,37,51,0.35)] outline-none"
+        className="pointer-events-auto max-h-[calc(100vh-var(--cao-dau)-var(--cao-day)-6rem)] w-[26rem] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-tim-vien bg-white text-[13px] shadow-[0_12px_32px_-12px_rgba(26,37,51,0.35)] outline-none"
         onKeyDown={(e) => {
           if (e.key === "Escape" && !e.nativeEvent.isComposing) {
             e.stopPropagation();
@@ -86,10 +95,11 @@ export function BongBong({ children, dangGhi }: { children: ReactNode; dangGhi: 
           <button
             type="button"
             aria-label="Đóng trợ lý"
+            title="Đóng trợ lý"
             className={`ml-auto rounded px-1.5 text-base leading-none text-ef-phu hover:text-ef-chu ${FOCUS}`}
             onClick={() => doiTrangThai(false)}
           >
-            ×
+            <X className="size-4" aria-hidden />
           </button>
         </div>
         <div className="flex flex-col gap-3 p-3">{children}</div>
@@ -101,10 +111,10 @@ export function BongBong({ children, dangGhi }: { children: ReactNode; dangGhi: 
         aria-expanded={mo}
         aria-controls="khung-tro-ly"
         title="Trợ lý (F2)"
-        className={`relative flex h-12 w-12 items-center justify-center rounded-full bg-tim text-lg text-white shadow-lg hover:opacity-90 ${FOCUS}`}
+        className={`pointer-events-auto relative flex h-12 w-12 items-center justify-center rounded-full bg-tim text-lg text-white shadow-lg hover:opacity-90 ${FOCUS}`}
         onClick={() => doiTrangThai(!moRef.current)}
       >
-        <span aria-hidden>✨</span>
+        <Sparkles className="size-5" aria-hidden />
         {dangGhi && (
           <span className="absolute right-0.5 top-0.5 h-3 w-3 rounded-full border-2 border-white bg-ef-do" role="img" aria-label="Đang ghi âm" />
         )}

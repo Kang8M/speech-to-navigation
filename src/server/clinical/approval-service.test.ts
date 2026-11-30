@@ -221,3 +221,34 @@ test("hoàn tất khám đòi duyệt đơn khi đã kê; chưa xác nhận có 
   svc.approveScopes(other.actor, { id: other.record.id, expected_revision: 2, scopes: ["initial_note", "service_order:svc-demo-001"], acknowledged_issues: true }, other.store);
   assert.equal(svc.transitionEncounter(other.actor, { id: other.record.id, expected_revision: 3, action: "complete" }, other.store).record.status, "hoan_thanh_kham");
 });
+
+test("bo_qua_phan_chua_du duyệt phần đủ điều kiện, bỏ phần thiếu và phần đã duyệt, không còn gì thì không đổi phiên bản", async () => {
+  const { approveScopes } = await service(); const { actor, store, record } = setup();
+  const edited = store.update(record.id, 1, draft => { draft.phieu_kham.benh_su = null; return draft; }, actor.doctorId, new Date().toISOString());
+  const scopes = ["initial_note", "service_order:svc-demo-001"] as const;
+  const first = approveScopes(actor, { id: record.id, expected_revision: edited.revision, scopes: [...scopes], acknowledged_issues: true, bo_qua_phan_chua_du: true }, store);
+  assert.deepEqual(first.record.approval_versions.map(item => item.scope), ["service_order:svc-demo-001"]);
+  assert.equal(approvalState(first.record, "initial_note"), "unapproved");
+  const again = approveScopes(actor, { id: record.id, expected_revision: first.record.revision, scopes: [...scopes], acknowledged_issues: true, bo_qua_phan_chua_du: true }, store);
+  assert.equal(again.record.revision, first.record.revision);
+  assert.equal(again.record.approval_versions.length, 1);
+});
+
+test("bo_qua_phan_chua_du: phần đã duyệt rồi sửa (changed) được duyệt lại", async () => {
+  const { approveScopes } = await service(); const { actor, store, record } = setup();
+  const first = approveScopes(actor, { id: record.id, expected_revision: 1, scopes: ["initial_note"], acknowledged_issues: true }, store);
+  const edited = store.update(record.id, first.record.revision, draft => { draft.phieu_kham.benh_su = "Đau tai năm ngày"; return draft; }, actor.doctorId, new Date().toISOString());
+  assert.equal(approvalState(edited, "initial_note"), "changed");
+  const again = approveScopes(actor, { id: record.id, expected_revision: edited.revision, scopes: ["initial_note"], acknowledged_issues: true, bo_qua_phan_chua_du: true }, store);
+  assert.equal(approvalState(again.record, "initial_note"), "current");
+  assert.equal(again.record.approval_versions.length, 2);
+});
+
+test("bo_qua_phan_chua_du: không còn phần nào vẫn báo 409 khi phiên bản cũ hoặc lượt đã kết thúc", async () => {
+  const svc = await service(); const { actor, store, record } = setup();
+  const scopes = ["initial_note"] as const;
+  const first = svc.approveScopes(actor, { id: record.id, expected_revision: 1, scopes: [...scopes], acknowledged_issues: true, bo_qua_phan_chua_du: true }, store);
+  assert.throws(() => svc.approveScopes(actor, { id: record.id, expected_revision: first.record.revision - 1, scopes: [...scopes], acknowledged_issues: true, bo_qua_phan_chua_du: true }, store), status(409));
+  store.update(record.id, first.record.revision, draft => { draft.status = "hoan_thanh_kham"; return draft; }, actor.doctorId, new Date().toISOString());
+  assert.throws(() => svc.approveScopes(actor, { id: record.id, expected_revision: first.record.revision + 1, scopes: [...scopes], acknowledged_issues: true, bo_qua_phan_chua_du: true }, store), status(409));
+});

@@ -95,3 +95,20 @@ export async function createEncounter(patientId: string): Promise<{ encounter_id
     throw new Error("Máy chủ trả dữ liệu không đọc được. Vui lòng thử lại.");
   }
 }
+
+/** "Làm lại ca này": đưa lượt khám về như chưa khám (hồ sơ được lưu trữ, không xóa). `reset: false` = lượt chưa có hồ sơ. */
+export async function resetAppointment(appointmentId: string): Promise<{ appointment_id: string; reset: boolean }> {
+  const response = await fetch(`/api/clinic/appointments/${encodeURIComponent(appointmentId)}/reset`, {
+    method: "POST",
+    cache: "no-store",
+  });
+  if (!response.ok) {
+    const loi = (await response.json().catch(() => ({}))) as Partial<ApiLoi>;
+    throw new Error(loi.error ?? "Không làm lại được ca này.");
+  }
+  try {
+    return (await response.json()) as { appointment_id: string; reset: boolean };
+  } catch {
+    throw new Error("Máy chủ trả dữ liệu không đọc được. Vui lòng thử lại.");
+  }
+}

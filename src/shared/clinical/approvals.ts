@@ -5,7 +5,8 @@ export type ApprovalScope = "initial_note" | "conclusion" | "summary" | "prescri
 export type StoredApprovalScope = ApprovalScope | "legacy";
 /** Full immutable clinical record for printing; digest is over the scope projection only. */
 export type ApprovalSnapshot = JsonValue;
-export interface ApproveClinicalRequest { id: string; expected_revision: number; scopes: ApprovalScope[]; acknowledged_issues: true }
+/** bo_qua_phan_chua_du: duyệt ngầm khi In (G1.8, 30/11) — chỉ duyệt các phần đủ điều kiện, bỏ qua phần còn thiếu thay vì báo lỗi cả lượt */
+export interface ApproveClinicalRequest { id: string; expected_revision: number; scopes: ApprovalScope[]; acknowledged_issues: true; bo_qua_phan_chua_du?: true }
 export interface TransitionClinicalRequest { id: string; expected_revision: number; action: "wait" | "resume" | "complete" }
 export interface ApprovalState { scope: ApprovalScope; status: "unapproved" | "current" | "changed"; version: ApprovalVersion | null }
 

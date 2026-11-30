@@ -10,19 +10,19 @@ Tài liệu cho một buổi thử Trợ lý AI điền phiếu với bác sĩ T
 
 Phiếu trên màn hình là một bệnh nhân giả: **chị Nguyễn Thị Giả, 38 tuổi, dị ứng Penicillin**. Điều dưỡng đã nhập sẵn lý do khám và bệnh sử. Nút tròn **Trợ lý** ở góc dưới bên phải (hoặc phím **F2**) mở khung Trợ lý; bấm lại hoặc Esc để đóng.
 
-Trong khung có ô **Lệnh nhanh** (chạy hoàn toàn trên máy, không gọi AI, không có micro) và bên dưới là **Trợ lý lâm sàng** cho phần cần AI. Có sẵn **39 phiếu mẫu theo bệnh** (viêm tai giữa cấp, viêm mũi xoang cấp, viêm họng cấp, chóng mặt tư thế…). Anh/chị gõ **tên mẫu** kèm vài chi tiết riêng của bệnh nhân, hoặc mã gõ tắt; phiếu được điền theo mẫu, sau đó anh/chị kiểm tra và sửa. Phiếu có hai tab: **Phiếu khám** và **Chỉ định dịch vụ**.
+Phiếu còn trống thì khung tự mở sẵn. Trong khung chỉ có **một ô** "Gõ mẫu, gõ tắt hoặc mô tả ca" và nút micro: tên mẫu và gõ tắt được điền ngay trên máy (không gọi AI); câu không khớp mẫu nào (mô tả ca, hội thoại, chữ từ micro) được gửi Trợ lý AI sau khi máy chủ che thông tin nhận dạng. Có sẵn **39 phiếu mẫu theo bệnh** (viêm tai giữa cấp, viêm mũi xoang cấp, viêm họng cấp, chóng mặt tư thế…). Anh/chị gõ **tên mẫu** kèm vài chi tiết riêng của bệnh nhân, hoặc mã gõ tắt; phiếu được điền theo mẫu, sau đó anh/chị kiểm tra và sửa. Phiếu có hai tab: **Phiếu khám** và **Chỉ định dịch vụ**.
 
 ### Các bước
 
-1. Mở bong bóng Trợ lý, gõ vào ô **Lệnh nhanh**, ví dụ:
+1. Gõ vào ô của bong bóng Trợ lý (gõ vài chữ như `viêm h` là hiện danh sách mẫu, bấm hoặc dùng mũi tên rồi Enter để chọn), ví dụ:
    - `mẫu viêm tai giữa cấp`
    - `vtg cấp, tai T, 3n, sốt 38,5`
 
-   Bấm Enter. Câu báo bên dưới cho biết đã điền mấy ô, còn mấy chỗ vàng. Nếu tên khớp nhiều mẫu thì bấm chọn mẫu muốn dùng.
+   Bấm Enter. Dòng kết quả "Đã điền N ô · M ô cần xem" có nút **Xem** (tới chỗ vàng đầu tiên) và **Hoàn tác** (trả lại các ô vừa điền). Nếu tên khớp nhiều mẫu thì bấm chọn mẫu muốn dùng.
 2. Kiểm tra hai tab **Phiếu khám** và **Chỉ định dịch vụ**. Chỗ **vàng** là phải xem lại (ví dụ `[phải|trái|2 bên]` còn chưa chọn). Sửa như sửa phiếu bình thường. Chỗ vàng mà đã đúng thì bấm **✓ Đúng**.
-3. Phần chi tiết mà ô Lệnh nhanh không điền được (hoặc bệnh chưa có mẫu): bấm **Chép xuống** để đưa vào ô **Nội dung buổi khám** của Trợ lý lâm sàng ngay bên dưới, rồi bấm **Che thông tin và tạo bản nháp** và duyệt từng đề xuất (Chấp nhận hoặc Từ chối). Bước này mới gọi AI.
-4. Vào tab **Đơn thuốc**. Thuốc của mẫu (nếu mẫu có thuốc) đã vào đơn dưới dạng chưa duyệt. Thêm hoặc sửa thuốc, nhập liều, số lần, số ngày; hoặc tích **Không kê đơn thuốc** nếu không kê. Bấm **Lưu**, rồi duyệt phần **Đơn thuốc** trong khung Duyệt. **In đơn thuốc** là tờ riêng, không có trong **In phiếu khám**.
-5. Thấy phiếu ổn thì bấm **Lưu phiếu** (trong ô Lệnh nhanh) hoặc **Lưu phiếu, chỉ định & đơn thuốc** ở thanh dưới. **Tải lại trang (F5)** trước khi sang kịch bản sau.
+3. Phần chi tiết mẫu không điền được thì ở lại trong ô; bệnh chưa có mẫu thì gõ mô tả ca. Bấm Enter lần nữa để gửi Trợ lý AI, rồi duyệt từng đề xuất (Chấp nhận hoặc Từ chối). Bước này mới gọi AI.
+4. Vào tab **Đơn thuốc**. Thuốc của mẫu (nếu mẫu có thuốc) đã vào đơn dưới dạng chưa duyệt. Thêm hoặc sửa thuốc, nhập liều, số lần, số ngày; hoặc tích **Không kê đơn thuốc** nếu không kê. Bấm **Lưu**, rồi duyệt phần **Đơn thuốc** ở **In ▾ › Duyệt trước khi in**. **In đơn thuốc** là tờ riêng, không có trong **In phiếu khám**.
+5. Thấy phiếu ổn thì bấm **Lưu** ở thanh dưới. **Tải lại trang (F5)** trước khi sang kịch bản sau.
 
 Mẫu **chỉ điền vào ô còn trống**: ô đã có chữ (điều dưỡng nhập, anh/chị đã gõ) được giữ nguyên. Gọi lại cùng mẫu thì ô đã đúng không bị điền lại, chỉ định không bị thêm trùng. Ô do mẫu điền được lưu như chữ bác sĩ nhập.
 
@@ -33,8 +33,8 @@ Số đo `/ket-qua` của lượt này hiện giao diện "Gọn". Số lần d�
 - **M1. Chỉ gõ tên mẫu.** Một bệnh anh/chị hay gặp nhất, ví dụ `mẫu viêm họng cấp`. Sau đó sửa phiếu cho khớp một bệnh nhân anh/chị tự nghĩ ra.
 - **M2. Tên mẫu kèm 2–3 chi tiết.** Ví dụ `vtg cấp, tai P, 2n, sốt 39`, hoặc theo cách anh/chị vẫn gõ tắt.
 - **M3. Phiếu đã có chữ.** Gọi một mẫu bất kỳ, xem lý do khám và bệnh sử điều dưỡng nhập sẵn có được giữ nguyên không.
-- **M4. Bệnh chưa có mẫu.** Tóm tắt một ca không có trong danh sách (ví dụ u bã đậu sau tai) đúng như cách anh/chị vẫn đọc hay gõ. Chép xuống Nội dung buổi khám, bấm **Che thông tin và tạo bản nháp** rồi duyệt từng đề xuất.
-- **M5. Nói thay vì gõ (phần Trợ lý lâm sàng).** Ô Lệnh nhanh không có micro. Muốn nói thì dùng ô Nội dung buổi khám của Trợ lý lâm sàng: nói "viêm mũi xoang cấp, ngạt mũi hai bên, bảy ngày", dừng nghe rồi bấm **Che thông tin và tạo bản nháp**.
+- **M4. Bệnh chưa có mẫu.** Tóm tắt một ca không có trong danh sách (ví dụ u bã đậu sau tai) đúng như cách anh/chị vẫn đọc hay gõ. Gõ vào ô của bong bóng, Enter để gửi Trợ lý AI rồi duyệt từng đề xuất.
+- **M5. Nói thay vì gõ.** Bấm nút micro dưới ô, nói "viêm mũi xoang cấp, ngạt mũi hai bên, bảy ngày", dừng nghe rồi bấm **Điền** (chữ từ micro gửi Trợ lý AI).
 - **A1. Để so sánh: đọc cả ca.** Đọc to đoạn dưới đây (đúng bệnh nhân trên phiếu), xem mất bao lâu so với gọi mẫu:
 
   > Chị đến khám vì đau tai phải, chảy mủ tai phải 4 ngày. Bệnh sử 4 ngày nay đau tai phải, 2 ngày nay chảy mủ vàng tai phải, nghe kém tai phải, sốt nhẹ. Tiền sử viêm tai giữa mạn tính tai phải, dị ứng penicillin. Khám thấy ống tai phải có mủ vàng, màng nhĩ phải thủng trung tâm. Chẩn đoán đợt cấp viêm tai giữa mạn tính có mủ tai phải. Chỉ định nội soi tai, đo thính lực đơn âm, làm sạch ống tai hút dịch tai. Kê Ciprofloxacin nhỏ tai phải 5 giọt một lần, ngày 2 lần, 7 ngày. Paracetamol 500 mg uống 1 viên một lần, ngày 3 lần, sau ăn, 5 ngày. Dặn giữ khô tai, không bơi. Hẹn tái khám sau 7 ngày.

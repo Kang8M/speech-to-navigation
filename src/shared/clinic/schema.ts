@@ -68,6 +68,8 @@ export const AppointmentSchema = z.object({
   ends_at: TimestampSchema.nullable(),
   content: z.string(),
   scheduling_status: z.enum(["scheduled", "cancelled"]),
+  /** true = ca giả lập luôn hiện ở ngày hôm nay (giờ VN), giữ giờ hẹn; xem `anchorToToday` ở schedule.ts. */
+  neo_hom_nay: z.boolean().optional(),
 });
 
 /**

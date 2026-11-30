@@ -8,7 +8,7 @@ export default function PatientError({ retry }: { error: unknown; retry: () => v
     <main className="mx-auto w-full max-w-5xl space-y-3 px-4 py-8">
       <h1 className="text-lg font-semibold">Không tải được hồ sơ bệnh nhân</h1>
       <p role="alert" className="text-[13px] text-muted">
-        Không đọc được dữ liệu lịch khám. Bạn có thể thử lại hoặc quay về dashboard.
+        Không đọc được dữ liệu lịch khám. Bạn có thể thử lại hoặc quay về Lịch khám.
       </p>
       <div className="flex flex-wrap gap-2">
         <button
@@ -18,8 +18,8 @@ export default function PatientError({ retry }: { error: unknown; retry: () => v
         >
           Thử lại
         </button>
-        <Link href="/dashboard" className="rounded border border-gray-300 bg-white px-4 py-2 text-[13px] hover:bg-gray-50">
-          Về dashboard
+        <Link href="/" className="rounded border border-gray-300 bg-white px-4 py-2 text-[13px] hover:bg-gray-50">
+          Về Lịch khám
         </Link>
       </div>
     </main>

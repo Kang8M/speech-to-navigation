@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronDown, ChevronLeft, Ellipsis } from "lucide-react";
 import { Fragment, useState } from "react";
 import { useRouter } from "next/navigation";
 import { openAppointment, resetAppointment } from "@/client/clinic/api";
@@ -13,6 +14,7 @@ import { NHOM_PHIEU, PHIEU_KHAM_NGOAI_TRU } from "@/shared/clinic/loai-phieu";
 import { toClinicDate } from "@/shared/clinic/schedule";
 import type { VisitData } from "@/shared/clinic/types";
 import { priorVisitLine } from "@/shared/clinic/visit";
+import { ThanhBenhNhan } from "@/client/chung/ThanhBenhNhan";
 import { PopupMenu } from "./PopupMenu";
 
 const BTN_PRIMARY =
@@ -74,27 +76,20 @@ export function VisitScreen({ data, returnTo }: Props) {
   }
 
   return (
+    <>
+    <ThanhBenhNhan
+      hoTen={bar.full_name}
+      gioiTinh={bar.gender}
+      tuoi={bar.age_label || undefined}
+      pid={bar.patient_id}
+      diUng={bar.allergy}
+      sinhHieu={bar.vitals_line}
+    />
     <main className="mx-auto w-full max-w-5xl space-y-4 px-4 pb-8 pt-4">
-      <Link href={returnTo} className="inline-block text-[13px] text-primary hover:underline">
-        ‹ Lịch khám
+      <Link href={returnTo} className="inline-flex items-center gap-0.5 text-[13px] text-primary hover:underline">
+        <ChevronLeft size={16} aria-hidden="true" />
+        Lịch khám
       </Link>
-
-      <section aria-label="Bệnh nhân" className="space-y-1 border border-gray-300 bg-white px-4 py-3">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="text-[18px] font-bold text-emr-navy">{bar.full_name}</h1>
-          <span className="text-[13px] text-ink">
-            {[bar.gender, bar.age_label].filter(Boolean).join(" · ")} · PID {bar.patient_id}
-          </span>
-          {bar.allergy !== null ? (
-            <span className="rounded-sm border border-[#c9302c] bg-[#fdeceb] px-2 py-0.5 text-[13px] font-bold text-[#a02622]">
-              Dị ứng: {bar.allergy}
-            </span>
-          ) : (
-            <span className="text-[12px] text-muted">Chưa ghi nhận dị ứng</span>
-          )}
-        </div>
-        {bar.vitals_line !== null && <p className="text-[13px] tabular-nums text-ink">{bar.vitals_line}</p>}
-      </section>
 
       <section aria-label="Lượt khám" className="space-y-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -111,7 +106,16 @@ export function VisitScreen({ data, returnTo }: Props) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-[16px] font-bold text-emr-navy">Phiếu của lượt khám</h2>
           <div className="flex items-center gap-2">
-            <PopupMenu label="Tạo phiếu ▾" buttonClassName={BTN_PRIMARY} alignRight>
+            <PopupMenu
+              label={
+                <span className="inline-flex items-center gap-1">
+                  Tạo phiếu
+                  <ChevronDown size={14} aria-hidden="true" />
+                </span>
+              }
+              buttonClassName={BTN_PRIMARY}
+              alignRight
+            >
               <>
                   {NHOM_PHIEU.map((nhom, i) => (
                     <Fragment key={nhom.id}>
@@ -141,7 +145,7 @@ export function VisitScreen({ data, returnTo }: Props) {
                 </>
             </PopupMenu>
             <PopupMenu
-              label="⋯"
+              label={<Ellipsis size={18} aria-hidden="true" />}
               ariaLabel="Thao tác khác"
               buttonClassName="rounded-sm px-2 py-1 text-[16px] leading-none text-muted hover:bg-soft"
               alignRight
@@ -217,5 +221,6 @@ export function VisitScreen({ data, returnTo }: Props) {
         </div>
       </ClinicDialog>
     </main>
+    </>
   );
 }

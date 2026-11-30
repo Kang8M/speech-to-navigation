@@ -6,6 +6,8 @@ interface Props {
   /** Nội dung nút mở menu. */
   label: ReactNode;
   ariaLabel?: string;
+  /** Gợi ý khi rê chuột vào nút. */
+  title?: string;
   buttonClassName: string;
   /** Căn mép phải của menu với nút (cho nút ở góc phải). */
   alignRight?: boolean;
@@ -17,7 +19,7 @@ interface Props {
  * Menu thả xuống dùng được bằng bàn phím: Enter/Space/mũi tên xuống mở và focus mục đầu tiên còn bấm được,
  * mũi tên lên/xuống/Home/End di chuyển, Esc đóng và trả focus về nút, bấm ra ngoài hoặc Tab ra ngoài thì đóng.
  */
-export function PopupMenu({ label, ariaLabel, buttonClassName, alignRight = false, children }: Props) {
+export function PopupMenu({ label, ariaLabel, title, buttonClassName, alignRight = false, children }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -78,6 +80,7 @@ export function PopupMenu({ label, ariaLabel, buttonClassName, alignRight = fals
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         aria-label={ariaLabel}
+        title={title}
         className={buttonClassName}
         onClick={() => setOpen((v) => !v)}
         onKeyDown={(e) => {

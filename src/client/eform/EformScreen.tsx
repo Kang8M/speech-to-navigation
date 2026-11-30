@@ -12,6 +12,7 @@ import { DonThuocTab } from "@/client/eform/DonThuocTab";
 import type { EncounterBridge } from "@/client/eform/encounter-bridge";
 import { EformContext, MO_PHONG, type EformApi } from "@/client/eform/EformContext";
 import { EformForm } from "@/client/eform/EformForm";
+import { ArrowLeft, ArrowUp, Sparkles } from "lucide-react";
 import { EformHeader } from "@/client/eform/EformHeader";
 import { BTN_CHINH, BTN_OUTLINE, BcytTag, SourceBadge, anchorId } from "@/client/eform/fields";
 import { splitCodes } from "@/client/eform/IcdField";
@@ -454,7 +455,7 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
   };
 
   const soDong = { chi_dinh: chiDinh.length, don_thuoc: donThuoc.length, phieu: 0 };
-  // Có gợi ý khớp chẩn đoán (đơn đã kê hoặc bộ mẫu) thì đánh dấu ✨ trên tab, để bác sĩ đang ở phiếu khám biết
+  // Có gợi ý khớp chẩn đoán (đơn đã kê hoặc bộ mẫu) thì đánh dấu biểu tượng Sparkles trên tab, để bác sĩ đang ở phiếu khám biết
   const boMau = ghepGoiY(
     [...new Set(["icd_ra_vien", "icd_ban_dau", "icd_kem_theo"].flatMap((id) => splitCodes(api.get(id).value)))],
     data,
@@ -496,7 +497,7 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
                       {item.nhan}
                       {coGoiY[item.id] && (
                         <span className="text-tim" title="Có gợi ý theo chẩn đoán">
-                          ✨
+                          <Sparkles size={14} aria-hidden="true" />
                         </span>
                       )}
                       {item.id !== "phieu" && soDong[item.id] > 0 && (
@@ -649,7 +650,8 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
               className={`${BTN_OUTLINE} whitespace-nowrap`}
               onClick={() => notify(MO_PHONG)}
             >
-              ←<span className="hidden sm:inline"> Quay lại</span>
+              <ArrowLeft size={16} aria-hidden="true" className="inline" />
+              <span className="hidden sm:inline"> Quay lại</span>
             </button>
             <button type="button" aria-label="Báo cáo y tế" className={`${BTN_OUTLINE} whitespace-nowrap`} onClick={() => setShowReport(true)}>
               <span className="sm:hidden">BCYT</span>
@@ -673,10 +675,11 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
             <button
               type="button"
               aria-label="Lên đầu trang"
+              title="Lên đầu trang"
               className={`${BTN_OUTLINE} hidden sm:block`}
               onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
             >
-              ↑
+              <ArrowUp size={16} aria-hidden="true" />
             </button>
           </div>
         </div>

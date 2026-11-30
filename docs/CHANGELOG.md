@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Bản test 1/12: gộp nhánh làm gọn giao diện vào `dev` (bước G1.10)
+- **Loại:** Phát hành
+- **Thay đổi:** Gộp nhánh `giao-dien/ux-ui-uat` (G1.3 → G1.9) vào `dev` làm bản dùng cho buổi test với bác sĩ ngày 1/12: Lịch khám là trang chủ với 5 ca giả lập GL-01…05, màn lượt khám + Tạo phiếu ▾, thanh app mới (logo, nút Công cụ thử nghiệm), thanh bệnh nhân dính, icon lucide-react, thanh đáy một hàng, bong bóng Trợ lý một ô, bỏ bước Duyệt khỏi luồng chính (Lưu xong là In được, có hộp nhắc).
+- **Lý do:** Kế hoạch UX trước buổi test 1/12: bác sĩ xem bản trông như phần mềm hoàn chỉnh, luồng chính ít bước.
+- **File:** `docs/CHANGELOG.md`.
+- **Kiểm tra:** `npm test` 551 pass/0 fail, `npm run lint` 0 lỗi/6 cảnh báo (bằng mốc), `npx tsc --noEmit` sạch; người dùng đã xem ở localhost:3000.
+- **Còn chờ:** Trước buổi test vào ⋯ › Làm lại ca này cho GL-01, GL-02 (đang có phiếu thử). Đếm bấm GL-02 → In 2 tờ là 9 lần (mục tiêu ≤ 6). Link "Lịch khám"/logo chưa hỏi khi phiếu chưa Lưu.
+
 ### Sửa lỗi: bong bóng Trợ lý đang mở che menu In ▾, bấm "Phiếu khám"/"Đơn thuốc" không ăn (bước G1.9)
 - **Loại:** Sửa lỗi, Giao diện
 - **Thay đổi:** Lớp bọc `fixed z-40` của bong bóng (`BongBong.tsx`) rộng bằng khung 26rem và cao tới nút tròn; vùng trống giữa khung và nút nằm đè lên menu In ▾ (menu `z-50` nhưng ở trong thanh đáy `sticky z-30` nên vẫn thấp hơn). Lớp bọc nay `pointer-events-none`, khung và nút tròn `pointer-events-auto`: menu nhìn thấy được thì bấm được.

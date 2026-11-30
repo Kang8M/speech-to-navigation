@@ -2,6 +2,24 @@
 
 Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nhất ở trên cùng. Cách ghi xem `.claude/skills/ghi-tai-lieu/SKILL.md`.
 
+## 2026-11-30
+
+### Giao diện UX/UI cho buổi test: Lịch khám làm trang chủ, màn lượt khám, 5 ca giả lập (bước G1.3)
+- **Loại:** Tính năng
+- **Thay đổi:**
+  - Định tuyến: `/` là **Lịch khám** (giữ `?date=`, `?view=`); `/dashboard` chuyển hướng về `/` giữ nguyên query; eForm chuyển sang `/phieu-kham` (giữ `?ho_so=`). Sửa `openHref`, `links.ts` (`DEFAULT_RETURN` thành `/`, `dashboardHref`, thêm `visitHref`, `eformHref`; `safeReturnTo` nhận `/` và `/luot-kham/...`), trang lỗi và không tìm thấy của `/benh-nhan`. `Header.tsx`: mục đầu là Lịch khám (cũng sáng ở `/luot-kham`, `/phieu-kham`, `/benh-nhan`), bỏ mục "eForm ngoại trú".
+  - Lịch khám: bấm một bệnh nhân đi thẳng tới màn lượt khám, bỏ hộp `AppointmentDialog` khỏi luồng (file còn, không còn nơi dùng). Danh sách đã chia sáng/chiều sẵn.
+  - Màn lượt khám mới `/luot-kham/[mã lịch]` (page mỏng + `src/server/clinic/visit.ts` + `src/client/visit/`): thanh bệnh nhân (tên, giới, tuổi, PID, dị ứng đỏ, một dòng sinh hiệu M/T/HA/SpO2/BMI lấy từ ngữ cảnh khám phía server), giờ hẹn và lý do, dòng "Lần khám trước", danh sách phiếu của lượt (tối đa một hồ sơ: Phiếu khám ngoại trú, nút Tiếp tục, không hiện UUID), nút **Tạo phiếu ▾** (12 loại phiếu ở `src/shared/clinic/loai-phieu.ts`, chỉ Phiếu khám ngoại trú bấm được, còn lại mờ với nhãn "Sắp có"; Esc, bấm ngoài, mũi tên), 404 khi không có lịch. Chỉ xem, không tạo hồ sơ.
+  - 5 ca giả lập GL-01…GL-05: 5 bệnh nhân `GIA-GL01`…`GIA-GL05`, 5 lịch `LK-GL-01`…`LK-GL-05` (bác sĩ `user_bs01`, sáng 3 ca, chiều 2 ca), 5 ngữ cảnh khám với `gia_tri: {}` (phiếu trống), GL-04 có một phiếu cũ 21/11/2026 trong `data/clinic/history/` và `lich_su.benh_su`. Sinh bằng `npm run tao-lich-su-clinic` (đã bổ sung vào script). **Neo về hôm nay:** lịch có cờ `neo_hom_nay: true` được `anchorToToday` (schedule.ts) đổi ngày thành hôm nay theo giờ VN, giữ giờ hẹn, khi repository đọc lịch; ca cũ không đổi; trạng thái hiển thị là Chưa khám và `openEligibility` cho mở.
+  - **Làm lại ca này** (menu ⋯ ở màn lượt khám, hộp xác nhận trong trang): `POST /api/clinic/appointments/[id]/reset` (`src/server/clinic/reset.ts`) chuyển hồ sơ của lượt và khóa ghi âm liên quan sang `data/clinical/da-lam-lai/` (đã gitignore, không xóa), lượt về như chưa khám; cùng guard local và phạm vi bác sĩ/cơ sở như API clinic khác.
+- **Lý do:** Bác sĩ bắt đầu từ Lịch khám, chọn bệnh nhân rồi tạo phiếu (tối đa 3 lần bấm từ `/`); người test cần ca có sẵn hôm nay và cách đưa ca về trạng thái ban đầu.
+- **File:** `src/app/(lich-kham)/{page,loading,error}.tsx` (chuyển từ `src/app/dashboard/`), `src/app/dashboard/page.tsx`, `src/app/phieu-kham/page.tsx` (chuyển từ `src/app/page.tsx`), `src/app/luot-kham/[appointmentId]/{page,not-found,error}.tsx`, `src/app/api/clinic/appointments/[appointmentId]/reset/route.ts`, `src/app/api/clinic/routes.test.ts`, `src/app/benh-nhan/[patientId]/{error,not-found}.tsx`, `src/client/chung/Header.tsx`, `src/client/dashboard/DashboardScreen.tsx`, `src/client/clinic/{api.ts,open-appointment.ts,open-appointment.test.ts}`, `src/client/visit/{VisitScreen,PopupMenu}.tsx`, `src/server/clinic/{visit,reset,repository}.ts` và `visit.test.ts`, `reset.test.ts`, `src/shared/clinic/{links,schedule,schema,types,loai-phieu,visit}.ts` và test tương ứng, `src/server/clinical/encounter-context.test.ts`, `scripts/tao-lich-su-clinic.ts`, `data/clinic/{patients,appointments}.json`, `data/clinic/history/7a1c0001-0000-4000-8000-000000000005.json`, `data/eform/encounter-contexts.json`, `README.md`, `CLAUDE.md`, `docs/cau-truc-du-an.md`, `docs/CHANGELOG.md`.
+- **Kiểm tra:**
+  - Mốc trước khi sửa: `npm test` 535 pass / 0 fail; `npm run lint` 0 lỗi, 6 cảnh báo; `npx tsc --noEmit` sạch.
+  - Sau khi sửa: `npm test` 548 pass / 0 fail; `npm run lint` 0 lỗi, 6 cảnh báo (không thêm); `npx tsc --noEmit` sạch. Test mới: neo hôm nay, fixture GL, `loai-phieu`, `visit` (shared và server), `reset` (service và route), `links`.
+  - `curl` vào `next dev` đang chạy: `/dashboard?date=…&view=calendar` trả 307 về `/?date=…&view=calendar`; `/` liệt kê LK-GL-01…05; `/luot-kham/LK-GL-04` hiện dòng "Lần khám trước: 21/11/2026 – …" và sinh hiệu; `/luot-kham/LK-GL-02` hiện dị ứng; mã lạ trả 404. Mở rồi làm lại LK-GL-05 bằng API: hồ sơ chuyển vào `data/clinical/da-lam-lai/`, lượt về "Chưa có phiếu". Chưa mở bằng trình duyệt (người dùng xem).
+  - Không làm: không đổi mô hình dữ liệu nhiều loại phiếu, không đụng bong bóng Trợ lý, thanh Lượt khám, thanh dưới eForm, luồng AI/che PII/Duyệt. Phiên AI (`ai-runs`), bản chép lời đã duyệt của hồ sơ được làm lại không bị chuyển (mồ côi, không ảnh hưởng vì hồ sơ mới có mã khác).
+
 ## 2026-11-28
 
 ### Luật làm việc nhiều agent song song trong AGENTS.md

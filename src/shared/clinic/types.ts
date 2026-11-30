@@ -118,3 +118,25 @@ export interface HistoricalEncounterViewModel {
   approval: { state: ApprovalLabelState; label: string };
   missingSections: string[];
 }
+
+/** Thanh bệnh nhân của màn lượt khám; lấy từ ngữ cảnh khám phía server. */
+export interface VisitPatientBar {
+  full_name: string;
+  gender: string | null;
+  /** Ví dụ "34 tuổi", "8 tháng". */
+  age_label: string;
+  patient_id: string;
+  /** Cảnh báo dị ứng; null = không có. */
+  allergy: string | null;
+  /** Một dòng sinh hiệu; null nếu chưa có ngữ cảnh khám. */
+  vitals_line: string | null;
+}
+
+/** Màn lượt khám `/luot-kham/[appointmentId]`. Chỉ đọc, không tạo hồ sơ. */
+export interface VisitData {
+  item: AppointmentItem;
+  bar: VisitPatientBar;
+  /** Hồ sơ (Phiếu khám ngoại trú) đã có của lượt này; null = chưa có phiếu. Mỗi lượt tối đa một hồ sơ. */
+  record: { id: string; updated_at: string | null } | null;
+  prior_visit: { date: ClinicDate; summary: string } | null;
+}

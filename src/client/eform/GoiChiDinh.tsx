@@ -144,7 +144,7 @@ function XemGoi({ goi, daCo, onClose, onChon }: { goi: Goi; daCo: Set<string>; o
       className="m-auto w-full max-w-xl rounded-xl p-0 text-[13px] text-ef-chu shadow-xl backdrop:bg-ef-dam/40"
     >
       <h2 className="bg-ef-xanh px-4 py-2.5 text-center text-sm font-bold uppercase text-white">{tenGoi(goi)}</h2>
-      <ol className="max-h-[calc(60*var(--vh-bu))] overflow-y-auto px-4 py-2">
+      <ol className="max-h-[60vh] overflow-y-auto px-4 py-2">
         {goi.dichVu.map((row, i) => {
           const coRoi = daCo.has(khoaDong(row));
           return (

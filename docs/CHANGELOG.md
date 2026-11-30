@@ -4,6 +4,17 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Gỡ zoom 80%, làm gọn mật độ phiếu khám (chữ giữ cỡ gần 100%)
+- **Loại:** Giao diện
+- **Thay đổi:**
+  - Gỡ phần zoom của mục "thu nhỏ 80% trên màn rộng" bên dưới (hiểu sai ý): bỏ `@media (min-width:1600px){html{zoom}}` và biến `--vh-bu`/`--vw-bu` trong `globals.css`, bỏ khóa `ui_scale` trong `config/theme.json`, trả `BongBong.tsx` và `GoiChiDinh.tsx` về `vh`/`vw`, bỏ câu `ui_scale` trong `README.md`. Các phần khác của mục đó (bỏ nút Lịch khám, đảo trang Lịch khám, bỏ Chú giải, header `z-40`) giữ nguyên.
+  - Thu mật độ ở mọi cỡ màn, không dùng `zoom`/`scale`; `body` 15px xuống 14px. `fields.tsx`: ô nhập `py-2 leading-6` xuống `py-1 leading-5` (lớp chữ mờ gợi ý của textarea đổi theo để khớp), `Section` thanh tiêu đề `px-5 py-2.5` xuống `px-4 py-1.5` (chữ 15px xuống 14px), thân mục `space-y-5 p-5` xuống `space-y-3 px-4 py-3`, `NHOM` `space-y-4 p-4` xuống `space-y-3 p-3`, `RADIO` `py-1.5` xuống `py-1`, `BTN_CHINH` `py-2` xuống `py-1.5`, `TH`/`TD` `py-2` xuống `py-1.5`/`py-1`, nhãn sát ô hơn (`mb-1` xuống `mb-0.5`), `scroll-mt-44` xuống `scroll-mt-36`. `EformForm.tsx` lưới `gap-4` xuống `gap-3`.
+  - `EformScreen.tsx`: `gap-5 pt-5 pb-24` xuống `gap-3 pt-3 pb-20`, `space-y-4` xuống `space-y-3`, tiêu đề `text-xl` xuống `text-lg`, tab `py-2` xuống `py-1.5`, thanh đáy mỏng hơn (`pt-2`/`py-2` xuống `pt-1.5`/`py-1.5`), `--cao-dau` 5.75rem xuống 4.75rem, `--cao-day` 3.25rem xuống 3rem. `Header.tsx` và `ThanhBenhNhan.tsx` `py-2` xuống `py-1.5` và `py-1`.
+  - `ChiDinhTab.tsx`, `DonThuocTab.tsx`: ô bảng `py-2` xuống `py-1.5`, khối `p-5` xuống `p-4`. Lịch khám và lượt khám: `space-y-4 pt-4 pb-8` xuống `space-y-3 pt-3 pb-6`, dòng nhóm lượt khám và nút lượt khám mỏng nhẹ tay hơn.
+- **Lý do:** bác sĩ nói hiểu sai: không muốn thu nhỏ cả trang (chữ bé). Muốn phiếu gọn như khi Chrome zoom 75% để nhìn tổng thể nhưng chữ vẫn gần cỡ 100%. Chiều cao nút/radio giữ khoảng 28px trở lên, viền focus giữ nguyên.
+- **File:** `src/app/globals.css`, `config/theme.json`, `README.md`, `src/client/eform/{fields,EformForm,EformScreen,IcdField,ChiDinhTab,DonThuocTab,BongBong,GoiChiDinh}.tsx`, `src/client/chung/{Header,ThanhBenhNhan}.tsx`, `src/client/dashboard/{DashboardScreen,EncounterGroup}.tsx`, `src/client/visit/VisitScreen.tsx`
+- **Kiểm tra:** `npm test` 551 pass/0 fail, `npm run lint` 0 lỗi/6 cảnh báo, `tsc --noEmit` sạch. Chưa xem trên trình duyệt.
+
 ### Góp ý giao diện: thu nhỏ 80% trên màn rộng, bỏ nút Lịch khám, đảo thứ tự trang Lịch khám, sửa menu ⚙ bị che
 - **Loại:** Giao diện
 - **Thay đổi:**

@@ -37,7 +37,7 @@ export function IcdField({ id, moTaId, label }: { id: string; moTaId: string; la
   const moTa = get(moTaId);
   return (
     <div className="space-y-1.5">
-      <div id={anchorId(id)} className="scroll-mt-44">
+      <div id={anchorId(id)} className="scroll-mt-36">
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
           <FieldLabel id={id} label={`${label} (ICD10)`} nguon={field.nguon} />
           <GoiYButton open={open} onToggle={() => setOpen((value) => !value)} />
@@ -70,7 +70,7 @@ export function IcdField({ id, moTaId, label }: { id: string; moTaId: string; la
         )}
       </div>
       {/* Phiếu EMR không có nhãn riêng cho ô này: chỉ ghi khi không tìm được mã trong danh mục */}
-      <div id={anchorId(moTaId)} className="scroll-mt-44">
+      <div id={anchorId(moTaId)} className="scroll-mt-36">
         <textarea
           aria-label={`Ghi ${label.toLowerCase()} khi không tìm được mã`}
           rows={1}
@@ -100,7 +100,7 @@ export function IcdMultiField({ id, label, loaiTru }: { id: string; label: strin
   };
 
   return (
-    <div id={anchorId(id)} className="scroll-mt-44">
+    <div id={anchorId(id)} className="scroll-mt-36">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
         <FieldLabel id={id} label={`${label} (ICD10)`} nguon={field.nguon} bcyt />
         <GoiYButton open={open} onToggle={() => setOpen((value) => !value)} />

@@ -48,7 +48,7 @@ const EMPTY: Truong = { value: "", nguon: null };
 const O_CHINH = ["ly_do", "benh_su", "kham_toan_than", "kham_chuyen_khoa", "icd_ban_dau", "icd_ra_vien"];
 /** Chiều cao header và thanh dưới đáy (màn rộng), để cột Trợ lý AI ghim vừa khoảng giữa */
 /** Chiều cao thanh đáy (một hàng nút) để bong bóng Trợ lý nằm trên nó */
-const KHUNG = { "--cao-dau": "5.75rem", "--cao-day": "3.25rem" } as CSSProperties;
+const KHUNG = { "--cao-dau": "4.75rem", "--cao-day": "3rem" } as CSSProperties;
 const NUT_ICON = "rounded p-1.5 text-ef-phu hover:bg-ef-nen hover:text-ef-dam focus-visible:outline-2 focus-visible:outline-ef-xanh";
 
 const TABS: { id: TabId; nhan: string }[] = [
@@ -609,12 +609,12 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
       >
         <EformHeader lastEdit={lastEdit} expanded={expanded} onToggleExpand={() => setExpanded((open) => !open)} />
 
-        <div className={`mx-auto grid w-full flex-1 items-start gap-5 px-4 pb-24 pt-5 sm:px-6 ${expanded ? "" : "max-w-[90rem]"}`}>
-          <main className="min-w-0 space-y-4">
+        <div className={`mx-auto grid w-full flex-1 items-start gap-3 px-4 pb-20 pt-3 sm:px-6 ${expanded ? "" : "max-w-[90rem]"}`}>
+          <main className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-ef-vien">
               <div>
-                <h1 className="text-xl font-semibold text-ef-dam">Phiếu khám ngoại trú</h1>
-                <div role="tablist" className="mt-2 flex flex-wrap gap-1">
+                <h1 className="text-lg font-semibold text-ef-dam">Phiếu khám ngoại trú</h1>
+                <div role="tablist" className="mt-1 flex flex-wrap gap-1">
                   {TABS.map((item) => (
                     <button
                       key={item.id}
@@ -622,7 +622,7 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
                       role="tab"
                       aria-selected={tab === item.id}
                       onClick={() => setTab(item.id)}
-                      className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ef-xanh ${
+                      className={`-mb-px flex items-center gap-1.5 border-b-2 px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-ef-xanh ${
                         tab === item.id ? "border-ef-xanh font-semibold text-ef-dam" : "border-transparent text-ef-phu hover:text-ef-dam"
                       }`}
                     >
@@ -741,13 +741,13 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
           <div
             role="group"
             aria-label="Chọn trạng thái lượt khám"
-            className="mx-auto hidden flex-wrap items-center gap-1.5 px-6 pt-2 tall:flex"
+            className="mx-auto hidden flex-wrap items-center gap-1.5 px-6 pt-1.5 tall:flex"
           >
             {trangThaiThuong.map((item) => nutTrangThai(item))}
             <span aria-hidden="true" className="mx-1.5 h-5 w-px bg-white/50" />
             {trangThaiRuiRo.map((item) => nutTrangThai(item))}
           </div>
-          <div className="mx-auto flex items-center gap-1.5 px-4 py-2 sm:gap-2 sm:px-6">
+          <div className="mx-auto flex items-center gap-1.5 px-4 py-1.5 sm:gap-2 sm:px-6">
             <button type="button" aria-label="Quay lại" title="Quay lại lượt khám" className={`${BTN_TRANG} whitespace-nowrap`} onClick={quayLai}>
               <ArrowLeft size={16} aria-hidden="true" className="inline" />
               <span className="hidden sm:inline"> Quay lại</span>
@@ -795,7 +795,7 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
                   </>
                 )}
               </MenuNho>
-              <button type="button" title="Lưu phiếu, chỉ định và đơn thuốc" className={`${BTN_LUU} inline-flex items-center justify-center gap-2 whitespace-nowrap px-4 py-2 text-sm sm:min-w-36`} onClick={save} disabled={saving || loadingRecord || khoa}>
+              <button type="button" title="Lưu phiếu, chỉ định và đơn thuốc" className={`${BTN_LUU} inline-flex items-center justify-center gap-2 whitespace-nowrap px-4 py-1.5 text-sm sm:min-w-36`} onClick={save} disabled={saving || loadingRecord || khoa}>
                 {saving ? "Đang lưu…" : "Lưu"}
                 {conXem > 0 && (
                   <span className="rounded-full bg-white px-2 py-px text-[11px] font-semibold text-xem" title="Số chỗ cần xem lại (AI chưa chắc hoặc thuốc cần chọn đúng), bác sĩ nên xem lại trước khi Lưu">

@@ -37,7 +37,7 @@ export function ThanhBenhNhan({ hoTen, gioiTinh, tuoi, pid, pidTitle, ghiChuTen,
   const IconGioi = gioiTinh === "Nam" ? Mars : gioiTinh === "Nữ" ? Venus : null;
 
   return (
-    <div className="sticky top-0 z-30 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-300 bg-white px-4 py-2 text-[13px] text-ink print:hidden">
+    <div className="sticky top-0 z-30 flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-gray-300 bg-white px-4 py-1 text-[13px] text-ink print:hidden">
       <h1 className="flex items-center gap-1 text-[16px] font-bold text-emr-navy">
         {hoTen}
         {ghiChuTen && (

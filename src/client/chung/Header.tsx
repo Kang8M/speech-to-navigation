@@ -57,7 +57,7 @@ export function Header({ provider, doctorName, room }: Props) {
   const dangOTrangThuNghiem = TRANG_THU_NGHIEM.some((t) => pathname === t.href || pathname.startsWith(`${t.href}/`));
 
   return (
-    <header className="relative z-40 flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-gray-300 bg-white px-4 py-2 text-ink print:hidden">
+    <header className="relative z-40 flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-gray-300 bg-white px-4 py-1.5 text-ink print:hidden">
       <Link href="/" className="flex items-center gap-2.5" title="Về Lịch khám" aria-label="Trợ lý điền bệnh án TMH, về Lịch khám">
         <Image src="/logo-vinmec.png" alt="Vinmec" width={33} height={28} loading="eager" className="h-7 w-auto" />
         <span className="text-[15px] font-semibold text-emr-navy">Trợ lý điền bệnh án TMH</span>

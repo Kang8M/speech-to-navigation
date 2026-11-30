@@ -49,12 +49,12 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
 
   return (
     <section className="rounded-lg border border-ef-vien bg-white text-[13px]">
-      <div className="flex flex-wrap items-center gap-2 border-b border-ef-vien px-5 py-3">
+      <div className="flex flex-wrap items-center gap-2 border-b border-ef-vien px-4 py-2">
         <span className="font-semibold text-ef-dam">Kê đơn ngoại trú</span>
         {diUng && <span className="ml-auto rounded-full bg-ef-do px-2.5 py-0.5 text-xs font-semibold text-white">Dị ứng: {diUng}</span>}
       </div>
 
-      <div className="space-y-4 p-5">
+      <div className="space-y-3 p-4">
         <GoiYTheoChanDoan
           rows={rows}
           lay={(mau) => mau.donThuoc}
@@ -113,23 +113,23 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
               <table className="w-full min-w-[56rem] border-collapse">
                 <thead>
                   <tr className="bg-ef-nen text-left text-xs font-semibold text-ef-phu">
-                    <th className="border-b border-ef-vien px-2.5 py-2">Thuốc</th>
+                    <th className="border-b border-ef-vien px-2.5 py-1.5">Thuốc</th>
                     {COT_TRUOC.map((cot) => (
-                      <th key={cot.key} className={`${cot.rong} border-b border-ef-vien px-2.5 py-2`}>
+                      <th key={cot.key} className={`${cot.rong} border-b border-ef-vien px-2.5 py-1.5`}>
                         {cot.nhan}
                       </th>
                     ))}
-                    <th className="w-14 border-b border-ef-vien px-2.5 py-2 text-center" title="Thuốc dùng khi đau, khi sốt: lần/ngày là số lần tối đa, có thể để trống">
+                    <th className="w-14 border-b border-ef-vien px-2.5 py-1.5 text-center" title="Thuốc dùng khi đau, khi sốt: lần/ngày là số lần tối đa, có thể để trống">
                       Khi cần
                     </th>
                     {COT_SAU.map((cot) => (
-                      <th key={cot.key} className={`${cot.rong} border-b border-ef-vien px-2.5 py-2`}>
+                      <th key={cot.key} className={`${cot.rong} border-b border-ef-vien px-2.5 py-1.5`}>
                         {cot.nhan}
                       </th>
                     ))}
-                    <th className="w-20 border-b border-ef-vien px-2.5 py-2">Tổng SL</th>
-                    <th className="border-b border-ef-vien px-2.5 py-2">Ghi chú</th>
-                    <th className="w-10 border-b border-ef-vien px-2.5 py-2" />
+                    <th className="w-20 border-b border-ef-vien px-2.5 py-1.5">Tổng SL</th>
+                    <th className="border-b border-ef-vien px-2.5 py-1.5">Ghi chú</th>
+                    <th className="w-10 border-b border-ef-vien px-2.5 py-1.5" />
                   </tr>
                 </thead>
                 <tbody>
@@ -137,7 +137,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
                     const item = thuoc.find((t) => t.ma === row.ma);
                     const tuTinh = tongSoLuong({ ...row, so_luong_ke: "" }, data.canhBao);
                     const oNhap = (cot: Cot) => (
-                      <td key={cot.key} className="border-b border-ef-vien px-2.5 py-2">
+                      <td key={cot.key} className="border-b border-ef-vien px-2.5 py-1.5">
                         <input
                           aria-label={`${cot.nhan}${cot.key === "so_lan_ngay" && row.khi_can ? " tối đa" : ""} ${row.ten}`}
                           value={row[cot.key]}
@@ -150,7 +150,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
                     const diUngTrung = trungDiUng(row.ten, item, diUng);
                     return (
                       <tr key={`${row.ma}-${index}`} className={`align-top ${row.nguon === "xem" ? "bg-xem-nhat [&>td:first-child]:shadow-[inset_3px_0_0_var(--xem)]" : row.nguon === "ai" ? "bg-tim-nhat [.gon_&]:bg-transparent [&>td:first-child]:shadow-[inset_3px_0_0_var(--ai_tim)]" : ""}`}>
-                        <td className="border-b border-ef-vien px-2.5 py-2">
+                        <td className="border-b border-ef-vien px-2.5 py-1.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-semibold">{row.ten}</span>
                             <span>{row.ham_luong}</span>
@@ -181,7 +181,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
                           )}
                         </td>
                         {COT_TRUOC.map(oNhap)}
-                        <td className="border-b border-ef-vien px-2.5 py-2 text-center">
+                        <td className="border-b border-ef-vien px-2.5 py-1.5 text-center">
                           <input
                             type="checkbox"
                             aria-label={`Dùng khi cần ${row.ten}`}
@@ -191,7 +191,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
                           />
                         </td>
                         {COT_SAU.map(oNhap)}
-                        <td className="border-b border-ef-vien bg-ef-nen px-2.5 py-2" title="Để trống thì tự tính: liều × lần/ngày × số ngày">
+                        <td className="border-b border-ef-vien bg-ef-nen px-2.5 py-1.5" title="Để trống thì tự tính: liều × lần/ngày × số ngày">
                           <input
                             aria-label={`Tổng số lượng ${row.ten}`}
                             inputMode="numeric"
@@ -201,7 +201,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
                             className={`${CELL} text-center tabular-nums ${row.khi_can && !row.so_luong_ke && tuTinh === null ? "border-xem/60" : ""}`}
                           />
                         </td>
-                        <td className="border-b border-ef-vien px-2.5 py-2">
+                        <td className="border-b border-ef-vien px-2.5 py-1.5">
                           <input
                             aria-label={`Ghi chú ${row.ten}`}
                             value={row.ghi_chu}
@@ -209,7 +209,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
                             className={CELL}
                           />
                         </td>
-                        <td className="border-b border-ef-vien px-2.5 py-2 text-center">
+                        <td className="border-b border-ef-vien px-2.5 py-1.5 text-center">
                           <button
                             type="button"
                             aria-label={`Bỏ ${row.ten}`}

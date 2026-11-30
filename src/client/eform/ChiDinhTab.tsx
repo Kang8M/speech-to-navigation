@@ -40,16 +40,16 @@ export function ChiDinhTab({ rows, onChange, onSave, saving, noServices, onNoSer
   return (
     <section className="rounded-lg border border-ef-vien bg-white text-[13px]">
       <div className="flex gap-1 border-b border-ef-vien px-3">
-        <span className="-mb-px border-b-2 border-ef-xanh px-3 py-2.5 font-semibold text-ef-dam">Chỉ định</span>
+        <span className="-mb-px border-b-2 border-ef-xanh px-3 py-2 font-semibold text-ef-dam">Chỉ định</span>
         {["Lịch sử chỉ định", "ViHC"].map((tab) => (
-          <button key={tab} type="button" onClick={() => notify(MO_PHONG)} className="px-3 py-2.5 text-ef-phu hover:text-ef-dam">
+          <button key={tab} type="button" onClick={() => notify(MO_PHONG)} className="px-3 py-2 text-ef-phu hover:text-ef-dam">
             {tab}
           </button>
         ))}
       </div>
 
       {buoc === 2 ? (
-        <div className="p-5">
+        <div className="p-4">
           <XacNhanChiDinh
             rows={rows}
             onChange={onChange}
@@ -67,7 +67,7 @@ export function ChiDinhTab({ rows, onChange, onSave, saving, noServices, onNoSer
           />
         </div>
       ) : (
-        <div className="space-y-4 p-5">
+        <div className="space-y-3 p-4">
           {daXacNhan && (
             <p role="status" className="rounded-md border border-ef-xanh/40 bg-ef-xanh-nhat px-3 py-2 text-ef-dam">
               <Check className="inline size-[1em] align-[-0.125em]" /> Đã xác nhận {daXacNhan.rows.length} dịch vụ lúc {daXacNhan.luc}, thành tiền {vnd(daXacNhan.tien)} (mô phỏng).
@@ -116,16 +116,16 @@ export function ChiDinhTab({ rows, onChange, onSave, saving, noServices, onNoSer
                 <table className="w-full min-w-[40rem] border-collapse">
                   <thead>
                     <tr className="bg-ef-nen text-left text-xs font-semibold text-ef-phu">
-                      <th className="border-b border-ef-vien px-2.5 py-2">Mã – Tên dịch vụ</th>
-                      <th className="w-20 border-b border-ef-vien px-2.5 py-2">Số lượng</th>
-                      <th className="border-b border-ef-vien px-2.5 py-2">Ghi chú</th>
-                      <th className="w-10 border-b border-ef-vien px-2.5 py-2" />
+                      <th className="border-b border-ef-vien px-2.5 py-1.5">Mã – Tên dịch vụ</th>
+                      <th className="w-20 border-b border-ef-vien px-2.5 py-1.5">Số lượng</th>
+                      <th className="border-b border-ef-vien px-2.5 py-1.5">Ghi chú</th>
+                      <th className="w-10 border-b border-ef-vien px-2.5 py-1.5" />
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map((row, index) => (
                       <tr key={`${row.ma}-${index}`} className={`align-top ${row.nguon === "xem" ? "bg-xem-nhat [&>td:first-child]:shadow-[inset_3px_0_0_var(--xem)]" : row.nguon === "ai" ? "bg-tim-nhat [&>td:first-child]:shadow-[inset_3px_0_0_var(--ai_tim)]" : ""}`}>
-                        <td className="border-b border-ef-vien px-2.5 py-2">
+                        <td className="border-b border-ef-vien px-2.5 py-1.5">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="font-semibold">{row.ma || "Chưa có mã"}</span>
                             <span>– {row.ten}</span>
@@ -151,7 +151,7 @@ export function ChiDinhTab({ rows, onChange, onSave, saving, noServices, onNoSer
                             </div>
                           )}
                         </td>
-                        <td className="border-b border-ef-vien px-2.5 py-2">
+                        <td className="border-b border-ef-vien px-2.5 py-1.5">
                           <input
                             aria-label={`Số lượng ${row.ten}`}
                             value={row.so_luong}
@@ -159,7 +159,7 @@ export function ChiDinhTab({ rows, onChange, onSave, saving, noServices, onNoSer
                             className={CELL}
                           />
                         </td>
-                        <td className="border-b border-ef-vien px-2.5 py-2">
+                        <td className="border-b border-ef-vien px-2.5 py-1.5">
                           <input
                             aria-label={`Ghi chú ${row.ten}`}
                             value={row.ghi_chu}
@@ -167,7 +167,7 @@ export function ChiDinhTab({ rows, onChange, onSave, saving, noServices, onNoSer
                             className={CELL}
                           />
                         </td>
-                        <td className="border-b border-ef-vien px-2.5 py-2 text-center">
+                        <td className="border-b border-ef-vien px-2.5 py-1.5 text-center">
                           <button
                             type="button"
                             aria-label={`Bỏ ${row.ten}`}

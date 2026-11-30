@@ -15,13 +15,13 @@ export const BTN_TRANG = `${NUT_DAC} border border-white bg-white text-ef-chu ho
 export const BTN_PHU = `${NUT_DAC} bg-emr-phu text-white hover:brightness-90`;
 export const BTN_LUU = `${NUT_DAC} bg-emr-luu text-emr-luu-chu hover:brightness-95`;
 export const BTN_AI = `rounded-md border border-tim-vien bg-white px-2.5 py-1 text-[13px] font-medium text-tim hover:bg-tim-nhat disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`;
-export const BTN_CHINH = `rounded-md bg-ef-xanh px-4 py-2 text-sm font-semibold text-white hover:bg-ef-dam disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`;
+export const BTN_CHINH = `rounded-md bg-ef-xanh px-4 py-1.5 text-sm font-semibold text-white hover:bg-ef-dam disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`;
 /** Bảng trong phiếu: đầu bảng xám nhạt, chỉ kẻ ngang */
-export const TH = "border-b border-ef-vien bg-ef-nen px-3 py-2 text-left text-xs font-semibold text-ef-phu";
-export const TD = "border-b border-ef-vien/70 px-3 py-2 align-top";
+export const TH = "border-b border-ef-vien bg-ef-nen px-3 py-1.5 text-left text-xs font-semibold text-ef-phu";
+export const TD = "border-b border-ef-vien/70 px-3 py-1 align-top";
 
 const INPUT_BASE =
-  "w-full rounded-md border px-3 py-2 text-sm leading-6 text-ef-chu outline-none transition-[border-color,box-shadow] focus:border-ef-xanh focus:ring-2 focus:ring-ef-xanh/20 disabled:cursor-not-allowed disabled:opacity-70";
+  "w-full rounded-md border px-3 py-1 text-sm leading-5 text-ef-chu outline-none transition-[border-color,box-shadow] focus:border-ef-xanh focus:ring-2 focus:ring-ef-xanh/20 disabled:cursor-not-allowed disabled:opacity-70";
 
 // Vạch màu bên trái ô cho biết nguồn: tím là AI điền, vàng là AI chưa chắc
 export function inputClass(nguon: Nguon | null) {
@@ -88,25 +88,25 @@ export function Section({ title, children, defaultOpen = true }: { title: string
   const bodyId = useId();
   return (
     <section className="rounded-t-lg border border-ef-vien bg-white">
-      <h2 className="text-[15px] font-semibold">
+      <h2 className="text-sm font-semibold">
         <button
           type="button"
           aria-expanded={open}
           aria-controls={bodyId}
           onClick={() => setOpen((v) => !v)}
-          className={`flex w-full items-center justify-between gap-3 rounded-t-lg bg-emr-muc px-5 py-2.5 text-left text-white hover:bg-emr-day ${FOCUS}`}
+          className={`flex w-full items-center justify-between gap-3 rounded-t-lg bg-emr-muc px-4 py-1.5 text-left text-white hover:bg-emr-day ${FOCUS}`}
         >
           <span>{title}</span>
-          {open ? <ChevronUp className="size-5 shrink-0" aria-hidden="true" /> : <ChevronDown className="size-5 shrink-0" aria-hidden="true" />}
+          {open ? <ChevronUp className="size-4 shrink-0" aria-hidden="true" /> : <ChevronDown className="size-4 shrink-0" aria-hidden="true" />}
         </button>
       </h2>
-      <div id={bodyId} hidden={!open} className="space-y-5 p-5">{children}</div>
+      <div id={bodyId} hidden={!open} className="space-y-3 px-4 py-3">{children}</div>
     </section>
   );
 }
 
 /** Nhóm trường con trong một mục, ví dụ Khám lâm sàng */
-export const NHOM = "space-y-4 rounded-lg border border-ef-vien/80 bg-ef-nen/40 p-4";
+export const NHOM = "space-y-3 rounded-lg border border-ef-vien/80 bg-ef-nen/40 p-3";
 
 interface TextBoxProps {
   id: string;
@@ -167,8 +167,8 @@ export function TextBox({ id, label, rows = 2, bcyt, actions, children }: TextBo
   };
 
   return (
-    <div id={anchorId(id)} className="scroll-mt-44">
-      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+    <div id={anchorId(id)} className="scroll-mt-36">
+      <div className="mb-0.5 flex flex-wrap items-center justify-between gap-2">
         <FieldLabel id={id} label={label} nguon={field.nguon} bcyt={bcyt} />
         {actions && <div className="flex flex-wrap gap-1.5">{actions}</div>}
       </div>
@@ -199,7 +199,7 @@ export function TextBox({ id, label, rows = 2, bcyt, actions, children }: TextBo
         />
         <div
           aria-hidden
-          className="pointer-events-none col-start-1 row-start-1 border border-transparent px-3 py-2 text-sm leading-6 whitespace-pre-wrap [overflow-wrap:break-word]"
+          className="pointer-events-none col-start-1 row-start-1 border border-transparent px-3 py-1 text-sm leading-5 whitespace-pre-wrap [overflow-wrap:break-word]"
         >
           <span className="invisible">{field.value}</span>
           {goiY && <span className="text-ef-phu/60 print:hidden">{goiY.hien}</span>}
@@ -220,14 +220,14 @@ export function TextBox({ id, label, rows = 2, bcyt, actions, children }: TextBo
 
 /** Lựa chọn dạng thẻ: ô đang chọn viền xanh, nền xanh nhạt */
 export const RADIO =
-  "flex cursor-pointer items-center gap-1.5 rounded-md border border-ef-vien bg-white px-2.5 py-1.5 text-[13px] text-ef-chu hover:border-ef-phu/50 has-checked:border-ef-xanh has-checked:bg-ef-xanh-nhat has-checked:font-medium has-focus-visible:ring-2 has-focus-visible:ring-ef-xanh/30 has-disabled:cursor-not-allowed has-disabled:opacity-60";
+  "flex cursor-pointer items-center gap-1.5 rounded-md border border-ef-vien bg-white px-2.5 py-1 text-[13px] text-ef-chu hover:border-ef-phu/50 has-checked:border-ef-xanh has-checked:bg-ef-xanh-nhat has-checked:font-medium has-focus-visible:ring-2 has-focus-visible:ring-ef-xanh/30 has-disabled:cursor-not-allowed has-disabled:opacity-60";
 
 export function RadioField({ id, label, options }: { id: string; label: string; options: string[] }) {
   const { get, edit } = useEform();
   const field = get(id);
   return (
-    <fieldset id={anchorId(id)} className="scroll-mt-44">
-      <legend className="mb-1">
+    <fieldset id={anchorId(id)} className="scroll-mt-36">
+      <legend className="mb-0.5">
         <FieldLabel id={id} label={label} nguon={field.nguon} />
       </legend>
       <div className="flex flex-wrap gap-1.5">
@@ -251,8 +251,8 @@ export function RadioField({ id, label, options }: { id: string; label: string; 
 export function ReadonlyItem({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <div className="mb-1 text-[13px] font-semibold text-ef-chu">{label}</div>
-      <div className="rounded-md bg-ef-nen px-3 py-2 text-sm leading-6 text-ef-phu">{value}</div>
+      <div className="mb-0.5 text-[13px] font-semibold text-ef-chu">{label}</div>
+      <div className="rounded-md bg-ef-nen px-3 py-1 text-sm leading-5 text-ef-phu">{value}</div>
     </div>
   );
 }

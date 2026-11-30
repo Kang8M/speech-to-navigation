@@ -49,28 +49,13 @@
 
 :root {
   color-scheme: light;
-  /* Đơn vị viewport đã bù zoom (bằng 100vh/100vw thật khi không zoom). */
-  --vh-bu: 1vh;
-  --vw-bu: 1vw;
-}
-
-/* Màn rộng (>= 1600px): thu nhỏ toàn giao diện về ui_scale (config/theme.json), tương đương Ctrl- xuống 80%.
-   Laptop nhỏ hơn giữ 100% để chữ không dưới 13px. Không áp khi in. */
-@media screen and (min-width: 1600px) {
-  html {
-    zoom: var(--ui_scale);
-  }
-  :root {
-    --vh-bu: calc(1vh / var(--ui_scale));
-    --vw-bu: calc(1vw / var(--ui_scale));
-  }
 }
 
 body {
   background: var(--soft);
   color: var(--ink);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 /* /demo-luong: nhãn che vừa xuất hiện chuyển từ đỏ (bản thô) sang xanh (đã che) */

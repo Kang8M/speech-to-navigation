@@ -82,7 +82,7 @@ export function DashboardScreen({ initialData, initialView }: Props) {
   const open = (id: string) => router.push(visitHref(id, dashboardHref(date, view)));
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-4 px-4 pb-8 pt-4">
+    <main className="mx-auto w-full max-w-7xl space-y-3 px-4 pb-6 pt-3">
       <header className="space-y-1">
         <h1 className="text-[18px] font-bold text-emr-navy">Lịch khám</h1>
         <p className="text-[14px] text-ink">

@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { BongBong } from "@/client/eform/BongBong";
 import { hieuLenh, huongDan, type CaTrongLich, type HanhDong, type NguCanhLenh } from "@/shared/tro-ly-ngoai/lenh";
+import { FOCUS } from "@/client/chung/kieu-tro-ly";
 
-const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tim";
 const CHIP = `rounded-full border border-tim-vien bg-tim-nhat px-2.5 py-1 text-left text-[13px] text-tim hover:bg-white ${FOCUS}`;
 
 interface Props {

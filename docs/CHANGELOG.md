@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Tách hằng `FOCUS` của các bong bóng Trợ lý ra file dùng chung
+- **Loại:** Refactor
+- **Thay đổi:** thêm `src/client/chung/kieu-tro-ly.ts` (export `FOCUS`, viền tím khi dùng bàn phím); `BongBong.tsx`, `TroLyAi.tsx`, `TroLyNgoai.tsx` bỏ bản chép riêng, import từ đó.
+- **Lý do:** ba bong bóng dùng chung một kiểu viền; đổi một chỗ là mọi bong bóng đổi theo, không bị lệch nhau.
+- **File:** `src/client/chung/kieu-tro-ly.ts`, `src/client/eform/BongBong.tsx`, `src/client/eform/TroLyAi.tsx`, `src/client/tro-ly-ngoai/TroLyNgoai.tsx`
+- **Kiểm tra:** `npm test` 571/0, `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch. Thử bộ hiểu lệnh trên lịch giả của cổng 3006: "mở ca 8h30" → `LK-GL-02` (08:30), mọi câu ví dụ của trang Lịch khám đều ra đúng việc; `/` và `/luot-kham/LK-GL-02` trả 200.
+- **Ảnh hưởng:** không đổi giao diện.
+
 ### Bộ hiểu lệnh cho Trợ lý ở trang ngoài (bước 1)
 - **Loại:** Tính năng
 - **Thay đổi:** `hieuLenh` và `huongDan` trong `src/shared/tro-ly-ngoai/lenh.ts` thay phần tạm bằng bộ quy tắc chạy trên máy (không gọi LLM, không phân biệt dấu/hoa thường). Hiểu: ngày (hôm nay/mai/qua/kia, ngày trước/sau theo ngày đang xem, d/m, d-m, d/m/y, thứ 2..CN, tuần sau/trước), kiểu xem (danh sách/theo giờ), làm mới, mở ca theo giờ/tên/PID/ca đang khám/ca tiếp theo (1 ca = mở, nhiều ca = chọn ca, 0 ca = báo và gợi ý ca có thật), lệnh màn lượt khám (tạo/mở phiếu, về lịch, làm lại ca chỉ mở hộp xác nhận), "giúp". Lệnh của trang kia và câu không hiểu trả `khong_hieu` kèm tối đa 3 câu gợi ý. Thêm export phụ `khoViDu`; các kiểu export giữ nguyên.

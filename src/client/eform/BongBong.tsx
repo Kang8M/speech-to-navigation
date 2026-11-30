@@ -2,8 +2,8 @@
 
 import { Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { FOCUS } from "@/client/chung/kieu-tro-ly";
 
-const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tim";
 
 /**
  * Vỏ bong bóng Trợ lý: nút tròn góc dưới phải, bấm hoặc F2 để mở, Esc để đóng và trả con trỏ về ô đang gõ.

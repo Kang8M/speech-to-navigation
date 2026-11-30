@@ -28,7 +28,7 @@ src/
     clinic/ClinicDialog, AppointmentDialog, AppointmentActions   popup lịch hẹn (dialog gốc) và link/nút thao tác
     clinic/api.ts         gọi /api/clinic/* (no-store, AbortSignal, kiểu trong shared/clinic/types.ts)
     patient/              trang /benh-nhan/[patientId]: PatientScreen, InsuranceSummary, EncounterHistory, history-controller.ts (hủy request cũ khi tải phiếu)
-    chung/                component dùng được ở mọi trang
+    chung/                component dùng được ở mọi trang (kieu-tro-ly.ts: hằng kiểu chung của các bong bóng Trợ lý)
       MicButton.tsx       nút micro: Web Speech hoặc Zipformer (gọi /api/asr)
       Header.tsx          thanh app (logo link về Lịch khám, BS + phòng, nút ⚙ Công cụ thử nghiệm: trang kỹ thuật, chế độ AI, thông tin kỹ thuật)
       ThanhBenhNhan.tsx   thanh bệnh nhân dính dùng chung cho eForm và màn lượt khám

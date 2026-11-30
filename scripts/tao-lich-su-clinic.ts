@@ -106,20 +106,20 @@ interface GlCase {
 const GL: GlCase[] = [
   { n: 1, pid: "GIA-GL01", name: "Hoàng Thị Thử", gender: "nữ", dob: "1992-05-14", ageMonths: 414, time: "08:00", content: "Đau họng, sốt nhẹ 3 ngày (dữ liệu giả)",
     allergy: "", vitals: { mach: 88, nhiet_do: 37.8, ha_tam_thu: 112, ha_tam_truong: 72, spo2: 99, nhip_tho: 18, chieu_cao: 158, can_nang: 52 },
-    pain: "3/10, họng", baseHistory: "Viêm amidan cấp năm 2024. Chưa ghi nhận bệnh mạn tính.", room: "Phòng khám TMH 02" },
+    pain: "3/10, họng", baseHistory: "Viêm amidan cấp năm 2024. Chưa ghi nhận bệnh mạn tính.", room: "Phòng khám TMH & Liên chuyên khoa" },
   { n: 2, pid: "GIA-GL02", name: "Phạm Văn Thử", gender: "nam", dob: "1974-08-03", ageMonths: 627, time: "08:30", content: "Ngạt mũi, chảy mũi kéo dài 3 tháng (dữ liệu giả)",
     allergy: "Penicillin", vitals: { mach: 76, nhiet_do: 36.8, ha_tam_thu: 128, ha_tam_truong: 82, spo2: 98, nhip_tho: 18, chieu_cao: 168, can_nang: 70 },
-    pain: "0/10", baseHistory: "Viêm mũi dị ứng từ năm 2019. Dị ứng Penicillin (nổi mẩn).", room: "Phòng khám TMH 02" },
+    pain: "0/10", baseHistory: "Viêm mũi dị ứng từ năm 2019. Dị ứng Penicillin (nổi mẩn).", room: "Phòng khám TMH & Liên chuyên khoa" },
   { n: 3, pid: "GIA-GL03", name: "Đỗ Bảo Mẫu", gender: "nam", dob: "2019-09-20", ageMonths: 86, time: "09:30", content: "Đau tai phải, sốt (dữ liệu giả)",
     allergy: "", vitals: { mach: 104, nhiet_do: 38.2, ha_tam_thu: 98, ha_tam_truong: 62, spo2: 99, nhip_tho: 24, chieu_cao: 122, can_nang: 23 },
-    pain: "5/10, tai phải", baseHistory: "Viêm tai giữa cấp 1 lần năm 5 tuổi. Tiêm chủng đủ theo lịch.", room: "Phòng khám TMH 02" },
+    pain: "5/10, tai phải", baseHistory: "Viêm tai giữa cấp 1 lần năm 5 tuổi. Tiêm chủng đủ theo lịch.", room: "Phòng khám TMH & Liên chuyên khoa" },
   { n: 4, pid: "GIA-GL04", name: "Vũ Văn Mẫu", gender: "nam", dob: "1981-02-11", ageMonths: 549, time: "14:00", content: "Tái khám viêm tai giữa (dữ liệu giả)",
     allergy: "", vitals: { mach: 74, nhiet_do: 36.7, ha_tam_thu: 124, ha_tam_truong: 80, spo2: 99, nhip_tho: 17, chieu_cao: 170, can_nang: 68 },
-    pain: "1/10, tai phải", baseHistory: "Viêm tai giữa cấp tai phải 21/11/2026.", room: "Phòng khám TMH 02",
+    pain: "1/10, tai phải", baseHistory: "Viêm tai giữa cấp tai phải 21/11/2026.", room: "Phòng khám TMH & Liên chuyên khoa",
     benhSu: { ngay: "21/11/2026", noi_dung: "Đau tai phải 3 ngày, sốt nhẹ, nghe kém nhẹ. Màng nhĩ phải đỏ, phồng. Viêm tai giữa cấp tai phải; kháng sinh 7 ngày, hẹn tái khám sau 9 ngày." } },
   { n: 5, pid: "GIA-GL05", name: "Ngô Thị Mẫu", gender: "nữ", dob: "1998-06-25", ageMonths: 341, time: "15:00", content: "Ù tai, nghe kém tai trái 1 tuần (dữ liệu giả)",
     allergy: "", vitals: { mach: 72, nhiet_do: 36.6, ha_tam_thu: 108, ha_tam_truong: 68, spo2: 99, nhip_tho: 16, chieu_cao: 160, can_nang: 50 },
-    pain: "2/10, tai trái", baseHistory: "Chưa ghi nhận bệnh mạn tính. Hay dùng tai nghe nhiều giờ mỗi ngày.", room: "Phòng khám TMH 02" },
+    pain: "2/10, tai trái", baseHistory: "Chưa ghi nhận bệnh mạn tính. Hay dùng tai nghe nhiều giờ mỗi ngày.", room: "Phòng khám TMH & Liên chuyên khoa" },
 ];
 const glId = (c: GlCase) => `LK-GL-0${c.n}`;
 
@@ -150,7 +150,7 @@ for (const c of GL) {
   Object.assign(ca, { pid: c.pid, ma_luot_kham: glId(c), ho_ten: c.name, gioi_tinh: c.gender === "nam" ? "Nam" : "Nữ", canh_bao_di_ung: c.allergy, phong_kham: c.room,
     sinh_hieu: c.vitals, trang_thai: "Đang khám", gia_tri: {}, chinh_sua_cuoi: { nguoi: "user_dd01", luc: "30/11/2026 07:45" }, dong_bo_cls: "30/11/2026 07:40" });
   ca.danh_gia_ban_dau = [{ nhan: "Điều dưỡng đánh giá", gia_tri: "ĐD. X (user_dd01)" }, { nhan: "Mức độ đau", gia_tri: c.pain }];
-  const entry = (ngay: string, noi_dung: string) => ({ ngay, bac_si: "BS. B", khoa: "Tai Mũi Họng", noi_dung });
+  const entry = (ngay: string, noi_dung: string) => ({ ngay, bac_si: "BS. B", khoa: "TMH & Liên chuyên khoa", noi_dung });
   ca.lich_su = { tien_su_ban_than: [entry("20/11/2026", c.baseHistory)], tien_su_gia_dinh: [], benh_su: c.benhSu ? [entry(c.benhSu.ngay, c.benhSu.noi_dung)] : [],
     di_ung: c.allergy ? [{ ngay: "20/11/2026", loai_phieu: "Phiếu khám ngoại trú", loai: "Thuốc", thong_tin: `${c.allergy}: nổi mẩn`, nguoi: "user_bs04" }] : [] };
   Object.assign(row, { appointment_id: glId(c), patient_id: c.pid, age_months: c.ageMonths });

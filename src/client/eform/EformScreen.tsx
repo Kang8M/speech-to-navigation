@@ -12,7 +12,11 @@ import { DonThuocTab } from "@/client/eform/DonThuocTab";
 import type { EncounterBridge } from "@/client/eform/encounter-bridge";
 import { EformContext, MO_PHONG, type EformApi } from "@/client/eform/EformContext";
 import { EformForm } from "@/client/eform/EformForm";
-import { ArrowLeft, ArrowUp, Lock, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowUp, ChevronDown, CircleHelp, ClipboardCheck, Ellipsis, Lock, Printer, Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { DuyetDialog } from "@/client/eform/DuyetDialog";
+import { MenuNho, MUC_MENU } from "@/client/eform/MenuNho";
+import { visitHref } from "@/shared/clinic/links";
 import { EformHeader } from "@/client/eform/EformHeader";
 import { BTN_CHINH, BTN_OUTLINE, BcytTag, SourceBadge, anchorId } from "@/client/eform/fields";
 import { splitCodes } from "@/client/eform/IcdField";
@@ -41,7 +45,9 @@ const KHONG_CHI_DINH: DongChiDinh[] = [];
 const KHONG_THUOC: DongThuoc[] = [];
 const EMPTY: Truong = { value: "", nguon: null };
 /** Chiều cao header và thanh dưới đáy (màn rộng), để cột Trợ lý AI ghim vừa khoảng giữa */
-const KHUNG = { "--cao-dau": "5.75rem", "--cao-day": "5.75rem" } as CSSProperties;
+/** Chiều cao thanh đáy (một hàng nút) để bong bóng Trợ lý nằm trên nó */
+const KHUNG = { "--cao-dau": "5.75rem", "--cao-day": "3.25rem" } as CSSProperties;
+const NUT_ICON = "rounded p-1.5 text-ef-phu hover:bg-ef-nen hover:text-ef-dam focus-visible:outline-2 focus-visible:outline-ef-xanh";
 
 const TABS: { id: TabId; nhan: string }[] = [
   { id: "phieu", nhan: "Phiếu khám" },
@@ -50,7 +56,6 @@ const TABS: { id: TabId; nhan: string }[] = [
 ];
 
 type TrangThai = ReturnType<typeof projectEform>["trangThai"];
-const NHAN_DUYET: Record<"unapproved" | "current" | "changed", string> = { unapproved: "Chưa duyệt", current: "Đã duyệt", changed: "Đã sửa sau khi duyệt" };
 
 function scopeLabel(record: Encounter, scope: ApprovalScope): string {
   if (scope === "initial_note") return "Phiếu khám ban đầu";
@@ -175,6 +180,8 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
   const [expanded, setExpanded] = useState(false);
   const [loaiIn, setLoaiIn] = useState<LoaiBanIn>("phieu-kham");
   const [showReport, setShowReport] = useState(false);
+  const [showDuyet, setShowDuyet] = useState(false);
+  const router = useRouter();
   const [toast, setToast] = useState("");
   const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hydrated = useRef(false);
@@ -466,6 +473,12 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
     don_thuoc: boMau.some((mau) => mau.donThuoc.length > 0),
   };
   const khoaThaoTac = saving || loadingRecord || chuaLuu;
+  /** Quay lại màn lượt khám của bệnh nhân (hoặc Lịch khám); trang trình diễn không có lượt thật thì chỉ báo mô phỏng */
+  const quayLai = () => {
+    if (!bridge) { notify(MO_PHONG); return; }
+    if (chuaLuu && !window.confirm("Phiếu còn thay đổi chưa Lưu. Vẫn quay lại?")) return;
+    router.push(record?.appointment_id ? visitHref(record.appointment_id) : "/");
+  };
   return (
     <EformContext.Provider value={api}>
       <div
@@ -507,66 +520,44 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
                   ))}
                 </div>
               </div>
-              {tab === "phieu" && (
-                <div className="flex flex-wrap items-center gap-1.5 pb-2.5 text-xs text-ef-phu">
-                  <span>Chú giải:</span>
-                  <SourceBadge nguon="ai" />
-                  <SourceBadge nguon="xem" />
-                  <SourceBadge nguon="sua" />
-                  <BcytTag />
-                  <label className="ml-auto flex cursor-pointer items-center gap-1.5 text-ef-chu" title="Tắt để đo lượt đối chứng không có gợi ý">
-                    <input type="checkbox" checked={tabBat} onChange={(e) => setTabBat(e.target.checked)} className="accent-ef-xanh" />
-                    Gợi ý chữ mờ, bấm Tab để nhận
-                  </label>
-                </div>
-              )}
+              <div className="flex items-center gap-0.5 pb-1.5">
+                {tab === "phieu" && (
+                  <MenuNho nhan={<CircleHelp size={16} aria-hidden="true" />} title="Chú giải màu ô" ariaLabel="Chú giải màu ô" className={NUT_ICON}>
+                    {() => (
+                      <div className="space-y-1.5 p-1.5 text-xs text-ef-phu">
+                        <p className="font-semibold text-ef-chu">Chú giải</p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <SourceBadge nguon="ai" />
+                          <SourceBadge nguon="xem" />
+                          <SourceBadge nguon="sua" />
+                          <BcytTag />
+                        </div>
+                      </div>
+                    )}
+                  </MenuNho>
+                )}
+                <MenuNho nhan={<Ellipsis size={16} aria-hidden="true" />} title="Lịch sử lưu, gợi ý chữ mờ" ariaLabel="Thêm tuỳ chọn phiếu" className={NUT_ICON}>
+                  {(dong) => (
+                    <div className="space-y-2 p-1.5 text-[13px]">
+                      <div>
+                        <p className="font-semibold text-ef-chu">Lịch sử lưu</p>
+                        <p className="text-xs text-ef-phu">Phiếu khám, chỉ định dịch vụ và đơn thuốc · {clinical ? `Bản lưu ${clinical.revision}` : "Chưa có bản lưu"}</p>
+                        {clinical && (
+                          <button type="button" className={`${BTN_OUTLINE} mt-1.5`} onClick={() => { dong(); void reloadSaved(); }} disabled={saving || loadingRecord}>
+                            {loadingRecord ? "Đang tải…" : chuaLuu ? "Tải bản lưu (bỏ thay đổi trên màn)" : "Tải bản lưu"}
+                          </button>
+                        )}
+                      </div>
+                      <label className="flex cursor-pointer items-center gap-1.5 border-t border-ef-vien/70 pt-2 text-ef-chu" title="Tắt để đo lượt đối chứng không có gợi ý">
+                        <input type="checkbox" checked={tabBat} onChange={(e) => setTabBat(e.target.checked)} className="accent-ef-xanh" />
+                        Gợi ý chữ mờ, bấm Tab để nhận
+                      </label>
+                    </div>
+                  )}
+                </MenuNho>
+              </div>
             </div>
 
-            <div className="rounded-lg border border-ef-vien bg-white px-4 py-3 text-[13px] text-ef-phu">
-              <p>Phiếu khám, chỉ định dịch vụ và đơn thuốc · {clinical ? `Bản lưu ${clinical.revision}` : "Chưa có bản lưu"}</p>
-              {clinical && <button type="button" className={`${BTN_OUTLINE} mt-2`} onClick={reloadSaved} disabled={saving || loadingRecord}>{loadingRecord ? "Đang tải…" : chuaLuu ? "Tải bản lưu (bỏ thay đổi trên màn)" : "Tải bản lưu"}</button>}
-            </div>
-            {bridge && record && <RecordingSessions sessions={record.recording_sessions} busy={saving || bridge.busy} onDiscard={(session) => { void bridge.discardSession(session).catch((error) => setClinicalError(error instanceof Error ? error.message : "Không bỏ được phần chưa duyệt.")); }} />}
-            <div className="space-y-2 rounded-lg border border-ef-vien bg-white px-4 py-3">
-              <label className="block text-sm font-semibold" htmlFor="clinical-summary">Tóm tắt buổi khám</label>
-              <textarea id="clinical-summary" aria-label="Tóm tắt buổi khám" className="w-full rounded border border-ef-vien p-2" rows={3} value={summary} onChange={event => { setSummary(event.target.value); setReviewConfirmed(false); }} disabled={saving || loadingRecord} />
-              {lastExtraction && <details className="text-xs"><summary>Nguồn và điểm cần kiểm tra của lượt AI gần nhất</summary>
-                <ul className="list-disc pl-5">{lastExtraction.draft.can_xem_lai.map((issue, i) => <li key={i}>{issue.mo_ta}</li>)}</ul>
-                <ul className="mt-2 list-disc pl-5">{lastExtraction.draft.bang_chung.map((item, i) => <li key={i}>{item.field_path}: “{item.trich_doan}”</li>)}</ul>
-              </details>}
-            </div>
-            {bridge && record && (
-              <section aria-label="Duyệt và trạng thái lượt khám" className="space-y-2 rounded-lg border border-ef-vien bg-white px-4 py-3">
-                <h2 className="text-sm font-semibold">Duyệt theo từng phần</h2>
-                <p className="text-xs text-ef-phu">Duyệt không kết thúc lượt khám. Sửa phần nào thì chỉ phần đó cần duyệt lại; các bản đã duyệt trước đó vẫn được lưu.</p>
-                <ul className="space-y-1">
-                  {duyet.map(({ scope, state }) => (
-                    <li key={scope} className="flex items-center gap-2 text-[13px]">
-                      <input
-                        id={`duyet-${scope}`}
-                        type="checkbox"
-                        disabled={khoaThaoTac || state === "current" || khoa}
-                        checked={scopesChosen.includes(scope)}
-                        onChange={(event) => setScopesChosen((current) => event.target.checked ? [...current, scope] : current.filter((item) => item !== scope))}
-                      />
-                      <label htmlFor={`duyet-${scope}`}>{scopeLabel(record, scope)}</label>
-                      <span className={`rounded-full px-2 text-[11px] ${state === "current" ? "bg-ef-xanh/10 text-ef-xanh" : "bg-ef-nen text-ef-phu"}`}>{NHAN_DUYET[state]}</span>
-                    </li>
-                  ))}
-                </ul>
-                {record.don_thuoc?.de_cap === "chua_de_cap" && <p className="text-xs text-ef-phu">Chưa xác nhận có hay không kê đơn thuốc.</p>}
-                <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={reviewConfirmed} onChange={event => setReviewConfirmed(event.target.checked)} disabled={khoaThaoTac || khoa} />Tôi đã kiểm tra nội dung các phần đã chọn và các điểm AI đánh dấu.</label>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button type="button" className={BTN_OUTLINE} onClick={approveChosen} disabled={khoaThaoTac || khoa || !reviewConfirmed || scopesChosen.length === 0}>Duyệt các phần đã chọn</button>
-                  <span className="text-xs">{duyetDu && !chuaLuu ? "Đã duyệt đủ các phần" : chuaLuu ? "Còn thay đổi chưa lưu — lưu rồi mới duyệt" : "Bản nháp — lưu rồi duyệt trước khi in"}</span>
-                </div>
-                <div className="flex flex-wrap gap-2 border-t border-ef-vien/70 pt-2">
-                  <button type="button" className={BTN_OUTLINE} disabled={khoaThaoTac || record.status !== "dang_kham"} onClick={() => transition("wait")}>Chờ kết quả</button>
-                  <button type="button" className={BTN_OUTLINE} disabled={khoaThaoTac || record.status !== "cho_kq_cls"} onClick={() => transition("resume")}>Tiếp tục khám</button>
-                  <button type="button" className={BTN_OUTLINE} disabled={khoaThaoTac || khoa || !["dang_kham", "cho_kq_cls"].includes(record.status)} onClick={() => transition("complete")}>Hoàn tất lượt khám</button>
-                </div>
-              </section>
-            )}
             {clinicalError && <p role="alert" className="rounded-lg border border-ef-do bg-ef-do-nhat px-4 py-3 text-ef-do">{clinicalError}</p>}
 
             {khoa && (
@@ -606,6 +597,19 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
                 hoiThoai={kichBan === 4 ? data.trinhDien?.hoiThoai : undefined}
                 noiDungThem={noiDungThem}
               />
+              {/* Dời từ đầu phiếu (Phiên 3, 30/11): tóm tắt buổi khám và các phiên ghi âm, thu gọn mặc định */}
+              <details className="rounded-lg border border-ef-vien px-3 py-2">
+                <summary className="cursor-pointer text-[13px] font-semibold text-ef-dam">Tóm tắt buổi khám &amp; ghi âm</summary>
+                <div className="mt-2 space-y-2">
+                  <label className="block text-xs font-semibold" htmlFor="clinical-summary">Tóm tắt buổi khám</label>
+                  <textarea id="clinical-summary" aria-label="Tóm tắt buổi khám" className="w-full rounded border border-ef-vien p-2" rows={3} value={summary} onChange={event => { setSummary(event.target.value); setReviewConfirmed(false); }} disabled={saving || loadingRecord} />
+                  {lastExtraction && <details className="text-xs"><summary>Nguồn và điểm cần kiểm tra của lượt AI gần nhất</summary>
+                    <ul className="list-disc pl-5">{lastExtraction.draft.can_xem_lai.map((issue, i) => <li key={i}>{issue.mo_ta}</li>)}</ul>
+                    <ul className="mt-2 list-disc pl-5">{lastExtraction.draft.bang_chung.map((item, i) => <li key={i}>{item.field_path}: “{item.trich_doan}”</li>)}</ul>
+                  </details>}
+                  {bridge && record && <RecordingSessions sessions={record.recording_sessions} busy={saving || bridge.busy} onDiscard={(session) => { void bridge.discardSession(session).catch((error) => setClinicalError(error instanceof Error ? error.message : "Không bỏ được phần chưa duyệt.")); }} />}
+                </div>
+              </details>
             </fieldset>
           </BongBong>
         </div>
@@ -616,75 +620,106 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
           </div>
         )}
 
-        {/* Thanh đáy 2 tầng như EMR: dải trạng thái lượt khám, rồi hàng nút thao tác. Ghim ở mọi khổ màn */}
+        {/* Thanh đáy một hàng: Quay lại · Trạng thái ▾ ..... Báo cáo y tế · In ▾ · Lưu. Ghim ở mọi khổ màn */}
         <div className="sticky bottom-0 z-30 border-t border-ef-vien bg-white/95 shadow-[0_-2px_8px_rgba(26,37,51,0.06)] backdrop-blur">
-          <div className="border-b border-ef-vien/70 bg-ef-nen/70">
-            <div
-              role="radiogroup"
-              aria-label="Trạng thái lượt khám"
-              className="mx-auto flex gap-1.5 overflow-x-auto px-4 py-1.5 sm:flex-wrap sm:justify-center sm:px-6"
-            >
-              {data.tuyChon.trang_thai.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  role="radio"
-                  aria-checked={trangThai === item}
-                  onClick={() => changeStatus(item)}
-                  className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ef-xanh ${
-                    trangThai === item
-                      ? "border-ef-xanh bg-ef-xanh font-semibold text-white"
-                      : "border-ef-vien bg-white text-ef-chu hover:border-ef-phu/50"
-                  }`}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
-          </div>
-
           <div className="mx-auto flex items-center gap-1.5 px-4 py-2 sm:gap-2 sm:px-6">
-            <button
-              type="button"
-              aria-label="Quay lại"
-              className={`${BTN_OUTLINE} whitespace-nowrap`}
-              onClick={() => notify(MO_PHONG)}
-            >
+            <button type="button" aria-label="Quay lại" title="Quay lại lượt khám" className={`${BTN_OUTLINE} whitespace-nowrap`} onClick={quayLai}>
               <ArrowLeft size={16} aria-hidden="true" className="inline" />
               <span className="hidden sm:inline"> Quay lại</span>
             </button>
-            <button type="button" aria-label="Báo cáo y tế" className={`${BTN_OUTLINE} whitespace-nowrap`} onClick={() => setShowReport(true)}>
-              <span className="sm:hidden">BCYT</span>
-              <span className="hidden sm:inline">Báo cáo y tế</span>
-            </button>
-            <button type="button" className={`${BTN_OUTLINE} whitespace-nowrap`} onClick={() => inBan("phieu-kham")} disabled={!dkIn?.phieu.ok || saving} title={dkIn?.phieu.ok ? "In phiếu khám kèm chỉ định" : (dkIn?.phieu.lyDo ?? "Chưa có hồ sơ")}>
-              In phiếu<span className="hidden md:inline"> khám</span>
-            </button>
-            <button type="button" className={`${BTN_OUTLINE} whitespace-nowrap`} onClick={() => inBan("don-thuoc")} disabled={!dkIn?.don.ok || saving} title={dkIn?.don.ok ? "In đơn thuốc" : (dkIn?.don.lyDo ?? "Chưa có hồ sơ")}>
-              In đơn<span className="hidden md:inline"> thuốc</span>
-            </button>
-            <button type="button" className={`${BTN_CHINH} ml-auto inline-flex min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap sm:max-w-sm`} onClick={save} disabled={saving || loadingRecord || khoa}>
-              {saving ? "Đang lưu…" : (<><span className="sm:hidden">Lưu</span><span className="hidden sm:inline lg:hidden">Lưu phiếu &amp; đơn</span><span className="hidden lg:inline">Lưu phiếu, chỉ định &amp; đơn thuốc</span></>)}
-              {conXem > 0 && (
-                <span className="rounded-full bg-xem-nhat px-2 py-px text-[11px] font-semibold text-xem" title="Số chỗ cần xem lại (AI chưa chắc hoặc thuốc cần chọn đúng), bác sĩ nên xem lại trước khi Lưu">
-                  {conXem}
-                  <span className="hidden sm:inline"> cần xem lại</span>
-                </span>
-              )}
-            </button>
-            <button
-              type="button"
-              aria-label="Lên đầu trang"
-              title="Lên đầu trang"
-              className={`${BTN_OUTLINE} hidden sm:block`}
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            >
-              <ArrowUp size={16} aria-hidden="true" />
-            </button>
+            <label className="flex min-w-0 items-center gap-1.5 text-[13px] text-ef-phu">
+              <span className="hidden whitespace-nowrap sm:inline">Trạng thái:</span>
+              <select
+                aria-label="Trạng thái lượt khám"
+                value={trangThai}
+                onChange={(e) => changeStatus(e.target.value)}
+                disabled={saving || loadingRecord}
+                className="min-w-0 rounded-md border border-ef-vien bg-white px-2 py-1 text-[13px] font-semibold text-ef-dam hover:border-ef-phu/50 focus-visible:outline-2 focus-visible:outline-ef-xanh disabled:opacity-50"
+              >
+                {data.tuyChon.trang_thai.map((item) => (
+                  <option key={item} value={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+
+            <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+              <button type="button" aria-label="Báo cáo y tế" className={`${BTN_OUTLINE} whitespace-nowrap`} onClick={() => setShowReport(true)}>
+                <span className="sm:hidden">BCYT</span>
+                <span className="hidden sm:inline">Báo cáo y tế</span>
+              </button>
+              <MenuNho
+                len
+                title="In phiếu khám hoặc đơn thuốc"
+                className={`${BTN_OUTLINE} inline-flex items-center gap-1 whitespace-nowrap`}
+                nhan={<><Printer size={15} aria-hidden="true" /> In <ChevronDown size={14} aria-hidden="true" /></>}
+              >
+                {(dong) => (
+                  <>
+                    <button type="button" className={MUC_MENU} disabled={!dkIn?.phieu.ok || saving} onClick={() => { dong(); inBan("phieu-kham"); }}>
+                      <span>
+                        Phiếu khám (kèm chỉ định)
+                        {!dkIn?.phieu.ok && <span className="block text-xs text-ef-phu">{dkIn?.phieu.lyDo ?? "Chưa có hồ sơ"}</span>}
+                      </span>
+                    </button>
+                    <button type="button" className={MUC_MENU} disabled={!dkIn?.don.ok || saving} onClick={() => { dong(); inBan("don-thuoc"); }}>
+                      <span>
+                        Đơn thuốc
+                        {!dkIn?.don.ok && <span className="block text-xs text-ef-phu">{dkIn?.don.lyDo ?? "Chưa có hồ sơ"}</span>}
+                      </span>
+                    </button>
+                    {bridge && record && (
+                      <button type="button" className={`${MUC_MENU} mt-1 border-t border-ef-vien/70 pt-2`} onClick={() => { dong(); setShowDuyet(true); }}>
+                        <ClipboardCheck size={15} aria-hidden="true" className="mt-0.5 shrink-0 text-ef-xanh" />
+                        <span>
+                          Duyệt trước khi in…
+                          <span className="block text-xs text-ef-phu">{duyetDu && !chuaLuu ? "Đã duyệt đủ các phần" : "Còn phần chưa duyệt"}</span>
+                        </span>
+                      </button>
+                    )}
+                  </>
+                )}
+              </MenuNho>
+              <button type="button" title="Lưu phiếu, chỉ định và đơn thuốc" className={`${BTN_CHINH} inline-flex items-center justify-center gap-2 whitespace-nowrap sm:min-w-28`} onClick={save} disabled={saving || loadingRecord || khoa}>
+                {saving ? "Đang lưu…" : "Lưu"}
+                {conXem > 0 && (
+                  <span className="rounded-full bg-xem-nhat px-2 py-px text-[11px] font-semibold text-xem" title="Số chỗ cần xem lại (AI chưa chắc hoặc thuốc cần chọn đúng), bác sĩ nên xem lại trước khi Lưu">
+                    {conXem}
+                    <span className="hidden sm:inline"> cần xem lại</span>
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                aria-label="Lên đầu trang"
+                title="Lên đầu trang"
+                className={`${BTN_OUTLINE} hidden sm:block`}
+                onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              >
+                <ArrowUp size={16} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
 
         {showReport && <BaoCaoDialog onClose={() => setShowReport(false)} />}
+        {showDuyet && bridge && record && (
+          <DuyetDialog
+            muc={duyet.map(({ scope, state }) => ({ scope, state, nhan: scopeLabel(record, scope) }))}
+            chon={scopesChosen}
+            onChon={setScopesChosen}
+            daKiemTra={reviewConfirmed}
+            onDaKiemTra={setReviewConfirmed}
+            onDuyet={approveChosen}
+            khoaThaoTac={khoaThaoTac}
+            khoa={khoa}
+            chuaLuu={chuaLuu}
+            duyetDu={duyetDu}
+            donChuaDeCap={record.don_thuoc?.de_cap === "chua_de_cap"}
+            inPhieu={dkIn?.phieu.ok ? () => inBan("phieu-kham") : undefined}
+            inDon={dkIn?.don.ok ? () => inBan("don-thuoc") : undefined}
+            onClose={() => setShowDuyet(false)}
+          />
+        )}
       </div>
 
       {inDuoc && banInSnapshot && choIn(loaiIn) ? (

@@ -4,6 +4,18 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Giao diện: thanh đáy một hàng, dọn đầu phiếu, dữ liệu mẫu ghi Vinmec TMH & Liên chuyên khoa (bước G1.5 + G1.6)
+- **Loại:** Giao diện
+- **Thay đổi:**
+  - Thanh đáy eForm từ 2 tầng (dải 7 nút trạng thái + hàng nút) gộp thành **một hàng**: `Quay lại · Trạng thái: [Đang khám ▾] ……… Báo cáo y tế · In ▾ · Lưu · ↑`. Trạng thái là `<select>` gọi đúng `changeStatus` cũ (Chờ KQ CLS / Hoàn thành khám / quay về Đang khám vẫn đổi trạng thái lượt khám qua server). **In ▾** (menu mở lên) có Phiếu khám (kèm chỉ định), Đơn thuốc (mục chưa in được ghi lý do ngay dưới) và "Duyệt trước khi in…". Nút Lưu chỉ còn chữ "Lưu" (tooltip ghi đủ) kèm số chỗ cần xem lại. **Quay lại** nay về màn lượt khám (`visitHref(appointment_id)`, không có thì về `/`), hỏi lại khi còn thay đổi chưa Lưu; trang `/trinh-dien` (không có lượt thật) vẫn báo mô phỏng. `--cao-day` 5.75rem → 3.25rem để bong bóng nằm sát thanh đáy.
+  - Dọn đầu Phần 1, **không xoá, chỉ dời**: chú giải màu ô thành nút **?** cạnh tab; "Bản lưu N / Tải bản lưu" và bật/tắt gợi ý chữ mờ vào nút **⋯** (mục Lịch sử lưu); ô Tóm tắt buổi khám (kèm "Nguồn và điểm cần kiểm tra của lượt AI gần nhất") và danh sách phiên ghi âm vào bong bóng Trợ lý, mục thu gọn "Tóm tắt buổi khám & ghi âm"; khối "Duyệt theo từng phần" thành hộp `DuyetDialog` mở từ In ▾ (có nút In ngay khi đã đủ điều kiện). Ba nút Chờ kết quả / Tiếp tục khám / Hoàn tất lượt khám trong khối Duyệt cũ bỏ vì trùng ô Trạng thái. Phiếu bắt đầu ngay bằng "1. Đánh giá chung".
+  - Component mới: `MenuNho.tsx` (menu bật từ một nút, Esc/bấm ngoài để đóng, dùng cho In ▾, ⋯, ?), `DuyetDialog.tsx`.
+  - Dữ liệu mẫu: cơ sở "Cơ sở mô phỏng / Khu khám TMH" → **"Bệnh viện ĐKQT Vinmec Times City"**; phòng "Phòng khám TMH 02" → **"Phòng khám TMH & Liên chuyên khoa"** (thanh app `PHONG_KHAM_GIA`, ô Phòng khám, đầu trang bản in); khoa ở lịch sử khám "Tai Mũi Họng" → "TMH & Liên chuyên khoa"; danh bạ cơ sở demo đổi tên tương ứng. Mã nội bộ `facility-prototype` giữ nguyên. Bệnh nhân, PID, nội dung lâm sàng vẫn là giả; bản in vẫn có khung "DỮ LIỆU GIẢ – BẢN MÔ PHỎNG".
+- **Lý do:** Ở laptop (khoảng 1280×515) vùng phiếu chỉ còn khoảng 1/4 chiều cao vì thanh đáy 2 tầng và 4 khối chèn trước Phần 1; mới mở phiếu phải thấy ngay ô Lý do đến khám. Người dùng muốn dữ liệu mẫu mang đúng cơ sở Vinmec, phòng khám TMH & Liên chuyên khoa cho buổi test 1/12.
+- **File:** `src/client/eform/{EformScreen,MenuNho,DuyetDialog}.tsx`, `src/server/clinic/demo-actor.ts`, `data/eform/{ca-gia,encounter-contexts}.json`, `data/clinic/directory-demo.json`, `scripts/tao-lich-su-clinic.ts`, `README.md`, `docs/CHANGELOG.md`.
+- **Kiểm tra:** `npm test` 548 pass/0 fail, `npm run lint` 0 lỗi/6 cảnh báo (bằng mốc), `npx tsc --noEmit` sạch. Chưa xem trên trình duyệt (người dùng tự xem ở localhost:3000).
+- **Còn chờ:** bong bóng chưa gọn và chưa tự mở khi phiếu trống (G1.7); bước Duyệt vẫn chặn In (G1.8 sẽ bỏ).
+
 ### Giao diện: thanh app mới, nút Công cụ thử nghiệm, thanh bệnh nhân dính, icon lucide-react (bước G1.3b + G1.4)
 - **Loại:** Giao diện
 - **Thay đổi:**

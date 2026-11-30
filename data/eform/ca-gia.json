@@ -1,7 +1,7 @@
 {
   "_ghi_chu": "DỮ LIỆU GIẢ, tự tạo cho demo. Không phải bệnh nhân hay nhân viên thật.",
   "dang_nhap": "user_bs01",
-  "co_so": "Cơ sở mô phỏng / Khu khám TMH",
+  "co_so": "Bệnh viện ĐKQT Vinmec Times City",
   "pid": "GIA-000123",
   "ma_luot_kham": "LK-GIA-0456",
   "ho_ten": "Nguyễn Thị Giả",
@@ -16,25 +16,25 @@
   ],
   "sinh_hieu": { "mach": 82, "nhiet_do": 37.6, "ha_tam_thu": 122, "ha_tam_truong": 78, "spo2": 98, "nhip_tho": 18, "chieu_cao": 160, "can_nang": 56 },
   "bac_si_kham": "BS. A",
-  "phong_kham": "Phòng khám TMH 02",
+  "phong_kham": "Phòng khám TMH & Liên chuyên khoa",
   "bac_si_chinh": "BS. A",
   "trang_thai": "Đang khám",
   "lich_su": {
     "tien_su_ban_than": [
-      { "ngay": "14/08/2026", "bac_si": "BS. B", "khoa": "Tai Mũi Họng", "noi_dung": "Viêm tai giữa mạn tính tai phải. Viêm mũi dị ứng. Tăng huyết áp độ 1." },
-      { "ngay": "03/03/2026", "bac_si": "BS. C", "khoa": "Tai Mũi Họng", "noi_dung": "Viêm tai giữa mạn tính tai phải. Viêm mũi dị ứng." },
+      { "ngay": "14/08/2026", "bac_si": "BS. B", "khoa": "TMH & Liên chuyên khoa", "noi_dung": "Viêm tai giữa mạn tính tai phải. Viêm mũi dị ứng. Tăng huyết áp độ 1." },
+      { "ngay": "03/03/2026", "bac_si": "BS. C", "khoa": "TMH & Liên chuyên khoa", "noi_dung": "Viêm tai giữa mạn tính tai phải. Viêm mũi dị ứng." },
       { "ngay": "20/11/2025", "bac_si": "BS. D", "khoa": "Nội tổng quát", "noi_dung": "Tăng huyết áp độ 1, phát hiện năm 2023. Mổ ruột thừa năm 2015." },
-      { "ngay": "11/06/2025", "bac_si": "BS. B", "khoa": "Tai Mũi Họng", "noi_dung": "Viêm mũi dị ứng từ năm 2020. Không có gì đặc biệt khác." }
+      { "ngay": "11/06/2025", "bac_si": "BS. B", "khoa": "TMH & Liên chuyên khoa", "noi_dung": "Viêm mũi dị ứng từ năm 2020. Không có gì đặc biệt khác." }
     ],
     "tien_su_gia_dinh": [
-      { "ngay": "14/08/2026", "bac_si": "BS. B", "khoa": "Tai Mũi Họng", "noi_dung": "Mẹ viêm mũi dị ứng." },
+      { "ngay": "14/08/2026", "bac_si": "BS. B", "khoa": "TMH & Liên chuyên khoa", "noi_dung": "Mẹ viêm mũi dị ứng." },
       { "ngay": "20/11/2025", "bac_si": "BS. D", "khoa": "Nội tổng quát", "noi_dung": "Bố tăng huyết áp. Mẹ viêm mũi dị ứng." }
     ],
     "benh_su": [
-      { "ngay": "14/08/2026", "bac_si": "BS. B", "khoa": "Tai Mũi Họng", "noi_dung": "Chảy dịch tai phải 1 tuần. Nghe kém tai phải. Nội soi: màng nhĩ phải thủng trung tâm. Điều trị nhỏ tai, hẹn tái khám sau 10 ngày." },
-      { "ngay": "03/03/2026", "bac_si": "BS. C", "khoa": "Tai Mũi Họng", "noi_dung": "Chảy dịch tai phải 5 ngày. Nghe kém tai phải. Không sốt. Đỡ sau 1 đợt điều trị." },
+      { "ngay": "14/08/2026", "bac_si": "BS. B", "khoa": "TMH & Liên chuyên khoa", "noi_dung": "Chảy dịch tai phải 1 tuần. Nghe kém tai phải. Nội soi: màng nhĩ phải thủng trung tâm. Điều trị nhỏ tai, hẹn tái khám sau 10 ngày." },
+      { "ngay": "03/03/2026", "bac_si": "BS. C", "khoa": "TMH & Liên chuyên khoa", "noi_dung": "Chảy dịch tai phải 5 ngày. Nghe kém tai phải. Không sốt. Đỡ sau 1 đợt điều trị." },
       { "ngay": "20/11/2025", "bac_si": "BS. D", "khoa": "Nội tổng quát", "noi_dung": "Khám định kỳ huyết áp. Không có triệu chứng tai mũi họng." },
-      { "ngay": "11/06/2025", "bac_si": "BS. B", "khoa": "Tai Mũi Họng", "noi_dung": "Hắt hơi, ngạt mũi 2 tuần theo mùa. Đỡ sau xịt mũi." }
+      { "ngay": "11/06/2025", "bac_si": "BS. B", "khoa": "TMH & Liên chuyên khoa", "noi_dung": "Hắt hơi, ngạt mũi 2 tuần theo mùa. Đỡ sau xịt mũi." }
     ],
     "di_ung": [
       { "ngay": "20/11/2025", "loai_phieu": "Phiếu khám ngoại trú", "loai": "Thuốc", "thong_tin": "Penicillin: nổi mẩn toàn thân", "nguoi": "user_bs04" },

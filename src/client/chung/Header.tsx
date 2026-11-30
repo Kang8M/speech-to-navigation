@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// `cungNhom`: các đường dẫn con coi như đang ở mục này (hồ sơ bệnh nhân luôn đi từ lịch khám).
+// `cungNhom`: các đường dẫn con coi như đang ở mục này (lượt khám, phiếu khám, hồ sơ bệnh nhân đều đi từ Lịch khám).
 const LINKS: { href: string; label: string; cungNhom?: string[] }[] = [
-  { href: "/", label: "eForm ngoại trú" },
-  { href: "/dashboard", label: "Lịch khám", cungNhom: ["/benh-nhan"] },
+  { href: "/", label: "Lịch khám", cungNhom: ["/luot-kham", "/phieu-kham", "/benh-nhan"] },
   { href: "/ket-qua", label: "Kết quả thử nghiệm" },
   { href: "/stt", label: "Thử nghiệm STT" },
   { href: "/giong-bac-si", label: "Giọng bác sĩ" },

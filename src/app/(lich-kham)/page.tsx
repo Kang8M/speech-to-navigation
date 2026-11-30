@@ -19,12 +19,13 @@ function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
+/** Trang chủ = Lịch khám. Bấm một bệnh nhân đi thẳng tới màn lượt khám `/luot-kham/[mã lịch]`. */
 export default async function Page({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  assertLocalDemoPage(await headers(), "/dashboard");
+  assertLocalDemoPage(await headers(), "/");
   const params = await searchParams;
   const rawDate = first(params.date);
   // Mặc định hôm nay theo giờ Việt Nam; ngày sai định dạng/không có thật quay về hôm nay.

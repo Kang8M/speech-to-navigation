@@ -15,5 +15,5 @@ test("zero_one_many_and_selected", () => {
 });
 
 test("open_href_encodes_record_id", () => {
-  assert.equal(openHref("a b"), "/?ho_so=a%20b");
+  assert.equal(openHref("a b"), "/phieu-kham?ho_so=a%20b");
 });

@@ -4,10 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getDashboard } from "@/client/clinic/api";
-import { AppointmentDialog } from "@/client/clinic/AppointmentDialog";
 import { formatClinicDate, formatClinicTime, isCompleteClinicDate, shiftClinicDate, weekdayLabel } from "@/shared/clinic/format";
 import { groupAppointments } from "@/shared/clinic/layout";
-import { dashboardHref, type DashboardView } from "@/shared/clinic/links";
+import { dashboardHref, visitHref, type DashboardView } from "@/shared/clinic/links";
 import { toClinicDate } from "@/shared/clinic/schedule";
 import type { DashboardData } from "@/shared/clinic/types";
 import { AppointmentList } from "./AppointmentList";
@@ -34,7 +33,6 @@ export function DashboardScreen({ initialData, initialView }: Props) {
   const [view, setView] = useState<DashboardView>(initialView);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const seqRef = useRef(0);
 
@@ -80,7 +78,8 @@ export function DashboardScreen({ initialData, initialView }: Props) {
   const { totals } = data;
   const countBy = (status: string) => groups.remaining.filter((i) => i.status === status).length;
   const [scheduled, inProgress, waiting] = [countBy("scheduled"), countBy("in_progress"), countBy("waiting_results")];
-  const open = (id: string) => setOpenId(id);
+  // Bấm một bệnh nhân đi thẳng tới màn lượt khám; nút "Lịch khám" ở đó quay về đúng ngày và kiểu xem này.
+  const open = (id: string) => router.push(visitHref(id, dashboardHref(date, view)));
 
   return (
     <main className="mx-auto w-full max-w-7xl space-y-4 px-4 pb-8 pt-4">
@@ -186,7 +185,6 @@ export function DashboardScreen({ initialData, initialView }: Props) {
         )}
       </section>
 
-      <AppointmentDialog appointmentId={openId} returnTo={dashboardHref(date, view)} onClose={() => setOpenId(null)} />
     </main>
   );
 }

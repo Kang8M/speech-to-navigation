@@ -4,6 +4,19 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Sửa sau review G1.8: cảnh báo đơn thuốc khi in, duyệt ngầm đúng phần đang in, chặn quay lại khi ghi âm
+- **Loại:** Logic, Giao diện
+- **Thay đổi:**
+  - `loiDonThuoc(rows, rules, coIcd)` (`src/shared/eform/don-thuoc.ts`) mô phỏng `validatePrescription` của server: chưa có chẩn đoán mã ICD, thuốc chưa chọn đúng danh mục, thiếu liều, thuốc thường xuyên thiếu số lần/số ngày, không xác định được Tổng SL; gộp theo tên thuốc ("Paracetamol: thiếu liều mỗi lần"). In đơn thuốc và Hoàn thành khám đưa các lỗi này vào `NhacInDialog` (thay cho đếm thuốc cần chọn); **Xem từng ô** ưu tiên tới tab Đơn thuốc khi có lỗi đơn, không thì ô vàng đầu tiên.
+  - `phanDuyetKhiIn(record, viec)`: In phiếu khám chỉ duyệt ngầm các phần bắt buộc trừ đơn thuốc, In đơn thuốc chỉ duyệt `prescription`, Hoàn tất duyệt mọi phần chưa duyệt. Dùng trong `inNgay` và `transition("complete")`.
+  - `quayLai` chặn khi đang ghi âm ("Hãy dừng ghi âm trước khi quay lại."). Bấm In khi đang lưu/đang tải hồ sơ nay báo "Đang lưu, thử lại sau giây lát." thay vì im lặng.
+  - `approveScopes` nhánh `bo_qua_phan_chua_du` không còn phần nào: vẫn kiểm `assertOpen` và phiên bản (409 khi lượt đã kết thúc hoặc `expected_revision` cũ).
+  - `NhacInDialog`: nhãn truy cập theo việc ("Nhắc trước khi in" / "Nhắc trước khi hoàn tất"); "ô AI điền chưa xem" đổi thành "ô cần xem lại" (ô từ phiếu mẫu cũng mang nguồn "xem"); hiện danh sách lỗi đơn thuốc (tối đa 6).
+- **Lý do:** Review G1.8: in đơn chưa hợp lệ mất cảnh báo vì nhắc chỉ đếm thuốc; In phiếu khám duyệt luôn cả đơn thuốc; thoát khi đang ghi âm; trả sớm bỏ qua kiểm tra phiên bản.
+- **File:** `src/shared/eform/{don-thuoc,don-thuoc.test}.ts`, `src/server/clinical/{approval-service,approval-service.test}.ts`, `src/client/eform/{EformScreen,NhacInDialog}.tsx`, `README.md`, `docs/CHANGELOG.md`.
+- **Kiểm tra:** `npm test` 551 pass/0 fail (thêm 2 test shared, 2 test server), `npm run lint` 0 lỗi/6 cảnh báo (bằng mốc), `npx tsc --noEmit` sạch.
+- **Còn chờ:** Link "Lịch khám" và logo trên thanh app (`src/client/chung/Header.tsx`) vẫn rời phiếu chưa Lưu hoặc đang ghi âm mà không hỏi (cần chia sẻ trạng thái giữa Header và EformScreen).
+
 ### Luồng: bỏ bước Duyệt khỏi luồng chính, Lưu xong là In được, hộp nhắc ô AI chưa xem (bước G1.8)
 - **Loại:** Giao diện, Logic
 - **Thay đổi:**

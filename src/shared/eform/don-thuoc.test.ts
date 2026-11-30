@@ -5,7 +5,7 @@ import { requiredApprovalScopes } from "@/shared/clinical/approvals";
 import type { Encounter, JsonValue } from "@/shared/clinical/types";
 import type { WarningRules } from "@/shared/types";
 import type { DongThuoc } from "./dien-phieu";
-import { canChonLaiThuoc, chuanHoaNguonThuoc, dieuKienIn, duyetMoiNhat, duyetPhieuMoiNhat, moTaLieu, nhanThuoc, phieuDaDuyetDu, tongSoLuong } from "./don-thuoc";
+import { canChonLaiThuoc, chuanHoaNguonThuoc, dieuKienIn, duyetMoiNhat, duyetPhieuMoiNhat, loiDonThuoc, moTaLieu, nhanThuoc, phanDuyetKhiIn, phieuDaDuyetDu, tongSoLuong } from "./don-thuoc";
 
 const rules = JSON.parse(fs.readFileSync("config/canh-bao.json", "utf8")) as WarningRules;
 const dong = (patch: Partial<DongThuoc> = {}): DongThuoc => ({ ma: "T1", ten: "Paracetamol", ham_luong: "500mg", duong_dung: "uống", lieu_moi_lan: "1 viên", khi_can: false, so_lan_ngay: "3", thoi_diem: "sau ăn", so_ngay: "5", so_luong_ke: "", ghi_chu: "", nguon: "bs", ung_vien: [], ...patch });
@@ -103,4 +103,28 @@ test("nhanThuoc: nhãn riêng cho dòng thuốc, không nhắc AI", () => {
   assert.equal(nhanThuoc(dong({ nguon: "xem", ma: "" })), "Cần chọn đúng thuốc");
   assert.equal(nhanThuoc(dong({ nguon: "sua" })), "Đã sửa");
   assert.equal(nhanThuoc(dong({ nguon: "bs" })), null);
+});
+
+test("loiDonThuoc: đơn đủ thì không lỗi; thiếu ICD, danh mục, liều, số lần, số ngày, Tổng SL", () => {
+  assert.deepEqual(loiDonThuoc([dong()], rules, true), []);
+  assert.deepEqual(loiDonThuoc([dong()], rules, false), ["Chưa có chẩn đoán có mã ICD"]);
+  assert.deepEqual(loiDonThuoc([dong({ ma: "" })], rules, true), ["Paracetamol: chưa chọn đúng thuốc trong danh mục"]);
+  assert.deepEqual(loiDonThuoc([dong({ lieu_moi_lan: "" })], rules, true), ["Paracetamol: thiếu liều mỗi lần"]);
+  assert.deepEqual(loiDonThuoc([dong({ so_lan_ngay: "", so_ngay: "0" })], rules, true), ["Paracetamol: thiếu số lần mỗi ngày, thiếu số ngày"]);
+  assert.deepEqual(loiDonThuoc([dong({ khi_can: true, so_lan_ngay: "", so_ngay: "" })], rules, true), ["Paracetamol: không xác định được Tổng SL, hãy nhập số lượng kê"]);
+  assert.deepEqual(loiDonThuoc([dong({ khi_can: true, so_lan_ngay: "", so_ngay: "", so_luong_ke: "6" })], rules, true), []);
+});
+
+test("phanDuyetKhiIn: phiếu khám trừ đơn thuốc, đơn thuốc chỉ prescription, hoàn tất là tất cả; phần đã duyệt bị bỏ", () => {
+  const record = base();
+  themThuoc(record);
+  const tatCa = requiredApprovalScopes(record);
+  assert.ok(tatCa.includes("prescription"));
+  assert.deepEqual(phanDuyetKhiIn(record, "phieu-kham"), tatCa.filter((s) => s !== "prescription"));
+  assert.deepEqual(phanDuyetKhiIn(record, "don-thuoc"), ["prescription"]);
+  assert.deepEqual(phanDuyetKhiIn(record, "hoan-tat"), tatCa);
+  duyetHet(record, ["initial_note"]);
+  assert.deepEqual(phanDuyetKhiIn(record, "phieu-kham"), ["initial_note"]);
+  assert.deepEqual(phanDuyetKhiIn(record, "don-thuoc"), []);
+  assert.deepEqual(phanDuyetKhiIn(record, "hoan-tat"), ["initial_note"]);
 });

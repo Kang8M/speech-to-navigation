@@ -26,7 +26,7 @@ import { TroLyAi, type KetQuaApLenh, type TabId } from "@/client/eform/TroLyAi";
 import { apKetQuaLenh } from "@/shared/eform/ap-lenh";
 import type { DongChiDinh, DongThuoc, KetQuaDien } from "@/shared/eform/dien-phieu";
 import { demLuot } from "@/shared/eform/do-luong";
-import { canChonLaiThuoc, chuanHoaNguonThuoc, dieuKienIn, duyetMoiNhat, duyetPhieuMoiNhat, phieuDaDuyetDu } from "@/shared/eform/don-thuoc";
+import { canChonLaiThuoc, chuanHoaNguonThuoc, dieuKienIn, duyetMoiNhat, duyetPhieuMoiNhat, loiDonThuoc, phanDuyetKhiIn, phieuDaDuyetDu } from "@/shared/eform/don-thuoc";
 import type { LenhDien } from "@/shared/eform/lenh-nhanh";
 import { doiNguonKhiLuu } from "@/shared/eform/nguon-mau";
 import { ghepGoiY } from "@/shared/eform/thoi-quen";
@@ -310,23 +310,23 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
   const choIn = (loai: LoaiBanIn) => (loai === "phieu-kham" ? dkIn?.phieu : dkIn?.don)?.ok === true;
   /** Ô AI điền mà bác sĩ chưa xem (sau Lưu vẫn giữ "xem" tới khi duyệt) và thuốc chưa chọn đúng danh mục */
   const oChuaXem = Object.keys(fields).filter((id) => fields[id].nguon === "xem");
-  const thuocCanChon = donThuoc.filter(canChonLaiThuoc).length;
-  const canNhac = (viec: LoaiBanIn | "hoan-tat") => oChuaXem.length > 0 || (viec !== "phieu-kham" && thuocCanChon > 0);
+  const coIcd = ["icd_ban_dau", "icd_ra_vien"].some((id) => splitCodes(fields[id]?.value ?? "").length > 0);
+  const loiDon = loiDonThuoc(donThuoc, data.canhBao, coIcd);
+  const loiDonKhi = (viec: LoaiBanIn | "hoan-tat") => (viec === "phieu-kham" ? [] : loiDon);
+  const canNhac = (viec: LoaiBanIn | "hoan-tat") => oChuaXem.length > 0 || loiDonKhi(viec).length > 0;
   const moNhac = (viec: LoaiBanIn | "hoan-tat") =>
     setNhacIn({ viec, nhan: oChuaXem.map(nhanOTrenPhieu).filter((nhan): nhan is string => Boolean(nhan)) });
-
-  /** Các phần bắt buộc chưa duyệt bản hiện tại của hồ sơ mới nhất */
-  const phanChuaDuyet = (current: Encounter) => requiredApprovalScopes(current).filter((scope) => approvalState(current, scope) !== "current");
 
   /**
    * Bấm In là bác sĩ đã xem (G1.8, 30/11): ghi nhận duyệt ngầm các phần đủ điều kiện, phần còn thiếu bỏ qua, rồi in.
    * Ghi nhận lỗi thì vẫn in (bản in ghi phiên bản hồ sơ, không ghi "đã duyệt").
    */
   const inNgay = async (loai: LoaiBanIn) => {
-    if (!choIn(loai) || saving || loadingRecord) return;
+    if (!choIn(loai)) return;
+    if (saving || loadingRecord) { notify("Đang lưu, thử lại sau giây lát."); return; }
     if (bridge && !khoa) {
       const current = bridge.latest().record;
-      const scopes = phanChuaDuyet(current);
+      const scopes = phanDuyetKhiIn(current, loai);
       if (scopes.length > 0) {
         setSaving(true);
         try {
@@ -374,7 +374,7 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
     const done = { wait: "Lượt khám chuyển sang chờ kết quả. Có thể chuyển sang bệnh nhân khác.", resume: "Đã tiếp tục khám.", complete: "Đã hoàn tất lượt khám." }[action];
     void runAction("Không đổi được trạng thái lượt khám.", async (current) => {
       // Hoàn tất cần duyệt đủ: không còn bước Duyệt riêng nên duyệt các phần còn thiếu ngay tại đây (báo lỗi rõ nếu phần nào chưa đủ điều kiện)
-      const scopes = action === "complete" ? phanChuaDuyet(current) : [];
+      const scopes = action === "complete" ? phanDuyetKhiIn(current, "hoan-tat") : [];
       if (scopes.length > 0) {
         const approved = await approveScopes({ id: current.id, expected_revision: current.revision, scopes, acknowledged_issues: true });
         finish(approved);
@@ -568,6 +568,7 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
   /** Quay lại màn lượt khám của bệnh nhân (hoặc Lịch khám); trang trình diễn không có lượt thật thì chỉ báo mô phỏng */
   const quayLai = () => {
     if (!bridge) { notify(MO_PHONG); return; }
+    if (bridge.recordingActive) { notify("Hãy dừng ghi âm trước khi quay lại."); return; }
     if (chuaLuu && !window.confirm("Phiếu còn thay đổi chưa Lưu. Vẫn quay lại?")) return;
     router.push(record?.appointment_id ? visitHref(record.appointment_id) : "/");
   };
@@ -786,12 +787,14 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
           <NhacInDialog
             nhan={nhacIn.nhan}
             soO={oChuaXem.length}
-            soThuoc={nhacIn.viec === "phieu-kham" ? 0 : thuocCanChon}
+            loiDon={loiDonKhi(nhacIn.viec)}
+            hoanTat={nhacIn.viec === "hoan-tat"}
             nutVan={nhacIn.viec === "hoan-tat" ? "Vẫn hoàn tất" : "Vẫn in"}
             dangXuLy={saving || loadingRecord}
             onXem={() => {
               const dau = oChuaXem[0];
-              if (dau) goTo(dau);
+              if (nhacIn.viec !== "phieu-kham" && loiDon.length > 0) setTab("don_thuoc");
+              else if (dau) goTo(dau);
               else setTab("don_thuoc");
             }}
             onVan={() => {

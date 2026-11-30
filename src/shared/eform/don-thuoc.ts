@@ -1,4 +1,4 @@
-import { approvalState, requiredApprovalScopes, DON_THUOC_TRONG } from "@/shared/clinical/approvals";
+import { approvalState, requiredApprovalScopes, DON_THUOC_TRONG, type ApprovalScope } from "@/shared/clinical/approvals";
 import type { Encounter } from "@/shared/clinical/types";
 import type { WarningRules } from "@/shared/types";
 import { bungDonViLieu, computeTotal } from "@/shared/validate";
@@ -81,4 +81,37 @@ export function duyetPhieuMoiNhat(record: Encounter): string | undefined {
     .filter((luc): luc is string => Boolean(luc))
     .sort()
     .at(-1);
+}
+
+const duong = (value: string | undefined) => Number(value) > 0;
+
+/**
+ * Lỗi của đơn thuốc trước khi in, mô phỏng validatePrescription của server (approval-service).
+ * Trả các câu ngắn; lỗi cùng một thuốc gộp thành một câu "Tên thuốc: lỗi 1, lỗi 2".
+ */
+export function loiDonThuoc(rows: DongThuoc[], rules: WarningRules, coIcd: boolean): string[] {
+  const out: string[] = [];
+  if (!coIcd) out.push("Chưa có chẩn đoán có mã ICD");
+  for (const row of rows) {
+    const loi: string[] = [];
+    if (!row.ma?.trim()) loi.push("chưa chọn đúng thuốc trong danh mục");
+    if (!row.lieu_moi_lan?.trim()) loi.push("thiếu liều mỗi lần");
+    if (!row.khi_can) {
+      if (!duong(row.so_lan_ngay)) loi.push("thiếu số lần mỗi ngày");
+      if (!duong(row.so_ngay)) loi.push("thiếu số ngày");
+    }
+    if (loi.length === 0 && tongSoLuong(row, rules) === null) loi.push("không xác định được Tổng SL, hãy nhập số lượng kê");
+    if (loi.length > 0) out.push(`${row.ten?.trim() || "Thuốc chưa có tên"}: ${loi.join(", ")}`);
+  }
+  return out;
+}
+
+/**
+ * Các phần cần ghi nhận duyệt ngầm theo việc đang làm (bấm In hoặc Hoàn tất khám):
+ * phiếu khám = mọi phần bắt buộc chưa duyệt bản hiện tại trừ đơn thuốc; đơn thuốc = chỉ đơn thuốc; hoàn tất = tất cả.
+ */
+export function phanDuyetKhiIn(record: Encounter, viec: "phieu-kham" | "don-thuoc" | "hoan-tat"): ApprovalScope[] {
+  const chua = requiredApprovalScopes(record).filter((scope) => approvalState(record, scope) !== "current");
+  if (viec === "hoan-tat") return chua;
+  return chua.filter((scope) => (viec === "don-thuoc") === (scope === "prescription"));
 }

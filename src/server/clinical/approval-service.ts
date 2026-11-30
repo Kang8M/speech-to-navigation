@@ -103,7 +103,12 @@ export function approveScopes(actor: ClinicalActor, value: ApproveClinicalReques
       if (approvalState(existing, scope) === "current") return false;
       try { validateScope(existing, scope); return true; } catch (error) { if (error instanceof ClinicalError) return false; throw error; }
     });
-    if (!scopes.length) return response(actor, existing);
+    if (!scopes.length) {
+      // Trả sớm vẫn phải giữ cùng kiểm tra như đường ghi: lượt đã kết thúc hoặc bản cũ đều là 409
+      assertOpen(existing);
+      if (existing.revision !== request.expected_revision) throw new ClinicalError("Hồ sơ đã thay đổi ở tab khác. Hãy tải bản lưu trước khi tiếp tục.", 409);
+      return response(actor, existing);
+    }
   }
   const record = store.update(request.id, request.expected_revision, draft => {
     resolveEncounterContextForRecord(actor, draft); assertOpen(draft);

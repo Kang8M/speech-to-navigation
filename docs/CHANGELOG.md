@@ -4,6 +4,20 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Giao diện: bong bóng Trợ lý một ô, gợi ý mẫu khi gõ, dòng kết quả có Hoàn tác, tự mở khi phiếu trống (bước G1.7)
+- **Loại:** Giao diện
+- **Thay đổi:**
+  - Gộp ô **Lệnh nhanh** và ô **Nội dung buổi khám** của Trợ lý lâm sàng thành **một ô** "Gõ mẫu, gõ tắt hoặc mô tả ca" (`TroLyAi.tsx`) + nút micro + nút **Điền**. Enter (Shift+Enter xuống dòng): một dòng khớp mẫu/gõ tắt thì `xuLyLenh` điền ngay trên máy như cũ; không khớp, nhiều dòng hoặc chữ từ micro thì gửi Trợ lý AI (`checkAndExtract`, vẫn qua che PII R1–R14 phía máy chủ). Phần chi tiết mẫu không điền được (`phanDu`) ở lại trong ô thay cho nút "Chép xuống", Enter lần nữa để gửi AI. Trang `/trinh-dien` (không có lượt khám) vẫn điền mẫu/gõ tắt, câu không khớp chỉ báo không gửi AI. Xoá `LenhNhanh.tsx` (logic ở `shared/eform/lenh-nhanh.ts` giữ nguyên) và cơ chế `noiDungThem`.
+  - **Gợi ý khi gõ:** danh sách tối đa 5 mẫu khớp tên hoặc bí danh (`goiYTenMau` có sẵn, nay mới dùng), chọn bằng chuột hoặc mũi tên + Enter, Esc ẩn danh sách (không đóng bong bóng). Chọn là điền mẫu luôn. Enter khi đang gõ dở tên mẫu (còn gợi ý, chưa khớp mẫu nào) không gửi AI: một gợi ý thì điền luôn, nhiều gợi ý thì chọn sẵn dòng đầu và nhắc chọn.
+  - **Dòng kết quả:** "Đã điền N ô · K chỉ định · T thuốc · M ô cần xem [Xem] [Hoàn tác]" (câu báo đầy đủ ở tooltip). `apKetQuaLenh` trả thêm `soO`, `soVang`. `EformScreen › apLenh` trả `xem` (tới ô vàng đầu tiên, hoặc tab Chỉ định/Đơn thuốc) và `hoanTac` (trả các ô vừa đổi về giá trị cũ nếu bác sĩ chưa sửa tiếp, bỏ chỉ định/thuốc vừa thêm, trả `oTuMau` và "Không kê đơn"). Hoàn tác không trừ số đo lệnh nhanh đã đếm.
+  - Gõ trong ô không còn xoá bản nháp AI đang chờ chọn đề xuất (chỉ bỏ bản đã che cũ); chữ từ micro vẫn làm mới như trước.
+  - Dời vào mục thu gọn **Công cụ thử nghiệm** cuối bong bóng: lời giải thích cách ghi nhận, radio Hội thoại/Bác sĩ đọc, Nạp hội thoại mẫu, Thử hội thoại tổng hợp, "Tự phân vai", bản đã che + đếm R1–R14 + đồng ý AI + NER, bằng chứng trích. Ở màn chính còn: cảnh báo bị chặn vì sót thông tin nhận dạng, lỗi, bản nháp AI và danh sách đề xuất. Bỏ tiêu đề "Trợ lý lâm sàng" (khung đã có "Trợ lý"), nút "N chỉ định" (trùng số trên tab) và nút "Lưu phiếu" trong bong bóng (đã có Lưu ở thanh đáy).
+  - **Tự mở:** `BongBong` nhận `tuMo`; `EformScreen` tính phiếu trống theo 6 ô chính (lý do, bệnh sử, khám toàn thân, khám chuyên khoa, ICD ban đầu, ICD ra viện) từ hồ sơ máy chủ lúc vào trang, lượt chưa Hoàn thành. Chỉ xét một lần lúc mở trang; mở xong con trỏ ở ô gõ.
+- **Lý do:** Bước G1.7 kế hoạch UX trước buổi test 1/12: 7 lối vào AI và 2 ô nhập làm bác sĩ không biết gõ ở đâu; mục tiêu "gõ `viêm h` thấy danh sách mẫu, chọn → điền phiếu".
+- **File:** `src/client/eform/{TroLyAi,EformScreen,BongBong}.tsx`, `src/client/eform/LenhNhanh.tsx` (xoá), `src/shared/eform/ap-lenh.ts`, `README.md`, `docs/cau-truc-du-an.md`, `docs/kich-ban-thu-bac-si.md`, `docs/CHANGELOG.md`.
+- **Kiểm tra:** `npm test` 548 pass/0 fail, `npm run lint` 0 lỗi/6 cảnh báo (bằng mốc), `npx tsc --noEmit` sạch. Chưa xem trên trình duyệt (người dùng tự xem ở localhost:3000).
+- **Còn chờ:** nút micro vẫn là nút to cả hàng (`MicButton` chưa có kiểu gọn); gợi ý chỉ có tên mẫu/bí danh, chưa gợi ý mã gõ tắt.
+
 ### Giao diện: thanh đáy một hàng, dọn đầu phiếu, dữ liệu mẫu ghi Vinmec TMH & Liên chuyên khoa (bước G1.5 + G1.6)
 - **Loại:** Giao diện
 - **Thay đổi:**

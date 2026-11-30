@@ -8,8 +8,9 @@ const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visi
 /**
  * Vỏ bong bóng Trợ lý: nút tròn góc dưới phải, bấm hoặc F2 để mở, Esc để đóng và trả con trỏ về ô đang gõ.
  * Khung luôn được render (đóng thì `hidden`) để phần bên trong giữ state và vẫn nhận chữ từ micro.
+ * `tuMo`: phiếu còn trống lúc vào trang thì tự mở và đặt con trỏ vào ô gõ (chỉ xét một lần, lúc mở trang).
  */
-export function BongBong({ children, dangGhi }: { children: ReactNode; dangGhi: boolean }) {
+export function BongBong({ children, dangGhi, tuMo = false }: { children: ReactNode; dangGhi: boolean; tuMo?: boolean }) {
   const [mo, setMo] = useState(false);
   /** Phần tử cuối cùng được focus ngoài bong bóng; đóng lại thì trả con trỏ về đó */
   const truocDo = useRef<HTMLElement | null>(null);
@@ -47,6 +48,12 @@ export function BongBong({ children, dangGhi }: { children: ReactNode; dangGhi: 
     if (dangGhiTruoc.current && !dangGhi && !moRef.current) doiTrangThai(true, true);
     dangGhiTruoc.current = dangGhi;
   }, [dangGhi]);
+
+  const tuMoLucDau = useRef(tuMo);
+  useEffect(() => {
+    // Chỉ xét lúc mở trang
+    if (tuMoLucDau.current) doiTrangThai(true);
+  }, []);
 
   // F2: phím chức năng còn trống trên trình duyệt, không đụng việc gõ chữ
   useEffect(() => {

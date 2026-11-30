@@ -22,6 +22,10 @@ export interface ApLenh {
   /** Các ô vừa điền (daDien), chỉ định và thuốc thêm. Không phải AI điền: màn hình không đếm daDien vào số đo AI */
   ketQua: KetQuaDien | null;
   thongBao: string;
+  /** Số ô vừa đổi trên phiếu (cho dòng kết quả "Đã điền N ô") */
+  soO: number;
+  /** Số chỗ vàng cần xem: ô nguồn "xem" và dòng chỉ định/thuốc nguồn "xem" */
+  soVang: number;
 }
 
 const TRONG: Truong = { value: "", nguon: null };
@@ -130,5 +134,7 @@ export function apKetQuaLenh(kq: LenhDien, data: EformData, get: (id: string) =>
     thuocThem,
     ketQua: { truong, daDien, boQua: [], chiDinh: chiDinhThem, donThuoc: thuocThem },
     thongBao,
+    soO: n,
+    soVang: vang,
   };
 }

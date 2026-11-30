@@ -20,9 +20,8 @@ import { visitHref } from "@/shared/clinic/links";
 import { EformHeader } from "@/client/eform/EformHeader";
 import { BTN_CHINH, BTN_OUTLINE, BcytTag, SourceBadge, anchorId } from "@/client/eform/fields";
 import { splitCodes } from "@/client/eform/IcdField";
-import { LenhNhanh } from "@/client/eform/LenhNhanh";
 import { RecordingSessions } from "@/client/eform/RecordingSessions";
-import { TroLyAi, type TabId } from "@/client/eform/TroLyAi";
+import { TroLyAi, type KetQuaApLenh, type TabId } from "@/client/eform/TroLyAi";
 import { apKetQuaLenh } from "@/shared/eform/ap-lenh";
 import type { DongChiDinh, DongThuoc, KetQuaDien } from "@/shared/eform/dien-phieu";
 import { demLuot } from "@/shared/eform/do-luong";
@@ -44,6 +43,8 @@ const TRANG_THAI_HOAN_THANH = "Hoàn thành khám";
 const KHONG_CHI_DINH: DongChiDinh[] = [];
 const KHONG_THUOC: DongThuoc[] = [];
 const EMPTY: Truong = { value: "", nguon: null };
+/** Các ô chính để biết phiếu còn trống (tự mở bong bóng) */
+const O_CHINH = ["ly_do", "benh_su", "kham_toan_than", "kham_chuyen_khoa", "icd_ban_dau", "icd_ra_vien"];
 /** Chiều cao header và thanh dưới đáy (màn rộng), để cột Trợ lý AI ghim vừa khoảng giữa */
 /** Chiều cao thanh đáy (một hàng nút) để bong bóng Trợ lý nằm trên nó */
 const KHUNG = { "--cao-dau": "5.75rem", "--cao-day": "3.25rem" } as CSSProperties;
@@ -164,7 +165,6 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
   /** Ô do phiếu mẫu điền, chưa Lưu (để phân biệt với dữ liệu cũ thật cũng mang nguồn "cu"); lúc Lưu đổi thành bác sĩ nhập */
   const [oTuMau, setOTuMau] = useState<ReadonlySet<string>>(() => new Set());
   /** Chữ ô Lệnh nhanh chép xuống ô Nội dung buổi khám của Trợ lý */
-  const [noiDungThem, setNoiDungThem] = useState<{ seq: number; text: string } | undefined>(undefined);
   const [dongAi, setDongAi] = useState<DongAi>(dau.dongAi);
   const [luot, setLuot] = useState<Luot>({
     batDau: null,
@@ -358,10 +358,14 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
           },
     );
 
-  /** Ô Lệnh nhanh: áp mẫu và gõ tắt vào phiếu ngay trên máy, trả câu báo */
-  const apLenh = (kq: LenhDien): string => {
+  /** Ô Trợ lý: áp mẫu và gõ tắt vào phiếu ngay trên máy, trả số đếm cho dòng kết quả và cách hoàn tác */
+  const apLenh = (kq: LenhDien): KetQuaApLenh => {
     const r = apKetQuaLenh(kq, data, api.get, chiDinh, donThuoc);
     const daDoi = Object.keys(r.truong);
+    // Giá trị trước khi điền, để Hoàn tác trả đúng các ô vừa đổi (ô bác sĩ đã sửa tiếp sau đó thì giữ)
+    const truocTruong = Object.fromEntries(daDoi.map((id) => [id, fields[id] ?? EMPTY]));
+    const truocMau = new Set(daDoi.filter((id) => oTuMau.has(id)));
+    const truocKhongKeDon = khongKeDon;
     if (daDoi.length > 0) setFields((prev) => ({ ...prev, ...r.truong }));
     if (r.chiDinhThem.length > 0) setChiDinh((prev) => [...prev, ...r.chiDinhThem]);
     if (r.thuocThem.length > 0) setDonThuoc([...donThuoc, ...r.thuocThem]);
@@ -383,7 +387,35 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
     const mauId = kq.mau?.id;
     if (mauId) setLuot((prev) => ({ ...prev, mauId }));
     batDauNhap("go", false);
-    return r.thongBao;
+
+    const oXem = daDoi.find((id) => r.truong[id].nguon === "xem");
+    const xem = oXem
+      ? () => goTo(oXem)
+      : r.chiDinhThem.some((row) => row.nguon === "xem")
+        ? () => setTab("chi_dinh")
+        : r.thuocThem.some((row) => row.nguon === "xem")
+          ? () => setTab("don_thuoc")
+          : undefined;
+    const hoanTac = () => {
+      if (daDoi.length > 0) {
+        setFields((prev) => {
+          const next = { ...prev };
+          for (const id of daDoi) if (prev[id] === r.truong[id]) next[id] = truocTruong[id];
+          return next;
+        });
+        setOTuMau((prev) => {
+          const moi = new Set([...prev].filter((id) => !daDoi.includes(id)));
+          for (const id of truocMau) moi.add(id);
+          return moi;
+        });
+      }
+      if (r.chiDinhThem.length > 0) setChiDinh((prev) => prev.filter((row) => !r.chiDinhThem.includes(row)));
+      if (r.thuocThem.length > 0) {
+        setDonThuocRaw((prev) => prev.filter((row) => !r.thuocThem.includes(row)));
+        setKhongKeDon(truocKhongKeDon);
+      }
+    };
+    return { thongBao: r.thongBao, soO: r.soO, soVang: r.soVang, soChiDinh: r.chiDinhThem.length, soThuoc: r.thuocThem.length, xem, hoanTac };
   };
 
   /** Ghi số đo lượt thử vào data/sessions/ (chỉ số đếm), hiện ở trang Kết quả thử nghiệm. Trả câu báo thêm */
@@ -473,6 +505,10 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
     don_thuoc: boMau.some((mau) => mau.donThuoc.length > 0),
   };
   const khoaThaoTac = saving || loadingRecord || chuaLuu;
+  // Phiếu mới chưa có chữ ở các ô chính: bong bóng tự mở lúc vào phiếu để bác sĩ gõ mẫu hoặc nói ngay (BongBong chỉ xét lúc mở trang).
+  // Có lượt khám thì xét hồ sơ máy chủ, vì phiếu trên màn chỉ được đổ hồ sơ sau lần vẽ đầu.
+  const oLucMo = bridge ? bridge.response.snapshot.fields : fields;
+  const phieuTrong = !khoa && O_CHINH.every((id) => !oLucMo[id]?.value.trim());
   /** Quay lại màn lượt khám của bệnh nhân (hoặc Lịch khám); trang trình diễn không có lượt thật thì chỉ báo mô phỏng */
   const quayLai = () => {
     if (!bridge) { notify(MO_PHONG); return; }
@@ -574,28 +610,16 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
             </fieldset>
           </main>
 
-          <BongBong dangGhi={bridge?.recordingActive ?? false}>
+          <BongBong dangGhi={bridge?.recordingActive ?? false} tuMo={phieuTrong}>
             <fieldset disabled={khoa || saving || loadingRecord} className="contents">
-              <LenhNhanh
-                onDien={apLenh}
-                onChepXuong={bridge && !bridge.recordingActive ? (text) => {
-                  setNoiDungThem((prev) => ({ seq: (prev?.seq ?? 0) + 1, text }));
-                } : undefined}
-                chuaLuu={chuaLuu}
-                onLuu={bridge ? () => void save() : undefined}
-                saving={saving}
-              />
               <TroLyAi
                 bridge={bridge ?? null}
                 dirty={chuaLuu}
                 onDecided={(response) => { finish(response); notify("Đã lưu quyết định về các đề xuất AI. Hãy xem lại phiếu trước khi duyệt."); }}
                 onBatDau={batDauNhap}
-                onGoTo={goTo}
-                onOpenTab={setTab}
-                soChiDinh={chiDinh.length}
+                onLenh={apLenh}
                 vanBanDau={kichBan === 3 ? data.trinhDien?.lenh : undefined}
                 hoiThoai={kichBan === 4 ? data.trinhDien?.hoiThoai : undefined}
-                noiDungThem={noiDungThem}
               />
               {/* Dời từ đầu phiếu (Phiên 3, 30/11): tóm tắt buổi khám và các phiên ghi âm, thu gọn mặc định */}
               <details className="rounded-lg border border-ef-vien px-3 py-2">

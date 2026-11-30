@@ -26,7 +26,7 @@ interface Props {
 }
 
 const CHIP_DI_UNG =
-  "inline-flex items-center gap-1 rounded-sm border border-[#c9302c] bg-[#fdeceb] px-2 py-0.5 text-[13px] font-bold text-[#a02622]";
+  "inline-flex items-center gap-1 rounded-sm bg-ef-do px-2 py-0.5 text-[13px] font-bold text-white";
 
 /**
  * Thanh bệnh nhân dính trên cùng (`sticky top-0`), dùng chung cho phiếu khám và màn lượt khám.
@@ -47,9 +47,16 @@ export function ThanhBenhNhan({ hoTen, gioiTinh, tuoi, pid, pidTitle, ghiChuTen,
         )}
       </h1>
       {ghiChuTen && <span className="sr-only">{ghiChuTen}</span>}
-      <span className="flex items-center gap-1">
-        {IconGioi && <IconGioi size={15} aria-hidden="true" className="text-muted" />}
-        {[gioiTinh, tuoi].filter(Boolean).join(" · ")}
+      <span className="flex items-center gap-1.5">
+        {IconGioi ? (
+          <span className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[13px] font-semibold text-white ${gioiTinh === "Nam" ? "bg-emr-nam" : "bg-emr-nu"}`}>
+            <IconGioi size={14} aria-hidden="true" />
+            {gioiTinh}
+          </span>
+        ) : (
+          gioiTinh
+        )}
+        {tuoi}
       </span>
       <span title={pidTitle} className="text-muted">
         PID <span className="font-medium tabular-nums text-ink">{pid}</span>
@@ -62,7 +69,7 @@ export function ThanhBenhNhan({ hoTen, gioiTinh, tuoi, pid, pidTitle, ghiChuTen,
               aria-label={`Dị ứng ${diUng}, xem chi tiết`}
               aria-expanded={moDiUng}
               onClick={() => setMoDiUng((open) => !open)}
-              className={`${CHIP_DI_UNG} hover:bg-[#fbd9d7]`}
+              className={`${CHIP_DI_UNG} hover:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ef-do`}
             >
               <TriangleAlert size={14} aria-hidden="true" />
               Dị ứng: {diUng}
@@ -80,7 +87,7 @@ export function ThanhBenhNhan({ hoTen, gioiTinh, tuoi, pid, pidTitle, ghiChuTen,
           )}
         </span>
       ) : (
-        <span className="text-[12px] text-muted">Chưa ghi nhận dị ứng</span>
+        <span className="text-[13px] text-muted">Chưa ghi nhận dị ứng</span>
       )}
       {sinhHieu !== null && (
         <span title={sinhHieuTitle} className="tabular-nums">

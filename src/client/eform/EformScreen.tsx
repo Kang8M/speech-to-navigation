@@ -19,7 +19,7 @@ import { NhacInDialog } from "@/client/eform/NhacInDialog";
 import { MenuNho, MUC_MENU } from "@/client/eform/MenuNho";
 import { visitHref } from "@/shared/clinic/links";
 import { EformHeader } from "@/client/eform/EformHeader";
-import { BTN_CHINH, BTN_OUTLINE, BcytTag, SourceBadge, anchorId } from "@/client/eform/fields";
+import { BTN_LUU, BTN_OUTLINE, BTN_PHU, BTN_TRANG, BcytTag, SourceBadge, anchorId } from "@/client/eform/fields";
 import { splitCodes } from "@/client/eform/IcdField";
 import { RecordingSessions } from "@/client/eform/RecordingSessions";
 import { TroLyAi, type KetQuaApLenh, type TabId } from "@/client/eform/TroLyAi";
@@ -401,6 +401,28 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
     if (fields.chuyen_noi_soi?.value) api.put("chuyen_noi_soi", "", null);
   };
 
+  // Hai trạng thái rủi ro (dễ bấm nhầm) tách nhóm cuối và hỏi lại trước khi đổi.
+  const TRANG_THAI_RUI_RO = ["Chuyển cấp cứu", "Không khám"];
+  const trangThaiThuong = data.tuyChon.trang_thai.filter((item) => !TRANG_THAI_RUI_RO.includes(item));
+  const trangThaiRuiRo = data.tuyChon.trang_thai.filter((item) => TRANG_THAI_RUI_RO.includes(item));
+  const chonTrangThai = (next: string) => {
+    if (next === trangThai) return;
+    if (TRANG_THAI_RUI_RO.includes(next) && !window.confirm(`Chuyển trạng thái sang "${next}"?`)) return;
+    changeStatus(next);
+  };
+  const nutTrangThai = (item: string) => (
+    <button
+      key={item}
+      type="button"
+      aria-pressed={trangThai === item}
+      disabled={saving || loadingRecord}
+      onClick={() => chonTrangThai(item)}
+      className={`rounded-full border border-white px-3 py-1 text-[13px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-not-allowed disabled:opacity-50 ${trangThai === item ? "border-emr-luu bg-emr-luu text-emr-luu-chu" : "bg-transparent text-white hover:bg-white/15"}`}
+    >
+      {item}
+    </button>
+  );
+
   const conXem =
     Object.values(fields).filter((f) => f.nguon === "xem").length +
     chiDinh.filter((row) => row.nguon === "xem").length +
@@ -709,26 +731,35 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
         </div>
 
         {toast && (
-          <div role="status" className="fixed bottom-20 left-1/2 z-40 max-w-[90vw] -translate-x-1/2 rounded-lg bg-ef-dam px-4 py-2.5 text-sm text-white shadow-lg">
+          <div role="status" className="fixed bottom-20 tall:bottom-32 left-1/2 z-40 max-w-[90vw] -translate-x-1/2 rounded-lg bg-ef-dam px-4 py-2.5 text-sm text-white shadow-lg">
             {toast}
           </div>
         )}
 
-        {/* Thanh đáy một hàng: Quay lại · Trạng thái ▾ ..... Báo cáo y tế · In ▾ · Lưu. Ghim ở mọi khổ màn */}
-        <div className="sticky bottom-0 z-30 border-t border-ef-vien bg-white/95 shadow-[0_-2px_8px_rgba(26,37,51,0.06)] backdrop-blur">
+        {/* Thanh đáy nền xanh: màn cao (≥ 760px) có thêm hàng trạng thái dạng viên thuốc phía trên, màn thấp chỉ một hàng với ô chọn ▾ */}
+        <div className="sticky bottom-0 z-30 border-t border-emr-day bg-emr-day text-white shadow-[0_-2px_8px_rgba(26,37,51,0.12)]">
+          <div
+            role="group"
+            aria-label="Chọn trạng thái lượt khám"
+            className="mx-auto hidden flex-wrap items-center gap-1.5 px-6 pt-2 tall:flex"
+          >
+            {trangThaiThuong.map((item) => nutTrangThai(item))}
+            <span aria-hidden="true" className="mx-1.5 h-5 w-px bg-white/50" />
+            {trangThaiRuiRo.map((item) => nutTrangThai(item))}
+          </div>
           <div className="mx-auto flex items-center gap-1.5 px-4 py-2 sm:gap-2 sm:px-6">
-            <button type="button" aria-label="Quay lại" title="Quay lại lượt khám" className={`${BTN_OUTLINE} whitespace-nowrap`} onClick={quayLai}>
+            <button type="button" aria-label="Quay lại" title="Quay lại lượt khám" className={`${BTN_TRANG} whitespace-nowrap`} onClick={quayLai}>
               <ArrowLeft size={16} aria-hidden="true" className="inline" />
               <span className="hidden sm:inline"> Quay lại</span>
             </button>
-            <label className="flex min-w-0 items-center gap-1.5 text-[13px] text-ef-phu">
+            <label className="flex min-w-0 items-center gap-1.5 text-[13px] text-white tall:hidden">
               <span className="hidden whitespace-nowrap sm:inline">Trạng thái:</span>
               <select
                 aria-label="Trạng thái lượt khám"
                 value={trangThai}
-                onChange={(e) => changeStatus(e.target.value)}
+                onChange={(e) => chonTrangThai(e.target.value)}
                 disabled={saving || loadingRecord}
-                className="min-w-0 rounded-md border border-ef-vien bg-white px-2 py-1 text-[13px] font-semibold text-ef-dam hover:border-ef-phu/50 focus-visible:outline-2 focus-visible:outline-ef-xanh disabled:opacity-50"
+                className="min-w-0 rounded-md border border-white bg-white px-2 py-1 text-[13px] font-semibold text-ef-dam hover:bg-emr-nen focus-visible:outline-2 focus-visible:outline-white disabled:opacity-50"
               >
                 {data.tuyChon.trang_thai.map((item) => (
                   <option key={item} value={item}>{item}</option>
@@ -737,14 +768,14 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
             </label>
 
             <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-              <button type="button" aria-label="Báo cáo y tế" className={`${BTN_OUTLINE} whitespace-nowrap`} onClick={() => setShowReport(true)}>
+              <button type="button" aria-label="Báo cáo y tế" className={`${BTN_TRANG} whitespace-nowrap`} onClick={() => setShowReport(true)}>
                 <span className="sm:hidden">BCYT</span>
                 <span className="hidden sm:inline">Báo cáo y tế</span>
               </button>
               <MenuNho
                 len
                 title="In phiếu khám hoặc đơn thuốc"
-                className={`${BTN_OUTLINE} inline-flex items-center gap-1 whitespace-nowrap`}
+                className={`${BTN_PHU} inline-flex items-center gap-1 whitespace-nowrap`}
                 nhan={<><Printer size={15} aria-hidden="true" /> In <ChevronDown size={14} aria-hidden="true" /></>}
               >
                 {(dong) => (
@@ -764,10 +795,10 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
                   </>
                 )}
               </MenuNho>
-              <button type="button" title="Lưu phiếu, chỉ định và đơn thuốc" className={`${BTN_CHINH} inline-flex items-center justify-center gap-2 whitespace-nowrap sm:min-w-28`} onClick={save} disabled={saving || loadingRecord || khoa}>
+              <button type="button" title="Lưu phiếu, chỉ định và đơn thuốc" className={`${BTN_LUU} inline-flex items-center justify-center gap-2 whitespace-nowrap px-4 py-2 text-sm sm:min-w-36`} onClick={save} disabled={saving || loadingRecord || khoa}>
                 {saving ? "Đang lưu…" : "Lưu"}
                 {conXem > 0 && (
-                  <span className="rounded-full bg-xem-nhat px-2 py-px text-[11px] font-semibold text-xem" title="Số chỗ cần xem lại (AI chưa chắc hoặc thuốc cần chọn đúng), bác sĩ nên xem lại trước khi Lưu">
+                  <span className="rounded-full bg-white px-2 py-px text-[11px] font-semibold text-xem" title="Số chỗ cần xem lại (AI chưa chắc hoặc thuốc cần chọn đúng), bác sĩ nên xem lại trước khi Lưu">
                     {conXem}
                     <span className="hidden sm:inline"> cần xem lại</span>
                   </span>
@@ -777,7 +808,7 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
                 type="button"
                 aria-label="Lên đầu trang"
                 title="Lên đầu trang"
-                className={`${BTN_OUTLINE} hidden sm:block`}
+                className={`${BTN_TRANG} hidden sm:block`}
                 onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
               >
                 <ArrowUp size={16} aria-hidden="true" />

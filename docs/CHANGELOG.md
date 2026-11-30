@@ -4,6 +4,16 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Giao diện quen mắt EMR, bước 3-4: thanh app, thanh bệnh nhân, thanh đáy
+- **Loại:** Giao diện
+- **Thay đổi:**
+  - `Header.tsx`: cạnh tên bác sĩ có icon `MapPin` và địa điểm; `PHONG_KHAM_GIA` (`demo-actor.ts`) đổi thành "Times City (OPD - Liên chuyên khoa)".
+  - `ThanhBenhNhan.tsx`: giới tính thành khối màu đặc chữ trắng (Nữ `emr-nu`, Nam `emr-nam`, tuổi để ngoài khối); chip dị ứng thành khối `ef-do` đặc chữ trắng, hover đậm hơn, vẫn bấm mở popover. `EformHeader.tsx`: "Xem LSKB" thành nút đặc `emr-phu` chữ trắng.
+  - Thanh đáy eForm (`EformScreen.tsx`): nền `emr-day`; Quay lại, Báo cáo y tế, Lên đầu trang là nút trắng (`BTN_TRANG`), In ▾ xanh ngọc (`BTN_PHU`), Lưu cam rộng hơn (`BTN_LUU`, `sm:min-w-36`, huy hiệu "N cần xem lại" nền trắng). Thêm 3 hằng nút trong `fields.tsx`, `BTN_CHINH` giữ nguyên.
+  - Trạng thái lượt khám: màn cao ≥ 760px và rộng ≥ md (variant `tall` trong `globals.css`) hiện hàng nút hình viên thuốc phía trên (đang chọn màu cam, `aria-pressed`), "Chuyển cấp cứu" và "Không khám" tách nhóm cuối bằng vạch ngăn; màn thấp/hẹp giữ ô chọn ▾ trên hàng thao tác. Hai trạng thái rủi ro hỏi lại bằng `window.confirm` (cả ở nút lẫn ô chọn). Toast nâng lên `bottom-32` khi thanh đáy 2 hàng.
+- **Lý do:** bác sĩ nhìn giống EMR Vinmec quen dùng; chỉ đổi vỏ, không đổi luồng hay dữ liệu.
+- **Kiểm tra:** `npm test` 551 pass/0 fail, `npm run lint` 0 lỗi/6 cảnh báo, `tsc --noEmit` sạch. Chưa xem trên trình duyệt.
+
 ### Giao diện quen mắt EMR, bước 1-2: bảng màu và thân phiếu
 - **Loại:** Giao diện
 - **Thay đổi:**

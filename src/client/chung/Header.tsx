@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { Settings } from "lucide-react";
+import { MapPin, Settings } from "lucide-react";
 import { PopupMenu } from "@/client/visit/PopupMenu";
 
 // `cungNhom`: các đường dẫn con coi như đang ở mục này (lượt khám, phiếu khám, hồ sơ bệnh nhân đều đi từ Lịch khám).
@@ -77,8 +77,10 @@ export function Header({ provider, doctorName, room }: Props) {
         </Link>
       </nav>
       <div className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-[13px]">
-          <strong className="font-semibold">{doctorName}</strong> · {room}
+        <span className="flex items-center gap-1.5 text-[13px]">
+          <strong className="font-semibold">{doctorName}</strong>
+          <MapPin size={14} aria-hidden="true" className="text-emr-muc" />
+          <span>{room}</span>
         </span>
         <span className="rounded border border-gray-200 px-1.5 py-px text-[11px] text-muted">Dữ liệu giả lập</span>
         <PopupMenu

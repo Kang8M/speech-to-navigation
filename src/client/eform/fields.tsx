@@ -9,6 +9,11 @@ import type { Nguon } from "@/shared/eform/types";
 // Kiểu nút và ô nhập dùng chung cho cả trang eForm
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ef-xanh";
 export const BTN_OUTLINE = `rounded-md border border-ef-vien bg-white px-2.5 py-1 text-[13px] font-medium text-ef-chu hover:border-ef-phu/50 hover:bg-ef-nen disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`;
+const NUT_DAC = `rounded-md px-2.5 py-1 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white`;
+/** Nút trên thanh đáy nền xanh đậm (kiểu EMR): trắng, xanh ngọc, cam. Viền focus trắng để thấy rõ trên nền xanh. */
+export const BTN_TRANG = `${NUT_DAC} border border-white bg-white text-ef-chu hover:bg-emr-nen`;
+export const BTN_PHU = `${NUT_DAC} bg-emr-phu text-white hover:brightness-90`;
+export const BTN_LUU = `${NUT_DAC} bg-emr-luu text-emr-luu-chu hover:brightness-95`;
 export const BTN_AI = `rounded-md border border-tim-vien bg-white px-2.5 py-1 text-[13px] font-medium text-tim hover:bg-tim-nhat disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`;
 export const BTN_CHINH = `rounded-md bg-ef-xanh px-4 py-2 text-sm font-semibold text-white hover:bg-ef-dam disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS}`;
 /** Bảng trong phiếu: đầu bảng xám nhạt, chỉ kẻ ngang */

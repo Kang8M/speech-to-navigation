@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 /* Giá trị màu được bơm vào :root từ config/theme.json (xem src/app/layout.tsx) */
+/* Màn đủ cao và đủ rộng: thanh đáy eForm hiện 2 hàng (hàng trạng thái dạng viên thuốc). */
+@custom-variant tall (@media (min-height: 760px) and (min-width: 768px));
+
 @theme inline {
   --color-primary: var(--primary);
   --color-accent: var(--accent);

@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkles, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { MO_PHONG, useEform } from "@/client/eform/EformContext";
 import {
@@ -83,11 +84,11 @@ function KhamChuyenKhoa() {
       rows={4}
       actions={
         <button type="button" className={BTN_AI} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
-          ✨ Gợi ý mẫu câu
+          <Sparkles className="inline size-[1em] align-[-0.125em]" /> Gợi ý mẫu câu
         </button>
       }
     >
-      {choTrong > 0 && <p className="mt-1 text-xs text-xem">⚠ Còn {choTrong} chỗ [ ] chưa chọn, cần điền kết quả khám thực tế.</p>}
+      {choTrong > 0 && <p className="mt-1 text-xs text-xem"><TriangleAlert className="inline size-[1em] align-[-0.125em]" /> Còn {choTrong} chỗ [ ] chưa chọn, cần điền kết quả khám thực tế.</p>}
       {open && <MauCauPanel />}
     </TextBox>
   );

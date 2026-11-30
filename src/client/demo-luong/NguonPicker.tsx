@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { canonicalizeAudioBlob, isCanonicalPcm16Wav } from "@/lib/stt/audio";
 import type { KichBanTomTat } from "@/shared/demo-luong/types";
@@ -81,7 +82,7 @@ export function NguonPicker({ nguon, onNguon, kichBan, kbId, onKichBan, benhNhan
       )}
       {wav && nguon !== "kich_ban" && (
         <span className="text-[13px] font-medium text-on-accent">
-          ✓ Sẵn sàng: {wav.ten === "micro" ? `bản thu ${wav.giay ?? 0} giây` : wav.ten}
+          <Check className="inline size-[1em] align-[-0.125em]" /> Sẵn sàng: {wav.ten === "micro" ? `bản thu ${wav.giay ?? 0} giây` : wav.ten}
         </span>
       )}
     </div>

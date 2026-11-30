@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -92,13 +93,13 @@ export function DashboardScreen({ initialData, initialView }: Props) {
 
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Chọn ngày">
         <Link href={dashboardHref(shiftClinicDate(date, -1), view)} className={BTN} aria-label="Ngày trước">
-          ‹ Ngày trước
+          <ChevronLeft className="inline size-[1em] align-[-0.125em]" /> Ngày trước
         </Link>
         <button type="button" className={BTN} onClick={() => goTo(toClinicDate(new Date().toISOString()))}>
           Hôm nay
         </button>
         <Link href={dashboardHref(shiftClinicDate(date, 1), view)} className={BTN} aria-label="Ngày sau">
-          Ngày sau ›
+          Ngày sau <ChevronRight className="inline size-[1em] align-[-0.125em]" />
         </Link>
         <label className="flex items-center gap-1.5 text-[13px] text-ink">
           Chọn ngày

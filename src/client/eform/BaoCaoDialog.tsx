@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useEform } from "@/client/eform/EformContext";
 import { BTN_OUTLINE, SourceBadge } from "@/client/eform/fields";
@@ -70,7 +71,7 @@ export function BaoCaoDialog({ onClose }: { onClose: () => void }) {
               </div>
               <p className="whitespace-pre-wrap">{field.value || <span className="text-ef-phu">(trống)</span>}</p>
               {demChoTrong(field.value) > 0 && (
-                <p className="text-xs text-xem">⚠ Còn {demChoTrong(field.value)} chỗ [ ] chưa chọn, sẽ đi thẳng vào báo cáo nếu không sửa.</p>
+                <p className="text-xs text-xem"><TriangleAlert className="inline size-[1em] align-[-0.125em]" /> Còn {demChoTrong(field.value)} chỗ [ ] chưa chọn, sẽ đi thẳng vào báo cáo nếu không sửa.</p>
               )}
             </div>
           );

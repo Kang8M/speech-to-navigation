@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkles } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { MO_PHONG, useEform } from "@/client/eform/EformContext";
 import { BTN_AI, BTN_CHINH, BTN_OUTLINE } from "@/client/eform/fields";
@@ -76,7 +77,7 @@ export function GoiChiDinh({ rows, onAdd }: { rows: DongChiDinh[]; onAdd: (rows:
 
           {hop.length > 0 && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-tim-vien bg-tim-nhat/60 px-3 py-2">
-              <span className="font-semibold text-tim">✨ Gói hợp chẩn đoán {[...new Set(hop.map((item) => item.hop))].join(", ")}:</span>
+              <span className="font-semibold text-tim"><Sparkles className="inline size-[1em] align-[-0.125em]" /> Gói hợp chẩn đoán {[...new Set(hop.map((item) => item.hop))].join(", ")}:</span>
               {hop.map(({ goi }) => (
                 <button key={goi.ma} type="button" className={BTN_AI} onClick={() => setXem(goi)}>
                   {tenGoi(goi)} ({goi.dichVu.length})
@@ -99,7 +100,7 @@ export function GoiChiDinh({ rows, onAdd }: { rows: DongChiDinh[]; onAdd: (rows:
                     <span className="block font-medium">{tenGoi(goi)}</span>
                     <span className="text-xs text-ef-phu">
                       {goi.dichVu.length} dịch vụ · {goi.loai === "ca_nhan" ? "cá nhân" : "chia sẻ"}
-                      {maHop && <span className="font-semibold text-tim"> · ✨ hợp {maHop}</span>}
+                      {maHop && <span className="font-semibold text-tim"> · <Sparkles className="inline size-[1em] align-[-0.125em]" /> hợp {maHop}</span>}
                     </span>
                   </button>
                 </li>

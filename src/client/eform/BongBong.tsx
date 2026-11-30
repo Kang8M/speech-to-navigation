@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tim";
@@ -86,10 +87,11 @@ export function BongBong({ children, dangGhi }: { children: ReactNode; dangGhi: 
           <button
             type="button"
             aria-label="Đóng trợ lý"
+            title="Đóng trợ lý"
             className={`ml-auto rounded px-1.5 text-base leading-none text-ef-phu hover:text-ef-chu ${FOCUS}`}
             onClick={() => doiTrangThai(false)}
           >
-            ×
+            <X className="size-4" aria-hidden />
           </button>
         </div>
         <div className="flex flex-col gap-3 p-3">{children}</div>
@@ -104,7 +106,7 @@ export function BongBong({ children, dangGhi }: { children: ReactNode; dangGhi: 
         className={`relative flex h-12 w-12 items-center justify-center rounded-full bg-tim text-lg text-white shadow-lg hover:opacity-90 ${FOCUS}`}
         onClick={() => doiTrangThai(!moRef.current)}
       >
-        <span aria-hidden>✨</span>
+        <Sparkles className="size-5" aria-hidden />
         {dangGhi && (
           <span className="absolute right-0.5 top-0.5 h-3 w-3 rounded-full border-2 border-white bg-ef-do" role="img" aria-label="Đang ghi âm" />
         )}

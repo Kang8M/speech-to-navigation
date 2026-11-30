@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Play } from "lucide-react";
 import type { DemoPhieu } from "@/shared/demo-luong/types";
 import { BTN_CHINH } from "@/client/eform/fields";
 import { FOCUS, gioVN, tongDaChe } from "./hien-thi";
@@ -33,14 +34,14 @@ export function SessionBar({ sessions, dangXem, coBanTho, onChon, onGhi, dangCha
                 title={`Lưu lúc ${gioVN(s.at)} · đã che ${tongDaChe(s.counts)} mục${coBanTho(s.sequence) ? "" : " · bản thô không còn trong bộ nhớ"}`}
                 className={`rounded-full border px-3 py-1 text-[13px] font-semibold ${FOCUS} ${chon ? "border-ef-xanh bg-ef-xanh text-white" : "border-accent/60 bg-accent/10 text-ef-dam hover:bg-accent/20"}`}
               >
-                Phiên {s.sequence} ✓
+                Phiên {s.sequence} <Check className="inline size-[1em] align-[-0.125em]" />
               </button>
             </span>
           );
         })}
         <span aria-hidden className="text-ef-phu">·</span>
         <button type="button" onClick={onGhi} disabled={dangChay || khoaGhi} className={BTN_CHINH}>
-          {dangChay ? "Đang chạy luồng…" : "▶ Ghi phiên mới"}
+          {dangChay ? "Đang chạy luồng…" : <><Play className="inline size-[1em] align-[-0.125em] fill-current" /> Ghi phiên mới</>}
         </button>
         {dangXem !== null && (
           <button type="button" onClick={() => onChon(null)} className={`text-[13px] font-medium text-ef-xanh underline-offset-2 hover:underline ${FOCUS}`}>

@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { formatGender, formatOptionalClinicDate } from "@/shared/clinic/format";
 import { ageAt } from "@/shared/clinic/schedule";
@@ -29,7 +30,7 @@ export function PatientScreen({ data, returnTo, referenceDate }: Props) {
   return (
     <main className="mx-auto w-full max-w-5xl space-y-5 px-4 py-5">
       <Link href={returnTo} className="inline-block text-[13px] text-primary hover:underline">
-        ← Về dashboard
+        <ArrowLeft className="inline size-[1em] align-[-0.125em]" /> Về dashboard
       </Link>
 
       <section aria-labelledby="patient-name" className="rounded border border-gray-300 bg-white p-4">

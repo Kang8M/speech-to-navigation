@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import type { ClinicalExtraction } from "@/shared/clinical/api";
 import type { DemoFieldSource, DemoPhieu } from "@/shared/demo-luong/types";
@@ -33,7 +34,7 @@ function XungDot({ nguon }: { nguon: DemoFieldSource | undefined }) {
   if (!nguon?.xung_dot) return null;
   return (
     <p className="mt-1 rounded border border-xem/40 bg-xem-nhat px-2 py-1 text-[13px] text-xem">
-      ⚠ Phiên {nguon.xung_dot.phien} nói khác: {nguon.xung_dot.gia_tri_ai}
+      <TriangleAlert className="inline size-[1em] align-[-0.125em]" /> Phiên {nguon.xung_dot.phien} nói khác: {nguon.xung_dot.gia_tri_ai}
     </p>
   );
 }
@@ -101,7 +102,7 @@ export function DemoPhieuPanel({ phieu, cheDo, thaoTac, banChay, onLuu, onDuyet,
       </header>
       <div className="flex-1 space-y-3 px-4 py-3">
         <p className={`rounded px-2 py-1 text-[13px] font-semibold ${phieu.duyet ? "bg-accent/15 text-on-accent" : "bg-xem-nhat text-xem"}`}>
-          {phieu.duyet ? `✓ Đã duyệt lúc ${gioVN(phieu.duyet.luc)} · ${phieu.duyet.boi}` : "Nháp — AI điền sẵn, chờ bác sĩ duyệt"}
+          {phieu.duyet ? <><Check className="inline size-[1em] align-[-0.125em]" /> Đã duyệt lúc {gioVN(phieu.duyet.luc)} · {phieu.duyet.boi}</> : "Nháp — AI điền sẵn, chờ bác sĩ duyệt"}
         </p>
         {hien.map(o => {
           const nguon = phieu.sources[o.id];
@@ -111,7 +112,7 @@ export function DemoPhieuPanel({ phieu, cheDo, thaoTac, banChay, onLuu, onDuyet,
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[13px] font-semibold text-ef-chu">{o.nhan}</span>
                 <NhanNguon nguon={nguon} />
-                {f[o.id]?.nguon === "xem" && <span className="rounded-full bg-xem-nhat px-2 py-px text-[11px] font-semibold text-xem ring-1 ring-xem/40">⚠ cần xem lại</span>}
+                {f[o.id]?.nguon === "xem" && <span className="rounded-full bg-xem-nhat px-2 py-px text-[11px] font-semibold text-xem ring-1 ring-xem/40"><TriangleAlert className="inline size-[1em] align-[-0.125em]" /> cần xem lại</span>}
               </div>
               {nhap ? (
                 <textarea
@@ -151,7 +152,7 @@ export function DemoPhieuPanel({ phieu, cheDo, thaoTac, banChay, onLuu, onDuyet,
                   <span>{d.ten}{d.ben && BEN[d.ben] ? ` · ${BEN[d.ben]}` : ""}</span>
                   {d.ma ? <span className="rounded bg-ef-nen px-1.5 py-px font-mono text-[12px] text-ef-dam" title="Mã gán bởi bộ khớp danh mục">{d.ma}</span>
                     : <span className="rounded-full bg-xem-nhat px-2 py-px text-[11px] font-semibold text-xem">chưa khớp danh mục</span>}
-                  {d.nguon === "xem" && <span className="rounded-full bg-xem-nhat px-2 py-px text-[11px] font-semibold text-xem ring-1 ring-xem/40">⚠ cần xem lại</span>}
+                  {d.nguon === "xem" && <span className="rounded-full bg-xem-nhat px-2 py-px text-[11px] font-semibold text-xem ring-1 ring-xem/40"><TriangleAlert className="inline size-[1em] align-[-0.125em]" /> cần xem lại</span>}
                 </li>
               ))}
             </ul>

@@ -1,5 +1,6 @@
 "use client";
 
+import { Lock } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getPatient } from "@/client/clinic/api";
 import { docPhieu, duyetPhieu, listKichBan, luuBanSua, streamDemoFlow, taoPhieu, xoaDuLieuDemo } from "@/client/demo-luong/api";
@@ -240,7 +241,7 @@ export function DemoLuongScreen() {
         />
         {cheDo === "bac_si" && (
           <p className="rounded-lg border border-accent/50 bg-accent/10 px-4 py-2.5 text-[17px] font-semibold text-on-accent">
-            🔒 Thông tin định danh không rời máy chủ bệnh viện
+            <Lock className="inline size-[1em] align-[-0.125em]" /> Thông tin định danh không rời máy chủ bệnh viện
             <span className="ml-2 text-sm font-normal text-ef-phu">Máy chủ tự che trước khi đưa cho AI; bác sĩ chỉ duyệt phiếu.</span>
           </p>
         )}

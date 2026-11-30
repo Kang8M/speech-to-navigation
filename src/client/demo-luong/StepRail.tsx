@@ -1,5 +1,7 @@
 "use client";
 
+import { Check, ChevronDown, ChevronRight, ChevronUp, X } from "lucide-react";
+import type { ReactNode } from "react";
 import { isDemoError, type DemoStep } from "@/shared/demo-luong/types";
 import { BUOC, FOCUS, TEN_LY_DO_CHAN, type BuocView, type CheDo, type SuKienLuot } from "./hien-thi";
 
@@ -12,9 +14,9 @@ const KHUNG: Record<BuocView["trang_thai"], string> = {
   bo_qua: "border-ef-vien bg-ef-nen text-ef-phu",
 };
 
-function trangThai(v: BuocView): string {
+function trangThai(v: BuocView): ReactNode {
   const ms = v.ms === null ? "" : ` · ${v.ms} ms`;
-  return { cho: "Chờ", dang: "Đang chạy…", xong: `✓ Xong${ms}`, bi_chan: `✕ Bị chặn${ms}`, loi: "✕ Lỗi", bo_qua: "Không gửi AI" }[v.trang_thai];
+  return { cho: "Chờ", dang: "Đang chạy…", xong: <><Check className="inline size-[1em] align-[-0.125em]" /> Xong{ms}</>, bi_chan: <><X className="inline size-[1em] align-[-0.125em]" /> Bị chặn{ms}</>, loi: <><X className="inline size-[1em] align-[-0.125em]" /> Lỗi</>, bo_qua: "Không gửi AI" }[v.trang_thai];
 }
 
 /** Một dòng ghi chú dưới trạng thái của từng ô. */
@@ -62,13 +64,13 @@ export function StepRail({ steps, events, cheDo, open, onToggle }: {
               <button type="button" aria-expanded={open === b.id} onClick={() => onToggle(b.id)}
                 className={`${lop} ${FOCUS} hover:shadow-sm ${open === b.id ? "ring-2 ring-ef-xanh/40" : ""}`}>
                 {noiDung}
-                <span className="mt-1 block text-[11px] font-semibold text-ef-xanh">{open === b.id ? "▲ Ẩn chi tiết" : "▼ Xem chi tiết"}</span>
+                <span className="mt-1 block text-[11px] font-semibold text-ef-xanh">{open === b.id ? <><ChevronUp className="inline size-[1em] align-[-0.125em]" /> Ẩn chi tiết</> : <><ChevronDown className="inline size-[1em] align-[-0.125em]" /> Xem chi tiết</>}</span>
               </button>
             ) : (
               <div className={lop} aria-live="polite">{noiDung}</div>
             )}
             {i < BUOC.length - 1 && (
-              <span aria-hidden className="absolute -right-3 top-1/2 z-10 hidden -translate-y-1/2 text-ef-phu md:block">▶</span>
+              <span aria-hidden className="absolute -right-3 top-1/2 z-10 hidden -translate-y-1/2 text-ef-phu md:block"><ChevronRight className="size-4" /></span>
             )}
           </li>
         );

@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { encodePcm16WavFromChunks } from "@/lib/stt/audio";
 import { openBrowserMicPipeline, type MicPipeline } from "@/lib/stt/microphone";
@@ -125,7 +126,7 @@ export function DangKyGiong() {
 
       <section aria-label="Trạng thái" className={`flex flex-wrap items-center gap-3 rounded-lg border p-4 ${daDangKy ? "border-emerald-200 bg-emerald-50" : "border-gray-200 bg-white"}`}>
         <span aria-hidden="true" className={`grid h-10 w-10 place-items-center rounded-full ${daDangKy ? "bg-emerald-600 text-white" : "bg-gray-100 text-muted"}`}>
-          {daDangKy ? "✓" : <MicIcon className="h-5 w-5" />}
+          {daDangKy ? <Check className="h-5 w-5" /> : <MicIcon className="h-5 w-5" />}
         </span>
         <div className="min-w-0 flex-1">
           <p className="font-medium text-ink">{pha === "dang-tai" ? "Đang kiểm tra…" : daDangKy ? "Đã đăng ký giọng" : "Chưa đăng ký giọng"}</p>

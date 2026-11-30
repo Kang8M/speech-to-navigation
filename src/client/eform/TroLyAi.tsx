@@ -1,5 +1,6 @@
 "use client";
 
+import { Check, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { MicButton } from "@/client/chung/MicButton";
 import { ClinicalChanges } from "@/client/eform/ClinicalChanges";
@@ -216,7 +217,7 @@ export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onOpenTab, soChiDi
   return (
     <aside className="flex flex-col rounded-xl border border-tim-vien bg-white text-[13px] shadow-[0_1px_2px_rgba(26,37,51,0.06)]">
       <div className="space-y-2 border-b border-tim-vien/60 bg-tim-nhat px-4 py-3">
-        <h2 className="text-[15px] font-semibold text-tim">✨ Trợ lý lâm sàng</h2>
+        <h2 className="text-[15px] font-semibold text-tim"><Sparkles className="inline size-[1em] align-[-0.125em]" /> Trợ lý lâm sàng</h2>
         <p className="text-xs text-ef-phu">Nhập nội dung. Máy chủ tự che thông tin nhận dạng (R1–R14) rồi mới tạo bản nháp; bác sĩ chọn từng đề xuất để duyệt.</p>
       </div>
       {!bridge ? (
@@ -261,7 +262,7 @@ export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onOpenTab, soChiDi
             <p>Tự che thêm {check.auto_masked.length} mục còn sót (không cần sửa tay):</p>
             <ul className="list-disc space-y-0.5 pl-4">{check.auto_masked.map((item, index) => <li key={index}>{TEN_LY_DO_CHAN[item.reason] ?? item.reason}{item.excerpt ? <>: <code className="break-all rounded bg-white px-1">{item.excerpt}</code></> : null}</li>)}</ul>
           </div>}
-          <p className="text-xs text-ef-phu">{check.dong_y.trang_thai ? `Đồng ý AI: ✓ (lúc tiếp đón, ${gioVN(check.dong_y.luc)})` : "Đồng ý AI: ✗ — chỉ chạy bộ tách trên máy chủ"}</p>
+          <p className="text-xs text-ef-phu">{check.dong_y.trang_thai ? <>Đồng ý AI: <Check className="inline size-[1em] align-[-0.125em]" /> (lúc tiếp đón, {gioVN(check.dong_y.luc)})</> : <>Đồng ý AI: <X className="inline size-[1em] align-[-0.125em]" /> — chỉ chạy bộ tách trên máy chủ</>}</p>
           <p className="text-xs text-ef-phu">{nhanNer(check.ner)}</p>
           {privacyReviewRisks(check.preview).includes("rare_disease_review") && <p role="status" className="text-xs text-ef-phu">Có nhắc bệnh hiếm: tuổi, giới, thời điểm và bệnh hiếm ghép lại vẫn có thể nhận ra người bệnh; hệ thống không tự xóa chẩn đoán.</p>}
         </section>}

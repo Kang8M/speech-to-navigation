@@ -1,5 +1,6 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEform } from "@/client/eform/EformContext";
 import { moTaLieu, tongSoLuong } from "@/shared/eform/don-thuoc";
@@ -113,7 +114,7 @@ export function BanIn({ loai, chiDinh, donThuoc, trangThai, summary, followUpTex
           <Muc nhan="Mã lượt khám">{ca.ma_luot_kham}</Muc>
           <Muc nhan="Thời gian khám">{ngayGio(v("thoi_gian_kham"))}</Muc>
         </div>
-        {ca.canh_bao_di_ung && <p className="mt-1 font-bold">⚠ Cảnh báo dị ứng: {ca.canh_bao_di_ung}</p>}
+        {ca.canh_bao_di_ung && <p className="mt-1 font-bold"><TriangleAlert className="inline size-[1em] align-[-0.125em]" /> Cảnh báo dị ứng: {ca.canh_bao_di_ung}</p>}
         {diUng && <p className="mt-1">Dị ứng (ghi nhận trong hồ sơ): {diUng}</p>}
         <div className="mt-2 space-y-1">
           <Muc nhan={chanDoan.nhan}>{[nhanIcd(chanDoan.ma, data.icd10), chanDoan.moTa].filter(Boolean).join(". ")}</Muc>
@@ -168,7 +169,7 @@ export function BanIn({ loai, chiDinh, donThuoc, trangThai, summary, followUpTex
         <Muc nhan="Thời gian khám">{ngayGio(v("thoi_gian_kham"))}</Muc>
         <Muc nhan="Trạng thái">{trangThai}</Muc>
       </div>
-      {ca.canh_bao_di_ung && <p className="mt-1 font-bold">⚠ Cảnh báo dị ứng: {ca.canh_bao_di_ung}</p>}
+      {ca.canh_bao_di_ung && <p className="mt-1 font-bold"><TriangleAlert className="inline size-[1em] align-[-0.125em]" /> Cảnh báo dị ứng: {ca.canh_bao_di_ung}</p>}
       <p className="mt-1">
         <span className="font-semibold">Sinh hiệu: </span>
         Mạch {sh.mach} l/ph · Nhiệt độ {sh.nhiet_do} °C · HA {sh.ha_tam_thu}/{sh.ha_tam_truong} mmHg · SpO2 {sh.spo2}% · Nhịp thở{" "}

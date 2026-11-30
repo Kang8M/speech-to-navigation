@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { StatusBadge } from "@/client/clinic/status";
 import { formatClinicDateTimeLenient } from "@/shared/clinic/format";
@@ -53,13 +54,13 @@ export function EncounterHistory({ patientId, items }: { patientId: string; item
       {pageCount > 1 && (
         <nav aria-label="Phân trang lịch sử khám" className="flex items-center justify-between gap-2 pt-1 text-[13px]">
           <button type="button" disabled={page === 1} onClick={() => setRequestedPage(page - 1)} className={PAGE_BTN}>
-            ‹ Trước
+            <ChevronLeft className="inline size-[1em] align-[-0.125em]" /> Trước
           </button>
           <span className="tabular-nums text-muted" aria-live="polite">
             Trang {page}/{pageCount} · {items.length} phiếu
           </span>
           <button type="button" disabled={page === pageCount} onClick={() => setRequestedPage(page + 1)} className={PAGE_BTN}>
-            Sau ›
+            Sau <ChevronRight className="inline size-[1em] align-[-0.125em]" />
           </button>
         </nav>
       )}

@@ -64,7 +64,7 @@ function DateField({ id, label, type }: { id: string; label: string; type: "date
   const { get, edit } = useEform();
   const field = get(id);
   return (
-    <label id={anchorId(id)} className="block scroll-mt-44">
+    <label id={anchorId(id)} className="block scroll-mt-36">
       <span className="mb-1 block">
         <FieldLabel id={id} label={label} nguon={field.nguon} />
       </span>
@@ -108,7 +108,7 @@ function DanhGiaChung() {
 
   return (
     <Section title="1. Đánh giá chung">
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <DateField id="thoi_gian_kham" label="Thời gian khám" type="datetime-local" />
         <ReadonlyItem label="Bác sĩ khám" value={ca.bac_si_kham} />
         <ReadonlyItem label="Phòng khám" value={ca.phong_kham} />
@@ -129,7 +129,7 @@ function DanhGiaChung() {
         )}
       </TextBox>
 
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         <RadioField id="di_ung" label="Tiền sử dị ứng" options={["Có", "Không", "Không xác định"]} />
         {diUng.value === "Có" && (
           <>
@@ -261,7 +261,7 @@ function DieuTri() {
     <Section title="2. Điều trị">
       <TextBox id="huong_dieu_tri" label="Hướng điều trị" bcyt actions={<ThuVienButton id="huong_dieu_tri" />} />
       <TextBox id="loi_dan" label="Lời dặn & theo dõi" bcyt actions={<ThuVienButton id="loi_dan" />} />
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2">
         <RadioField id="hen_tai_kham" label="Hẹn tái khám" options={CO_KHONG} />
         {get("hen_tai_kham").value === "Có" && <DateField id="ngay_tai_kham" label="Ngày tái khám" type="date" />}
       </div>
@@ -275,8 +275,8 @@ function ThongTinKhac({ noiSoiEnabled }: { noiSoiEnabled: boolean }) {
   const uyQuyen = get("bs_uy_quyen");
   const noiSoi = get("chuyen_noi_soi");
   return (
-    <Section title="3. Thông tin khác">
-      <div className="grid gap-4 md:grid-cols-2">
+    <Section title="3. Thông tin khác" defaultOpen={false}>
+      <div className="grid gap-3 md:grid-cols-2">
         <ReadonlyItem label="Bác sĩ chính" value={data.ca.bac_si_chinh} />
         <div>
           <div className="mb-1 text-[13px] font-semibold text-ef-chu">Bác sĩ được ủy quyền</div>
@@ -301,7 +301,7 @@ function ThongTinKhac({ noiSoiEnabled }: { noiSoiEnabled: boolean }) {
         </label>
         {!noiSoiEnabled && <p className="mt-1 text-xs text-ef-phu">Chỉ hoạt động khi trạng thái là &quot;Chờ KQ CLS&quot;.</p>}
       </div>
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-3">
         <RadioField id="xn_benh_tat" label="Xác nhận bệnh tật" options={CO_KHONG} />
         <RadioField id="xn_bhxh" label="Xác nhận nghỉ việc hưởng BHXH" options={CO_KHONG} />
         <RadioField id="xn_me" label="Xác nhận người mẹ không đủ sức khỏe chăm sóc con" options={CO_KHONG} />

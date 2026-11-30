@@ -64,7 +64,7 @@ export function StepRail({ steps, events, cheDo, open, onToggle }: {
               <button type="button" aria-expanded={open === b.id} onClick={() => onToggle(b.id)}
                 className={`${lop} ${FOCUS} hover:shadow-sm ${open === b.id ? "ring-2 ring-ef-xanh/40" : ""}`}>
                 {noiDung}
-                <span className="mt-1 block text-[11px] font-semibold text-ef-xanh">{open === b.id ? <><ChevronUp className="inline size-[1em] align-[-0.125em]" /> Ẩn chi tiết</> : <><ChevronDown className="inline size-[1em] align-[-0.125em]" /> Xem chi tiết</>}</span>
+                <span className="mt-1 block text-xs font-semibold text-ef-xanh">{open === b.id ? <><ChevronUp className="inline size-[1em] align-[-0.125em]" /> Ẩn chi tiết</> : <><ChevronDown className="inline size-[1em] align-[-0.125em]" /> Xem chi tiết</>}</span>
               </button>
             ) : (
               <div className={lop} aria-live="polite">{noiDung}</div>

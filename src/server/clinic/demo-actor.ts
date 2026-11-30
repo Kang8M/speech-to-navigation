@@ -19,7 +19,7 @@ export function getClinicActor(): ClinicActor {
 }
 
 /** Phòng khám hiển thị trên thanh app. Dữ liệu giả: chưa có nguồn phòng khám thật trong prototype. */
-export const PHONG_KHAM_GIA = "Phòng khám TMH & Liên chuyên khoa";
+export const PHONG_KHAM_GIA = "Times City (OPD - Liên chuyên khoa)";
 
 /** Tên bác sĩ demo (từ `data/clinic/directory-demo.json`) và phòng giả, để hiển thị trên thanh app. */
 export function getClinicActorDisplay(): { doctorName: string; room: string } {

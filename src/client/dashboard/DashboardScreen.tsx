@@ -13,7 +13,6 @@ import type { DashboardData } from "@/shared/clinic/types";
 import { AppointmentList } from "./AppointmentList";
 import { DayCalendar } from "./DayCalendar";
 import { EncounterGroup, OtherEncounters } from "./EncounterGroup";
-import { StatusLegend } from "./StatusLegend";
 
 interface Props {
   initialData: DashboardData;
@@ -83,7 +82,7 @@ export function DashboardScreen({ initialData, initialView }: Props) {
   const open = (id: string) => router.push(visitHref(id, dashboardHref(date, view)));
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-4 px-4 pb-8 pt-4">
+    <main className="mx-auto w-full max-w-7xl space-y-3 px-4 pb-6 pt-3">
       <header className="space-y-1">
         <h1 className="text-[18px] font-bold text-emr-navy">Lịch khám</h1>
         <p className="text-[14px] text-ink">
@@ -113,7 +112,7 @@ export function DashboardScreen({ initialData, initialView }: Props) {
         <button type="button" className={`${BTN} ml-auto`} onClick={() => void refresh()} disabled={refreshing}>
           {refreshing ? "Đang làm mới…" : "Làm mới"}
         </button>
-        <span className="text-[11px] text-muted">Cập nhật lúc {formatClinicTime(data.fetchedAt)}</span>
+        <span className="text-xs text-muted">Cập nhật lúc {formatClinicTime(data.fetchedAt)}</span>
       </div>
 
       {refreshError && (
@@ -121,6 +120,37 @@ export function DashboardScreen({ initialData, initialView }: Props) {
           Không làm mới được: {refreshError} Đang hiển thị số liệu lúc {formatClinicTime(data.fetchedAt)}.
         </p>
       )}
+
+      <section aria-label="Lịch hẹn" className="space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold text-emr-navy">Lịch hẹn trong ngày</h2>
+          <div role="group" aria-label="Kiểu xem" className="flex">
+            {(
+              [
+                ["list", "Danh sách"],
+                ["calendar", "Lịch theo giờ"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={view === key}
+                onClick={() => changeView(key)}
+                className={`border border-gray-300 px-3 py-1 text-[13px] first:rounded-l-sm last:rounded-r-sm last:border-l-0 ${
+                  view === key ? "border-emr-navy bg-emr-navy font-semibold text-white" : "bg-white text-ink hover:bg-soft"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {view === "list" ? (
+          <AppointmentList items={data.appointments} onOpen={open} />
+        ) : (
+          <DayCalendar items={data.appointments} date={date} onOpen={open} />
+        )}
+      </section>
 
       <section aria-label="Số liệu lịch khám" className="space-y-3">
         <p className="text-[14px] text-ink">
@@ -153,39 +183,6 @@ export function DashboardScreen({ initialData, initialView }: Props) {
           emptyText="Không có ca nào còn dở từ ngày trước."
         />
       </section>
-
-      <section aria-label="Lịch hẹn" className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-bold text-emr-navy">Lịch hẹn trong ngày</h2>
-          <div role="group" aria-label="Kiểu xem" className="flex">
-            {(
-              [
-                ["list", "Danh sách"],
-                ["calendar", "Lịch theo giờ"],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={view === key}
-                onClick={() => changeView(key)}
-                className={`border border-gray-300 px-3 py-1 text-[13px] first:rounded-l-sm last:rounded-r-sm last:border-l-0 ${
-                  view === key ? "border-emr-navy bg-emr-navy font-semibold text-white" : "bg-white text-ink hover:bg-soft"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <StatusLegend />
-        {view === "list" ? (
-          <AppointmentList items={data.appointments} onOpen={open} />
-        ) : (
-          <DayCalendar items={data.appointments} date={date} onOpen={open} />
-        )}
-      </section>
-
     </main>
   );
 }

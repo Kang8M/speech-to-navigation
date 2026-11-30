@@ -26,7 +26,7 @@ export function AppointmentRow({ item, onOpen, showDate = false }: Props) {
       <span className="text-[13px] font-semibold tabular-nums text-emr-navy">{when}</span>
       <span className="min-w-0">
         <span className="block truncate text-[14px] font-semibold text-ink">{patient.full_name}</span>
-        <span className="block truncate text-[11px] text-muted">
+        <span className="block truncate text-xs text-muted">
           Mã lượt {appointment.id} · PID {patient.id}
         </span>
         <span className="block truncate text-[13px] text-ink">{appointment.content}</span>

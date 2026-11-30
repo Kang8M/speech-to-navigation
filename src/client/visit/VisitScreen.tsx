@@ -18,9 +18,9 @@ import { ThanhBenhNhan } from "@/client/chung/ThanhBenhNhan";
 import { PopupMenu } from "./PopupMenu";
 
 const BTN_PRIMARY =
-  "rounded-sm border border-emr-blue bg-emr-blue px-3 py-1.5 text-[13px] font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-gray-100 disabled:text-muted";
+  "rounded-sm border border-emr-blue bg-emr-blue px-3 py-1 text-[13px] font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-gray-100 disabled:text-muted";
 const BTN_PLAIN =
-  "rounded-sm border border-gray-300 bg-white px-3 py-1.5 text-[13px] text-ink hover:bg-soft disabled:cursor-wait disabled:opacity-60";
+  "rounded-sm border border-gray-300 bg-white px-3 py-1 text-[13px] text-ink hover:bg-soft disabled:cursor-wait disabled:opacity-60";
 const MENU_ITEM =
   "flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-[13px] text-ink hover:bg-soft focus-visible:bg-soft focus-visible:outline-none disabled:cursor-not-allowed disabled:text-muted disabled:hover:bg-transparent";
 
@@ -85,7 +85,7 @@ export function VisitScreen({ data, returnTo }: Props) {
       diUng={bar.allergy}
       sinhHieu={bar.vitals_line}
     />
-    <main className="mx-auto w-full max-w-5xl space-y-4 px-4 pb-8 pt-4">
+    <main className="mx-auto w-full max-w-5xl space-y-3 px-4 pb-6 pt-3">
       <Link href={returnTo} className="inline-flex items-center gap-0.5 text-[13px] text-primary hover:underline">
         <ChevronLeft size={16} aria-hidden="true" />
         Lịch khám
@@ -120,7 +120,7 @@ export function VisitScreen({ data, returnTo }: Props) {
                   {NHOM_PHIEU.map((nhom, i) => (
                     <Fragment key={nhom.id}>
                       <p
-                        className={`px-3 pb-0.5 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted ${i > 0 ? "mt-1 border-t border-gray-200" : ""}`}
+                        className={`px-3 pb-0.5 pt-2 text-xs font-semibold uppercase tracking-wide text-muted ${i > 0 ? "mt-1 border-t border-gray-200" : ""}`}
                       >
                         {nhom.ten}
                       </p>
@@ -136,7 +136,7 @@ export function VisitScreen({ data, returnTo }: Props) {
                             className={MENU_ITEM}
                           >
                             <span>{phieu.ten}</span>
-                            {!phieu.sanSang && <span className="shrink-0 text-[11px] text-muted">Sắp có</span>}
+                            {!phieu.sanSang && <span className="shrink-0 text-xs text-muted">Sắp có</span>}
                           </button>
                         );
                       })}
@@ -165,14 +165,14 @@ export function VisitScreen({ data, returnTo }: Props) {
           </div>
         </div>
 
-        {blockedReason !== "" && <p className="text-[12px] text-muted">{blockedReason}</p>}
+        {blockedReason !== "" && <p className="text-xs text-muted">{blockedReason}</p>}
         {createError !== "" && (
-          <p role="alert" className="text-[12px] text-[#a02622]">
+          <p role="alert" className="text-xs text-[#a02622]">
             {createError}
           </p>
         )}
         {creating && (
-          <p role="status" className="text-[12px] text-muted">
+          <p role="status" className="text-xs text-muted">
             Đang mở phiếu…
           </p>
         )}
@@ -180,11 +180,11 @@ export function VisitScreen({ data, returnTo }: Props) {
         {record === null ? (
           <p className="border border-dashed border-gray-300 bg-white px-3 py-4 text-[13px] text-muted">Chưa có phiếu</p>
         ) : (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border border-gray-300 bg-white px-3 py-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border border-gray-300 bg-white px-3 py-1.5">
             <span className="text-[14px] font-semibold text-ink">Phiếu khám ngoại trú</span>
             <StatusBadge item={item} />
             {record.updated_at !== null && (
-              <span className="text-[12px] text-muted">Sửa lần cuối {formatClinicDateTimeLenient(record.updated_at)}</span>
+              <span className="text-xs text-muted">Sửa lần cuối {formatClinicDateTimeLenient(record.updated_at)}</span>
             )}
             <Link href={eformHref(record.id)} className={`${BTN_PRIMARY} ml-auto`}>
               Tiếp tục

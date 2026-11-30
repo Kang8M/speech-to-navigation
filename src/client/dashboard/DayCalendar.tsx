@@ -46,7 +46,7 @@ export function DayCalendar({ items, date, onOpen }: Props) {
             className="absolute inset-x-0 border-t border-gray-200"
             style={{ top: (h - layout.startHour) * HOUR_PX }}
           >
-            <span className="absolute -left-11 -top-2 w-9 text-right text-[11px] tabular-nums text-muted">
+            <span className="absolute -left-11 -top-2 w-9 text-right text-xs tabular-nums text-muted">
               {String(h).padStart(2, "0")}:00
             </span>
           </div>
@@ -63,7 +63,7 @@ export function DayCalendar({ items, date, onOpen }: Props) {
               title={`${label}. ${appointment.content}`}
               data-estimated={b.estimated ? "true" : undefined}
               onClick={() => onOpen(appointment.id)}
-              className={`absolute overflow-hidden rounded-sm border border-l-4 px-1.5 py-0.5 text-left text-[12px] leading-tight hover:brightness-95 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-emr-blue data-[estimated=true]:border-b-dashed ${meta.badge} ${meta.bar}`}
+              className={`absolute overflow-hidden rounded-sm border border-l-4 px-1.5 py-0.5 text-left text-xs leading-tight hover:brightness-95 focus-visible:z-20 focus-visible:outline-2 focus-visible:outline-emr-blue data-[estimated=true]:border-b-dashed ${meta.badge} ${meta.bar}`}
               style={{
                 top: px(b.startMin),
                 height: Math.max(px(b.endMin) - px(b.startMin) - 2, 18),
@@ -74,7 +74,7 @@ export function DayCalendar({ items, date, onOpen }: Props) {
               <span className="block truncate font-semibold">
                 <span className="tabular-nums">{formatClinicTime(appointment.starts_at)}</span> {patient.full_name}
               </span>
-              <span className="block truncate text-[11px]">
+              <span className="block truncate text-xs">
                 {appointment.id} · {statusLabel(b.item)}
               </span>
             </button>
@@ -86,7 +86,7 @@ export function DayCalendar({ items, date, onOpen }: Props) {
             className="pointer-events-none absolute inset-x-0 z-10 border-t-2 border-[#c9302c]"
             style={{ top: px(nowMin) }}
           >
-            <span className="absolute -top-2.5 right-0 rounded-sm bg-[#c9302c] px-1 text-[11px] font-semibold text-white">
+            <span className="absolute -top-2.5 right-0 rounded-sm bg-[#c9302c] px-1 text-xs font-semibold text-white">
               Bây giờ {formatClinicTime(now)}
             </span>
           </div>
@@ -96,13 +96,13 @@ export function DayCalendar({ items, date, onOpen }: Props) {
         )}
       </div>
       {layout.hasEstimated && (
-        <p className="border-t border-gray-200 px-3 py-1.5 text-[11px] text-muted">
+        <p className="border-t border-gray-200 px-3 py-1.5 text-xs text-muted">
           Lịch không có giờ kết thúc được vẽ dài {DEFAULT_BLOCK_MINUTES} phút (viền dưới nét đứt). Đây chỉ là độ dài hiển
           thị, không phải thời lượng khám.
         </p>
       )}
       {layout.blocks.some((b) => b.cols > 1) && (
-        <p className="border-t border-gray-200 px-3 py-1.5 text-[11px] text-muted">
+        <p className="border-t border-gray-200 px-3 py-1.5 text-xs text-muted">
           Các lịch trùng giờ được xếp cạnh nhau; mỗi khối đều mở được.
         </p>
       )}

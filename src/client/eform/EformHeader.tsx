@@ -60,7 +60,11 @@ export function EformHeader({ lastEdit, expanded, onToggleExpand }: Props) {
           </dl>
         </div>
       </details>
-      <button type="button" onClick={() => notify(MO_PHONG)} className="text-xs font-medium text-ef-xanh hover:underline">
+      <button
+        type="button"
+        onClick={() => notify(MO_PHONG)}
+        className="rounded-md bg-emr-phu px-3 py-1 text-[13px] font-semibold text-white hover:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emr-day"
+      >
         Xem LSKB
       </button>
       <button

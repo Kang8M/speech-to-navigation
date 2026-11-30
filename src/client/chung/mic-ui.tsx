@@ -30,7 +30,7 @@ function Spinner() {
 
 /** Kiểu nút mặc định: nút đặc màu tím của Trợ lý, chuyển đỏ khi đang nghe */
 export const GIAO_DIEN_MIC: GiaoDienMic = {
-  nut: "w-full rounded-xl px-4 py-2.5 text-white shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait",
+  nut: "w-full rounded-lg px-3 py-1.5 text-white shadow-sm transition focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-wait",
   dangNghe: "bg-ef-do hover:brightness-110 focus-visible:outline-ef-do",
   cho: "bg-tim hover:bg-tim/90 focus-visible:outline-tim disabled:bg-tim/80",
 };
@@ -40,7 +40,7 @@ export type PhaMic = "idle" | "opening" | "recording" | "processing";
 /** Nội dung nút: biểu tượng trong vòng tròn bên trái, hai dòng chữ bên phải */
 export function NoiDungMic({ pha, clock }: { pha: PhaMic; clock: string }) {
   const { bieuTuong, chinh, phu } = {
-    idle: { bieuTuong: <MicIcon />, chinh: "Bấm để nói", phu: "Chữ hiện dần trong ô bên dưới" },
+    idle: { bieuTuong: <MicIcon />, chinh: "Ghi âm", phu: "Chữ hiện dần trong ô nhập" },
     opening: { bieuTuong: <Spinner />, chinh: "Đang mở micro…", phu: "Chờ trình duyệt cấp quyền micro" },
     recording: {
       bieuTuong: (
@@ -55,11 +55,11 @@ export function NoiDungMic({ pha, clock }: { pha: PhaMic; clock: string }) {
     processing: { bieuTuong: <Spinner />, chinh: "Đang chốt câu cuối…", phu: "Khử nhiễu và nhận dạng phần còn lại" },
   }[pha];
   return (
-    <span className="flex items-center gap-3">
-      <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/20 ring-1 ring-white/40">{bieuTuong}</span>
-      <span className="text-left leading-tight">
-        <span className="block text-[15px] font-semibold tabular-nums">{chinh}</span>
-        <span className="block text-xs text-white/80">{phu}</span>
+    <span className="flex min-w-0 items-center gap-2">
+      <span className="relative grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/20 ring-1 ring-white/40">{bieuTuong}</span>
+      <span className="min-w-0 truncate text-left leading-tight">
+        <span className="text-sm font-semibold tabular-nums">{chinh}</span>
+        <span className="text-xs text-white/80"> · {phu}</span>
       </span>
     </span>
   );

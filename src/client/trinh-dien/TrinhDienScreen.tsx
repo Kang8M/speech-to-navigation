@@ -54,7 +54,7 @@ export function TrinhDienScreen({ data }: { data: EformData }) {
                   }`}
                 >
                   <span
-                    className={`grid size-5 place-items-center rounded-full text-[11px] font-semibold ${
+                    className={`grid size-5 place-items-center rounded-full text-xs font-semibold ${
                       kieu === item.so ? "bg-white text-tim" : "bg-tim-nhat text-tim"
                     }`}
                   >
@@ -87,7 +87,7 @@ export function TrinhDienScreen({ data }: { data: EformData }) {
               <dl className="mt-3 grid gap-x-5 gap-y-2 rounded-lg bg-tim-nhat/60 px-4 py-3 text-[13px] sm:grid-cols-2 lg:grid-cols-5">
                 {the.map(({ nhan, noiDung }) => (
                   <div key={nhan} className="min-w-0">
-                    <dt className="text-[11px] font-semibold uppercase tracking-wide text-tim">{nhan}</dt>
+                    <dt className="text-xs font-semibold uppercase tracking-wide text-tim">{nhan}</dt>
                     <dd className="mt-0.5 leading-snug text-ef-chu">{noiDung}</dd>
                   </div>
                 ))}

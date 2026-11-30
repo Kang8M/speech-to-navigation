@@ -21,19 +21,6 @@ export const STATUS_META: Record<DisplayStatus, StatusMeta> = {
   unknown: { label: "Chưa xác định", badge: "border-dashed border-gray-500 bg-white text-muted", bar: "border-l-gray-500" },
 };
 
-/** Thứ tự và chú giải hiển thị trong StatusLegend. */
-export const LEGEND_ORDER: DisplayStatus[] = [
-  "scheduled",
-  "in_progress",
-  "waiting_results",
-  "completed",
-  "cancelled",
-  "admitted",
-  "emergency_transfer",
-  "facility_transfer",
-  "unknown",
-];
-
 /** Encounter `khong_kham` cũng map về cancelled; có Encounter thì hiện đúng nhãn "Không khám", không bịa lý do hủy. */
 export function statusLabel(item: Pick<AppointmentItem, "status" | "encounter_id">): string {
   if (item.status === "cancelled" && item.encounter_id !== null) return "Không khám";
@@ -43,7 +30,7 @@ export function statusLabel(item: Pick<AppointmentItem, "status" | "encounter_id
 export function StatusBadge({ item }: { item: Pick<AppointmentItem, "status" | "encounter_id"> }) {
   return (
     <span
-      className={`inline-block whitespace-nowrap rounded-sm border px-1.5 py-0.5 text-[11px] font-semibold ${STATUS_META[item.status].badge}`}
+      className={`inline-block whitespace-nowrap rounded-sm border px-1.5 py-0.5 text-xs font-semibold ${STATUS_META[item.status].badge}`}
     >
       {statusLabel(item)}
     </span>

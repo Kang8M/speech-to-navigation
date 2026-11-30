@@ -36,7 +36,7 @@ export function OpenAppointmentButton({ appointmentId, label }: { appointmentId:
         {pending ? "Đang mở phiếu…" : label}
       </button>
       {error !== "" && (
-        <p role="alert" className="text-[12px] text-[#a02622]">
+        <p role="alert" className="text-xs text-[#a02622]">
           {error}
         </p>
       )}

@@ -23,14 +23,14 @@ src/
   client/                 FE: chạy trên trình duyệt (component có "use client")
     api.ts                gọi /api/extract, /api/sessions (dùng kiểu trong shared/api.ts)
     visit/                màn lượt khám: VisitScreen, PopupMenu (menu Tạo phiếu và ⋯)
-    dashboard/            trang Lịch khám (/): DashboardScreen, EncounterGroup, AppointmentList, DayCalendar, StatusLegend
+    dashboard/            trang Lịch khám (/): DashboardScreen, EncounterGroup, AppointmentList, DayCalendar
     clinic/status.tsx, AppointmentRow.tsx   nhãn/màu trạng thái và dòng ca khám dùng chung dashboard, bệnh nhân
     clinic/ClinicDialog, AppointmentDialog, AppointmentActions   popup lịch hẹn (dialog gốc) và link/nút thao tác
     clinic/api.ts         gọi /api/clinic/* (no-store, AbortSignal, kiểu trong shared/clinic/types.ts)
     patient/              trang /benh-nhan/[patientId]: PatientScreen, InsuranceSummary, EncounterHistory, history-controller.ts (hủy request cũ khi tải phiếu)
     chung/                component dùng được ở mọi trang
       MicButton.tsx       nút micro: Web Speech hoặc Zipformer (gọi /api/asr)
-      Header.tsx          thanh app (logo, Lịch khám, BS + phòng, nút ⚙ Công cụ thử nghiệm: trang kỹ thuật, chế độ AI, thông tin kỹ thuật)
+      Header.tsx          thanh app (logo link về Lịch khám, BS + phòng, nút ⚙ Công cụ thử nghiệm: trang kỹ thuật, chế độ AI, thông tin kỹ thuật)
       ThanhBenhNhan.tsx   thanh bệnh nhân dính dùng chung cho eForm và màn lượt khám
     eform/                trang /phieu-kham (màn giống EMR + bong bóng Trợ lý góc dưới phải; Lưu ghi số đo lượt thử)
     ket-qua/              trang /ket-qua
@@ -134,7 +134,7 @@ Muốn thay một tính năng rule bằng LLM thật (ví dụ tóm tắt lịch
 | Gợi ý chữ mờ Tab | `shared/eform/goi-y-tab.ts`, `data/eform/thu-vien.json` | `TextBox`, `ThuVienButton` (`client/eform/fields.tsx`) | `khoCau` gom câu theo ô từ gõ tắt, thói quen, phiếu mẫu, thư viện; `timGoiYTab` chọn câu khớp phần đang gõ |
 | Bộ gõ tắt riêng | `shared/eform/go-tat.ts`, `server/du-lieu/go-tat.ts` | `EformData.goTat`, gợi ý Tab | Đọc `data/go-tat/<tài khoản>.json` (gitignore), chưa có thì bộ giả; chưa gửi cho AI |
 | Ô lệnh nhanh (gộp vào ô Trợ lý từ 30/11) | `client/eform/TroLyAi.tsx`, `shared/eform/{lenh-nhanh,nguon-mau,ap-lenh,phieu-mau}.ts` | `EformScreen` (trong bong bóng Trợ lý) | Một ô "Gõ mẫu, gõ tắt hoặc mô tả ca": Enter trên một dòng thì `xuLyLenh` tách tên mẫu, chi tiết, gõ tắt; không khớp (hoặc nhiều dòng, chữ từ micro) thì gửi Trợ lý AI. `goiYTenMau` gợi ý mẫu khi gõ. `apKetQuaLenh` trả các ô cần đổi, ô do mẫu điền (`oTuMau`), chỉ định chưa có, câu báo và số đếm `soO`/`soVang`; `EformScreen › apLenh` trả thêm `xem`, `hoanTac` cho dòng kết quả. Chạy trên máy, không gọi API; lúc Lưu `doiNguonKhiLuu` đổi ô do mẫu điền thành bác sĩ nhập |
-| Bong bóng Trợ lý | `client/eform/BongBong.tsx` | `EformScreen` | Nút tròn góc dưới phải (hoặc F2) mở khung chứa `TroLyAi` (một ô + micro, mục thu gọn Công cụ thử nghiệm và Tóm tắt buổi khám & ghi âm); `tuMo` tự mở lúc vào phiếu còn trống; khung luôn render, đóng thì `hidden` nên state và ghi âm không mất. Esc đóng và trả con trỏ về ô đang gõ; ghi âm tự dừng lúc đóng thì khung tự mở (không lấy con trỏ) |
+| Bong bóng Trợ lý | `client/eform/BongBong.tsx` | `EformScreen` | Nút tròn góc dưới phải (hoặc F2) mở khung chứa `TroLyAi` (một ô + nút Điền, mục thu gọn Công cụ thử nghiệm và Tóm tắt buổi khám & ghi âm; nút Ghi âm nằm đầu mục sau, nội dung mục truyền vào qua prop `tomTatGhiAm`); `tuMo` tự mở lúc vào phiếu còn trống; khung luôn render, đóng thì `hidden` nên state và ghi âm không mất. Esc đóng và trả con trỏ về ô đang gõ; ghi âm tự dừng lúc đóng thì khung tự mở (không lấy con trỏ) |
 | Đơn thuốc | `shared/eform/don-thuoc.ts` (`dieuKienIn`, `tongSoLuong`), `shared/clinical/approvals.ts` (phạm vi `prescription`), `client/eform/{DonThuocTab,BanIn}.tsx` | `EformScreen`, `server/clinical/approval-service.ts` (`/api/clinical/approve`), `/api/clinical/encounters` (lưu) | Đơn lưu trong khối `don_thuoc` của hồ sơ 1.3.0; AI không kê. `dieuKienIn` quyết định hai nút in |
 | Demo luồng dữ liệu | `src/app/demo-luong`, `src/client/demo-luong/`, `src/server/demo-luong/`, `src/shared/clinical/pii/`, `src/shared/demo-luong/types.ts`, `/api/demo-luong/*` | trang `/demo-luong` | Bộ che PII là TS thuần ở `shared` (dùng được cả hai phía); điều phối 5 bước và kho phiếu ở `server`; client đọc stream NDJSON qua `client/demo-luong/api.ts` |
 

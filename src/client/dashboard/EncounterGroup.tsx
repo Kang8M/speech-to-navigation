@@ -27,7 +27,7 @@ export function EncounterGroup({
 }: GroupProps) {
   return (
     <section className="flex min-w-0 flex-col border border-gray-300 bg-white">
-      <div className="flex items-baseline justify-between gap-2 border-b border-gray-300 px-3 py-2">
+      <div className="flex items-baseline justify-between gap-2 border-b border-gray-300 px-3 py-1.5">
         <h2 className="text-[18px] font-bold text-emr-navy">{title}</h2>
         <span
           className="text-2xl font-bold tabular-nums text-ink"
@@ -36,7 +36,7 @@ export function EncounterGroup({
           {total === undefined ? items.length : `${items.length}/${total}`}
         </span>
       </div>
-      {note && <p className="border-b border-gray-200 px-3 py-1 text-[11px] text-muted">{note}</p>}
+      {note && <p className="border-b border-gray-200 px-3 py-1 text-xs text-muted">{note}</p>}
       {items.length === 0 ? (
         <p className="px-3 py-3 text-[13px] text-muted">{emptyText}</p>
       ) : (
@@ -70,7 +70,7 @@ export function OtherEncounters({ cancelled, other, unknown, onOpen }: OtherProp
   const current = parts.find((p) => p.key === open);
   return (
     <div className="border border-gray-300 bg-white">
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-1 px-3 py-2 text-[13px]">
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-1 px-3 py-1.5 text-[13px]">
         {parts.map((p, i) => (
           <span key={p.key} className="flex items-center gap-1">
             {i > 0 && (
@@ -89,7 +89,7 @@ export function OtherEncounters({ cancelled, other, unknown, onOpen }: OtherProp
             </button>
           </span>
         ))}
-        <span className="ml-auto text-[11px] text-muted">
+        <span className="ml-auto text-xs text-muted">
           Các ca này nằm trong tổng N nhưng không thuộc Hoàn thành hay Còn lại.
         </span>
       </div>

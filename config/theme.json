@@ -16,5 +16,15 @@
   "ef_dam": "#16365A",
   "ef_do": "#C2362F",
   "ai_tim": "#5B3FB8",
-  "xem": "#B45309"
+  "xem": "#B45309",
+  "emr_muc": "#4A7DB0",
+  "emr_luu": "#F0A64A",
+  "emr_luu_chu": "#3A2A10",
+  "emr_phu": "#3DB5D6",
+  "emr_day": "#2F6A9E",
+  "emr_nen": "#E8EEF4",
+  "emr_o": "#F1F3F6",
+  "emr_nu": "#E05BB5",
+  "emr_nam": "#4A7DB0",
+  "ui_scale": "0.8"
 }

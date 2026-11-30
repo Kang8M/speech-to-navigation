@@ -21,7 +21,7 @@ function TheMau({ nhanVung, text, theoLyDo }: { nhanVung: string; text: string; 
 
   return (
     <div className="rounded border border-ef-vien bg-white p-2 text-[13px]">
-      {!theoLyDo && <span className="mb-1 block text-[11px] text-ef-phu">Mẫu chung</span>}
+      {!theoLyDo && <span className="mb-1 block text-xs text-ef-phu">Mẫu chung</span>}
       <p className="leading-7">
         {phan.map((p, index) =>
           p.kieu === "chu" ? (

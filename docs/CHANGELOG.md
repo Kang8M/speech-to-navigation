@@ -4,6 +4,72 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-11-30
 
+### Nút "Bấm để nói" đổi thành "Ghi âm", dời vào mục "Tóm tắt buổi khám & ghi âm"
+- **Loại:** Giao diện
+- **Thay đổi:** chữ nút thu âm "Bấm để nói · Chữ hiện dần trong ô bên dưới" → "Ghi âm · Chữ hiện dần trong ô nhập" (`mic-ui.tsx`, dùng chung eForm và /stt). Trong bong bóng Trợ lý, nút Ghi âm không còn nằm cạnh nút Điền mà ở đầu mục thu gọn "Tóm tắt buổi khám & ghi âm". Mục này chuyển từ `EformScreen.tsx` vào `TroLyAi.tsx` (prop mới `tomTatGhiAm` nhận phần tóm tắt và các phiên ghi âm) vì nút ghi âm phải ở trong `TroLyAi` để chữ chảy vào ô Trợ lý. Vị trí mục trên màn không đổi (cuối bong bóng, sau Công cụ thử nghiệm).
+- **Lý do:** người dùng muốn gọi đúng tên "Ghi âm" và gom nút vào mục ghi âm.
+- **File:** `src/client/chung/mic-ui.tsx`, `src/client/eform/TroLyAi.tsx`, `src/client/eform/EformScreen.tsx`, `docs/cau-truc-du-an.md`
+- **Kiểm tra:** `npm test` 551/0, `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch. Chưa xem bằng mắt.
+- **Ảnh hưởng:** mục thu gọn mặc định nên phải mở mục mới thấy nút Ghi âm. Đóng mục khi đang ghi thì ghi âm vẫn chạy (nội dung chỉ ẩn), chữ vẫn hiện trong ô Trợ lý.
+
+### Nút thu âm "Bấm để nói" gọn thành một hàng
+- **Loại:** Giao diện
+- **Thay đổi:** `GIAO_DIEN_MIC` và `NoiDungMic` (`src/client/chung/mic-ui.tsx`): nút `rounded-xl px-4 py-2.5` → `rounded-lg px-3 py-1.5`; vòng tròn biểu tượng 40px → 28px; hai dòng chữ (15px + dòng phụ) gộp thành một hàng "Bấm để nói · Chữ hiện dần trong ô bên dưới", cắt bớt nếu hẹp. Các trạng thái Đang nghe/Đang mở micro/Đang chốt giữ nguyên chữ.
+- **Lý do:** người dùng thấy nút thu âm trong bong bóng Trợ lý quá to.
+- **File:** `src/client/chung/mic-ui.tsx`
+- **Kiểm tra:** `npm test` 551/0, `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch. Chưa xem bằng mắt.
+- **Ảnh hưởng:** nút ở eForm và trang /stt (dùng chung) thấp còn khoảng một nửa.
+
+### Thu gọn toàn giao diện 80% từ khổ 1024px, chữ nhỏ nhất 13px
+- **Loại:** Giao diện
+- **Thay đổi:** thêm `ui_scale` (mặc định `0.8`) vào `config/theme.json`; `globals.css` áp `zoom: var(--ui_scale)` cho `html` khi `@media screen and (min-width: 1024px)`, kèm `--vh-bu`/`--vw-bu` (1vh/1vw đã bù zoom) dùng ở `BongBong.tsx` và `GoiChiDinh.tsx`. Chữ: `body` 14px → 15px; `text-xs` đổi thành 13px (`@theme`), các `text-[11px]`/`text-[12px]` trong `src/client` đổi thành `text-xs`. Giữ phần làm gọn khoảng cách của mục dưới.
+- **Lý do:** người dùng (laptop 1920×1080 scale 150%, tức ~1280px CSS) muốn nhìn tổng thể như Chrome zoom 67–75% nhưng chữ không bé. Bản zoom đầu chỉ áp từ 1600px nên không có tác dụng trên laptop; bản chỉ làm gọn khoảng cách thì gần như không đổi. Nay zoom áp cả laptop, chữ nền lớn hơn để sau khi thu vẫn đọc được (15px × 0.8 = 12px, chữ phụ 13px × 0.8 ≈ 10,4px).
+- **File:** `config/theme.json`, `src/app/globals.css`, `src/client/eform/BongBong.tsx`, `src/client/eform/GoiChiDinh.tsx`, 21 file `src/client/**/*.tsx` (cỡ chữ), `README.md`
+- **Kiểm tra:** `npm test` 551/0, `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch; CSS phục vụ ở localhost:3000 có `zoom: var(--ui_scale)` và `--ui_scale:0.8`. Chưa xem bằng mắt.
+- **Ảnh hưởng:** ở mọi màn ≥1024px, giao diện trông như Chrome zoom 80%. Muốn to/nhỏ hơn thì đổi `ui_scale` (vd `0.85`, `0.9`; `1` là tắt).
+
+### Gỡ zoom 80%, làm gọn mật độ phiếu khám (chữ giữ cỡ gần 100%)
+- **Loại:** Giao diện
+- **Thay đổi:**
+  - Gỡ phần zoom của mục "thu nhỏ 80% trên màn rộng" bên dưới (hiểu sai ý): bỏ `@media (min-width:1600px){html{zoom}}` và biến `--vh-bu`/`--vw-bu` trong `globals.css`, bỏ khóa `ui_scale` trong `config/theme.json`, trả `BongBong.tsx` và `GoiChiDinh.tsx` về `vh`/`vw`, bỏ câu `ui_scale` trong `README.md`. Các phần khác của mục đó (bỏ nút Lịch khám, đảo trang Lịch khám, bỏ Chú giải, header `z-40`) giữ nguyên.
+  - Thu mật độ ở mọi cỡ màn, không dùng `zoom`/`scale`; `body` 15px xuống 14px. `fields.tsx`: ô nhập `py-2 leading-6` xuống `py-1 leading-5` (lớp chữ mờ gợi ý của textarea đổi theo để khớp), `Section` thanh tiêu đề `px-5 py-2.5` xuống `px-4 py-1.5` (chữ 15px xuống 14px), thân mục `space-y-5 p-5` xuống `space-y-3 px-4 py-3`, `NHOM` `space-y-4 p-4` xuống `space-y-3 p-3`, `RADIO` `py-1.5` xuống `py-1`, `BTN_CHINH` `py-2` xuống `py-1.5`, `TH`/`TD` `py-2` xuống `py-1.5`/`py-1`, nhãn sát ô hơn (`mb-1` xuống `mb-0.5`), `scroll-mt-44` xuống `scroll-mt-36`. `EformForm.tsx` lưới `gap-4` xuống `gap-3`.
+  - `EformScreen.tsx`: `gap-5 pt-5 pb-24` xuống `gap-3 pt-3 pb-20`, `space-y-4` xuống `space-y-3`, tiêu đề `text-xl` xuống `text-lg`, tab `py-2` xuống `py-1.5`, thanh đáy mỏng hơn (`pt-2`/`py-2` xuống `pt-1.5`/`py-1.5`), `--cao-dau` 5.75rem xuống 4.75rem, `--cao-day` 3.25rem xuống 3rem. `Header.tsx` và `ThanhBenhNhan.tsx` `py-2` xuống `py-1.5` và `py-1`.
+  - `ChiDinhTab.tsx`, `DonThuocTab.tsx`: ô bảng `py-2` xuống `py-1.5`, khối `p-5` xuống `p-4`. Lịch khám và lượt khám: `space-y-4 pt-4 pb-8` xuống `space-y-3 pt-3 pb-6`, dòng nhóm lượt khám và nút lượt khám mỏng nhẹ tay hơn.
+- **Lý do:** bác sĩ nói hiểu sai: không muốn thu nhỏ cả trang (chữ bé). Muốn phiếu gọn như khi Chrome zoom 75% để nhìn tổng thể nhưng chữ vẫn gần cỡ 100%. Chiều cao nút/radio giữ khoảng 28px trở lên, viền focus giữ nguyên.
+- **File:** `src/app/globals.css`, `config/theme.json`, `README.md`, `src/client/eform/{fields,EformForm,EformScreen,IcdField,ChiDinhTab,DonThuocTab,BongBong,GoiChiDinh}.tsx`, `src/client/chung/{Header,ThanhBenhNhan}.tsx`, `src/client/dashboard/{DashboardScreen,EncounterGroup}.tsx`, `src/client/visit/VisitScreen.tsx`
+- **Kiểm tra:** `npm test` 551 pass/0 fail, `npm run lint` 0 lỗi/6 cảnh báo, `tsc --noEmit` sạch. Chưa xem trên trình duyệt.
+
+### Góp ý giao diện: thu nhỏ 80% trên màn rộng, bỏ nút Lịch khám, đảo thứ tự trang Lịch khám, sửa menu ⚙ bị che
+- **Loại:** Giao diện
+- **Thay đổi:**
+  - Thêm `"ui_scale": "0.8"` vào `config/theme.json`; `globals.css` áp `zoom: var(--ui_scale)` cho `html` chỉ khi `@media screen and (min-width: 1600px)` (laptop nhỏ giữ 100%, không ảnh hưởng bản in). Thêm biến `--vh-bu`/`--vw-bu` (1vh/1vw đã bù zoom) cho `BongBong.tsx` (chiều cao/rộng tối đa bong bóng Trợ lý) và `GoiChiDinh.tsx` (`max-h` 60vh) để `vh`/`vw` trong vùng bị zoom vẫn đúng. Biến thể `tall` giữ nguyên.
+  - `Header.tsx`: bỏ nút xanh "Lịch khám" và hằng `LICH_KHAM`; logo + tên app vẫn là link về `/` (thêm `aria-label`). `<header>` thêm `relative z-40` để menu ⚙ nổi trên thanh bệnh nhân `sticky z-30`; toast/bong bóng Trợ lý (`fixed z-40`) nằm sau trong DOM nên vẫn trên header, `<dialog>` ở top layer nên vẫn trên cùng.
+  - `DashboardScreen.tsx`: "Lịch hẹn trong ngày" lên trên "Số liệu lịch khám". Bỏ chú giải trạng thái: xoá `StatusLegend.tsx` và `LEGEND_ORDER` trong `clinic/status.tsx`. Danh sách và lịch theo giờ vốn đã ghi trạng thái bằng chữ (`StatusBadge`, `statusLabel`) nên không mất nghĩa.
+- **Lý do:** bác sĩ góp ý: ở 100% quá to, 67% quá nhỏ; nút Lịch khám thừa; muốn thấy lịch hẹn trước số liệu; menu ⚙ ở trang phiếu khám bị thanh bệnh nhân đè.
+- **File:** `config/theme.json`, `src/app/globals.css`, `src/client/chung/Header.tsx`, `src/client/dashboard/DashboardScreen.tsx`, `src/client/dashboard/StatusLegend.tsx` (xoá), `src/client/clinic/status.tsx`, `src/client/eform/BongBong.tsx`, `src/client/eform/GoiChiDinh.tsx`, `README.md`, `docs/cau-truc-du-an.md`
+- **Kiểm tra:** `npm test` 551 pass/0 fail (không có test nào của StatusLegend), `npm run lint` 0 lỗi/6 cảnh báo, `tsc --noEmit` sạch. Chưa xem trên trình duyệt.
+
+### Giao diện quen mắt EMR, bước 3-4: thanh app, thanh bệnh nhân, thanh đáy
+- **Loại:** Giao diện
+- **Thay đổi:**
+  - `Header.tsx`: cạnh tên bác sĩ có icon `MapPin` và địa điểm; `PHONG_KHAM_GIA` (`demo-actor.ts`) đổi thành "Times City (OPD - Liên chuyên khoa)".
+  - `ThanhBenhNhan.tsx`: giới tính thành khối màu đặc chữ trắng (Nữ `emr-nu`, Nam `emr-nam`, tuổi để ngoài khối); chip dị ứng thành khối `ef-do` đặc chữ trắng, hover đậm hơn, vẫn bấm mở popover. `EformHeader.tsx`: "Xem LSKB" thành nút đặc `emr-phu` chữ trắng.
+  - Thanh đáy eForm (`EformScreen.tsx`): nền `emr-day`; Quay lại, Báo cáo y tế, Lên đầu trang là nút trắng (`BTN_TRANG`), In ▾ xanh ngọc (`BTN_PHU`), Lưu cam rộng hơn (`BTN_LUU`, `sm:min-w-36`, huy hiệu "N cần xem lại" nền trắng). Thêm 3 hằng nút trong `fields.tsx`, `BTN_CHINH` giữ nguyên.
+  - Trạng thái lượt khám: màn cao ≥ 760px và rộng ≥ md (variant `tall` trong `globals.css`) hiện hàng nút hình viên thuốc phía trên (đang chọn màu cam, `aria-pressed`), "Chuyển cấp cứu" và "Không khám" tách nhóm cuối bằng vạch ngăn; màn thấp/hẹp giữ ô chọn ▾ trên hàng thao tác. Hai trạng thái rủi ro hỏi lại bằng `window.confirm` (cả ở nút lẫn ô chọn). Toast nâng lên `bottom-32` khi thanh đáy 2 hàng.
+- **Lý do:** bác sĩ nhìn giống EMR Vinmec quen dùng; chỉ đổi vỏ, không đổi luồng hay dữ liệu.
+- **Kiểm tra:** `npm test` 551 pass/0 fail, `npm run lint` 0 lỗi/6 cảnh báo, `tsc --noEmit` sạch. Chưa xem trên trình duyệt.
+
+### Giao diện quen mắt EMR, bước 1-2: bảng màu và thân phiếu
+- **Loại:** Giao diện
+- **Thay đổi:**
+  - Thêm 9 màu `emr_*` vào `config/theme.json` (`emr_muc`, `emr_luu`, `emr_luu_chu`, `emr_phu`, `emr_day`, `emr_nen`, `emr_o`, `emr_nu`, `emr_nam`) và token Tailwind `emr-*` trong `globals.css`; `emr-blue`/`emr-navy` cũ giữ nguyên, `ef_*`, `ai_tim`, `xem` không đổi. Nền màn phiếu khám đổi sang `emr-nen` (Lịch khám, lượt khám, `/ket-qua` không đổi).
+  - `Section` (`fields.tsx`) thành thanh tiêu đề nền `emr-muc` chữ trắng, nút thu/mở `ChevronUp`/`ChevronDown` bên phải (`aria-expanded`, `aria-controls`), prop `defaultOpen` (mặc định mở). Mục "3. Thông tin khác" mặc định thu. Nội dung mục thu vẫn ở trong DOM (`hidden`); `goTo` trong `EformScreen.tsx` tự mở mục chứa ô (bấm nút trong `flushSync` để bỏ `hidden` ngay) trước khi cuộn và đặt con trỏ.
+  - Ô nhập trạng thái trống/BS nhập: nền `bg-white` đổi thành `emr-o`; ô AI (tím), cần xem lại, từ phiếu cũ giữ nguyên.
+- **Lý do:** Kế hoạch giao diện quen mắt EMR (`~/.gemini/may-tinh/ke-hoach/2026-11-30-giao-dien-quen-mat-emr.md`).
+- **File:** `config/theme.json`, `src/app/globals.css`, `src/client/eform/fields.tsx`, `src/client/eform/EformForm.tsx`, `src/client/eform/EformScreen.tsx`, `docs/CHANGELOG.md`.
+- **Kiểm tra:** `npm test` 551 pass/0 fail, `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch, `npm run build` qua. Chưa xem bằng trình duyệt. Bản in dùng `BanIn.tsx` riêng (cả màn phiếu `print:hidden`), không đi qua `Section`, nên mục thu không mất nội dung khi in. Bỏ qua gitnexus impact.
+- **Còn chờ:** Tiêu đề lớn căn giữa chưa thêm vì `EformScreen.tsx` đã có `h1` "Phiếu khám ngoại trú" (chung cho cả 3 tab). Thanh app, thanh BN, thanh đáy, Lịch khám là phiên sau.
+
 ### Bản test 1/12: gộp nhánh làm gọn giao diện vào `dev` (bước G1.10)
 - **Loại:** Phát hành
 - **Thay đổi:** Gộp nhánh `giao-dien/ux-ui-uat` (G1.3 → G1.9) vào `dev` làm bản dùng cho buổi test với bác sĩ ngày 1/12: Lịch khám là trang chủ với 5 ca giả lập GL-01…05, màn lượt khám + Tạo phiếu ▾, thanh app mới (logo, nút Công cụ thử nghiệm), thanh bệnh nhân dính, icon lucide-react, thanh đáy một hàng, bong bóng Trợ lý một ô, bỏ bước Duyệt khỏi luồng chính (Lưu xong là In được, có hộp nhắc).

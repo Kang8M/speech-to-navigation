@@ -1,6 +1,15 @@
 @import "tailwindcss";
 
 /* Giá trị màu được bơm vào :root từ config/theme.json (xem src/app/layout.tsx) */
+/* Màn đủ cao và đủ rộng: thanh đáy eForm hiện 2 hàng (hàng trạng thái dạng viên thuốc). */
+@custom-variant tall (@media (min-height: 760px) and (min-width: 768px));
+
+/* Chữ nhỏ nhất 13px (text-xs): giao diện bị thu theo ui_scale nên chữ phụ không được nhỏ hơn. */
+@theme {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+}
+
 @theme inline {
   --color-primary: var(--primary);
   --color-accent: var(--accent);
@@ -26,6 +35,16 @@
   /* Dashboard lịch khám và hồ sơ bệnh nhân: xanh thao tác chính và xanh đậm cho tiêu đề (trước đây chưa khai báo nên nền không hiện) */
   --color-emr-blue: var(--ef_xanh);
   --color-emr-navy: var(--navy);
+  /* Giao diện quen mắt EMR: thanh mục xanh, nút lưu cam, nền xanh xám nhạt, ô nhập xám nhạt */
+  --color-emr-muc: var(--emr_muc);
+  --color-emr-luu: var(--emr_luu);
+  --color-emr-luu-chu: var(--emr_luu_chu);
+  --color-emr-phu: var(--emr_phu);
+  --color-emr-day: var(--emr_day);
+  --color-emr-nen: var(--emr_nen);
+  --color-emr-o: var(--emr_o);
+  --color-emr-nu: var(--emr_nu);
+  --color-emr-nam: var(--emr_nam);
   --color-tim: var(--ai_tim);
   --color-tim-nhat: color-mix(in srgb, var(--ai_tim) 7%, white);
   --color-tim-vien: color-mix(in srgb, var(--ai_tim) 35%, white);
@@ -43,6 +62,23 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 15px;
+}
+
+/* Thu gọn toàn giao diện về ui_scale (config/theme.json, mặc định 0.8 ~ Chrome zoom 80%) để nhìn được tổng thể phiếu.
+   Áp từ khổ 1024px CSS trở lên, gồm laptop scale 150% (1920x1080 -> 1280px CSS). Điện thoại và bản in giữ 100%.
+   --vh-bu/--vw-bu: 1vh/1vw đã bù zoom, dùng cho chiều cao/rộng tối đa theo màn trong phần tử bị zoom. */
+:root {
+  --vh-bu: 1vh;
+  --vw-bu: 1vw;
+}
+@media screen and (min-width: 1024px) {
+  html {
+    zoom: var(--ui_scale);
+  }
+  :root {
+    --vh-bu: calc(1vh / var(--ui_scale));
+    --vw-bu: calc(1vw / var(--ui_scale));
+  }
 }
 
 /* /demo-luong: nhãn che vừa xuất hiện chuyển từ đỏ (bản thô) sang xanh (đã che) */

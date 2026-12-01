@@ -22,10 +22,57 @@ function formZod(form: FormConfig): z.ZodType {
   return form.mode === "rows" ? z.array(object) : object;
 }
 
-export function buildDraftZod(forms: FormConfig[]) {
+/** Cờ mỗi ô: AI nghe bác sĩ nói ("nghe") hay tự đoán ("doan"). Chỉ có cho phiếu một dòng, theo id ô */
+export type NguonAiO = "nghe" | "doan";
+export type NguonAi = Record<string, Record<string, NguonAiO>>;
+
+const NGUON_AI_ENUM = ["nghe", "doan"] as const;
+
+function nguonAiForms(forms: FormConfig[]): FormConfig[] {
+  return forms.filter((form) => form.mode !== "rows");
+}
+
+export function buildDraftZod(forms: FormConfig[], nguonAi = false) {
   const shape: Record<string, z.ZodType> = {};
   for (const form of forms) shape[form.id] = formZod(form);
+  if (nguonAi) {
+    shape.nguon_ai = z.object(
+      Object.fromEntries(
+        nguonAiForms(forms).map((form) => [
+          form.id,
+          z.object(Object.fromEntries(aiFields(form).map((f) => [f.id, z.enum(NGUON_AI_ENUM).nullable()]))),
+        ]),
+      ),
+    );
+  }
   return z.object(shape);
+}
+
+/** Tách `nguon_ai` khỏi kết quả LLM. Ô có chữ mà thiếu cờ thì coi là "doan" (thận trọng); ô trống thì bỏ cờ */
+export function tachNguonAi(raw: Record<string, unknown>, forms: FormConfig[]): { draft: Partial<Draft>; nguon_ai: NguonAi } {
+  const { nguon_ai: co, ...draft } = raw as { nguon_ai?: Record<string, Record<string, string | null>> };
+  return { draft: draft as Partial<Draft>, nguon_ai: chuanNguonAi(draft as Partial<Draft>, forms, co) };
+}
+
+/** Dựng cờ cho mọi ô có chữ; `co` là cờ model trả về (nếu có), thiếu thì dùng `macDinh` */
+export function chuanNguonAi(
+  draft: Partial<Draft>,
+  forms: FormConfig[],
+  co?: Record<string, Record<string, string | null>>,
+  macDinh: NguonAiO = "doan",
+): NguonAi {
+  const ket: NguonAi = {};
+  for (const form of nguonAiForms(forms)) {
+    const values = (draft[form.id] ?? {}) as Values;
+    const o: Record<string, NguonAiO> = {};
+    for (const field of aiFields(form)) {
+      const v = values[field.id];
+      if (v === null || v === undefined || v === "") continue;
+      o[field.id] = co?.[form.id]?.[field.id] === "nghe" ? "nghe" : co?.[form.id]?.[field.id] === "doan" ? "doan" : macDinh;
+    }
+    ket[form.id] = o;
+  }
+  return ket;
 }
 
 function fieldJsonSchema(field: FieldDef): Record<string, unknown> {
@@ -49,20 +96,40 @@ function objectJsonSchema(form: FormConfig): Record<string, unknown> {
 }
 
 /** JSON schema cho structured output, dùng chung cho Anthropic, OpenAI và Gemini */
-export function buildJsonSchema(forms: FormConfig[]): Record<string, unknown> {
-  return {
-    type: "object",
-    additionalProperties: false,
-    required: forms.map((form) => form.id),
-    properties: Object.fromEntries(
-      forms.map((form) => [
-        form.id,
-        form.mode === "rows"
-          ? { type: "array", items: objectJsonSchema(form) }
-          : objectJsonSchema(form),
-      ]),
-    ),
-  };
+export function buildJsonSchema(forms: FormConfig[], nguonAi = false): Record<string, unknown> {
+  const properties: Record<string, unknown> = Object.fromEntries(
+    forms.map((form) => [
+      form.id,
+      form.mode === "rows"
+        ? { type: "array", items: objectJsonSchema(form) }
+        : objectJsonSchema(form),
+    ]),
+  );
+  const required = forms.map((form) => form.id);
+  if (nguonAi) {
+    const theoForm = nguonAiForms(forms);
+    properties.nguon_ai = {
+      type: "object",
+      additionalProperties: false,
+      required: theoForm.map((form) => form.id),
+      description: "Mỗi ô: nghe = bác sĩ đã nói, doan = AI tự viết. Ô trống thì null",
+      properties: Object.fromEntries(
+        theoForm.map((form) => [
+          form.id,
+          {
+            type: "object",
+            additionalProperties: false,
+            required: aiFields(form).map((f) => f.id),
+            properties: Object.fromEntries(
+              aiFields(form).map((f) => [f.id, { anyOf: [{ type: "string", enum: [...NGUON_AI_ENUM] }, { type: "null" }] }]),
+            ),
+          },
+        ]),
+      ),
+    };
+    required.push("nguon_ai");
+  }
+  return { type: "object", additionalProperties: false, required, properties };
 }
 
 function fillRow(row: Values | undefined, form: FormConfig): Values {

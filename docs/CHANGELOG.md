@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-12-01
 
+### "Gợi ý theo chẩn đoán" mặc định ẩn
+- **Loại:** Giao diện
+- **Thay đổi:** `GoiYTheoChanDoan.tsx`: khung gợi ý (tab Chỉ định, Đơn thuốc) mặc định ẩn danh sách, nút đổi chữ "Hiện" → "Hiển thị", thêm `aria-expanded`. Tiêu đề và dòng nhắc khi chưa có ICD vẫn hiện.
+- **Lý do:** góp ý người dùng 1/12: gợi ý chỉ hiện khi bác sĩ bấm Hiển thị, đỡ rối màn hình.
+- **File:** `src/client/eform/GoiYTheoChanDoan.tsx`
+- **Kiểm tra:** `npx tsc --noEmit`, `npm run lint`, `npm test`.
+- **Ảnh hưởng:** trạng thái ẩn/hiện không lưu, mở lại tab là ẩn lại.
+
 ### Prompt AI: văn mẫu từ gõ tắt của bác sĩ và cờ `nguon_ai` theo ô (bước 1 kế hoạch "AI điền hết theo phong cách bác sĩ")
 - **Loại:** Tính năng (chưa nối vào luồng chạy thật)
 - **Thay đổi:** `src/server/ai/prompt.ts`: `buildSystemPrompt(forms, vietTat, { vanMau?, nguonAi? })`. `vanMau` là danh sách câu gõ tắt (`GoTat[]`); `gomVanMau` gom theo ô, chỉ giữ ô là trường văn bản `ai_fill` của phiếu một dòng (bỏ ô ngoài schema như `kham_khac`, ô `tu`, mã, số, lựa chọn), tối đa 8 câu/ô, 400 ký tự/câu, bỏ câu giống đơn thuốc (liều mg/ml/viên, "kê", "uống thuốc"…). Prompt dặn viết theo giọng câu mẫu nhưng văn mẫu chỉ là kiểu viết, không chép ý, số, bên, chẩn đoán. `src/server/ai/schema.ts`: `buildJsonSchema(forms, nguonAi)` và `buildDraftZod(forms, nguonAi)` thêm khoá `nguon_ai` (theo form một dòng, theo id ô, `"nghe" | "doan" | null`); `tachNguonAi`/`chuanNguonAi` tách cờ khỏi kết quả, ô có chữ thiếu cờ thì coi là `doan`, ô trống không có cờ. `src/server/ai/llm/index.ts`: `ExtractOptions.vanMau/nguonAi`, hàm mới `extractDraftNguon` trả `{ draft, nguon_ai? }`; `extractDraft` giữ nguyên chữ ký, trả `draft`. Mock bật `nguonAi` thì mọi ô có chữ là `nghe`.

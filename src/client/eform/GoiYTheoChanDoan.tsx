@@ -40,7 +40,8 @@ interface Props<T extends Dong> {
 export function GoiYTheoChanDoan<T extends Dong>({ rows, lay, moTa, canhBao, onAdd, phuTro }: Props<T>) {
   const { data, get, notify } = useEform();
   const [tich, setTich] = useState<Record<string, boolean>>({});
-  const [an, setAn] = useState(false);
+  // Mặc định ẩn, bác sĩ bấm "Hiển thị" mới mở (góp ý người dùng 1/12)
+  const [an, setAn] = useState(true);
 
   const maIcd = [...new Set(TRUONG_ICD.flatMap((id) => splitCodes(get(id).value)))];
   const nhom = ghepGoiY(maIcd, data);
@@ -78,8 +79,8 @@ export function GoiYTheoChanDoan<T extends Dong>({ rows, lay, moTa, canhBao, onA
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-bold text-tim"><Sparkles className="inline size-[1em] align-[-0.125em]" /> Gợi ý theo chẩn đoán</span>
         {nhom.length > 0 && (
-          <button type="button" className={`${BTN_OUTLINE} ml-auto`} onClick={() => setAn((v) => !v)}>
-            {an ? "Hiện" : "Ẩn"}
+          <button type="button" className={`${BTN_OUTLINE} ml-auto`} aria-expanded={!an} onClick={() => setAn((v) => !v)}>
+            {an ? "Hiển thị" : "Ẩn"}
           </button>
         )}
       </div>

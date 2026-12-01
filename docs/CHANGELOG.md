@@ -2,6 +2,33 @@
 
 Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nhất ở trên cùng. Cách ghi xem `.claude/skills/ghi-tai-lieu/SKILL.md`.
 
+## 2026-12-01
+
+### "Gợi ý theo chẩn đoán" mặc định ẩn
+- **Loại:** Giao diện
+- **Thay đổi:** `GoiYTheoChanDoan.tsx`: khung gợi ý (tab Chỉ định, Đơn thuốc) mặc định ẩn danh sách, nút đổi chữ "Hiện" → "Hiển thị", thêm `aria-expanded`. Tiêu đề và dòng nhắc khi chưa có ICD vẫn hiện.
+- **Lý do:** góp ý người dùng 1/12: gợi ý chỉ hiện khi bác sĩ bấm Hiển thị, đỡ rối màn hình.
+- **File:** `src/client/eform/GoiYTheoChanDoan.tsx`
+- **Kiểm tra:** `npx tsc --noEmit`, `npm run lint`, `npm test`.
+- **Ảnh hưởng:** trạng thái ẩn/hiện không lưu, mở lại tab là ẩn lại.
+
+### Prompt AI: văn mẫu từ gõ tắt của bác sĩ và cờ `nguon_ai` theo ô (bước 1 kế hoạch "AI điền hết theo phong cách bác sĩ")
+- **Loại:** Tính năng (chưa nối vào luồng chạy thật)
+- **Thay đổi:** `src/server/ai/prompt.ts`: `buildSystemPrompt(forms, vietTat, { vanMau?, nguonAi? })`. `vanMau` là danh sách câu gõ tắt (`GoTat[]`); `gomVanMau` gom theo ô, chỉ giữ ô là trường văn bản `ai_fill` của phiếu một dòng (bỏ ô ngoài schema như `kham_khac`, ô `tu`, mã, số, lựa chọn), tối đa 8 câu/ô, 400 ký tự/câu, bỏ câu giống đơn thuốc (liều mg/ml/viên, "kê", "uống thuốc"…). Prompt dặn viết theo giọng câu mẫu nhưng văn mẫu chỉ là kiểu viết, không chép ý, số, bên, chẩn đoán. `src/server/ai/schema.ts`: `buildJsonSchema(forms, nguonAi)` và `buildDraftZod(forms, nguonAi)` thêm khoá `nguon_ai` (theo form một dòng, theo id ô, `"nghe" | "doan" | null`); `tachNguonAi`/`chuanNguonAi` tách cờ khỏi kết quả, ô có chữ thiếu cờ thì coi là `doan`, ô trống không có cờ. `src/server/ai/llm/index.ts`: `ExtractOptions.vanMau/nguonAi`, hàm mới `extractDraftNguon` trả `{ draft, nguon_ai? }`; `extractDraft` giữ nguyên chữ ký, trả `draft`. Mock bật `nguonAi` thì mọi ô có chữ là `nghe`.
+- **Lý do:** bước nền cho việc AI điền theo phong cách bác sĩ; làm riêng cờ và văn mẫu để các bước sau (ô không nhắc điền câu bình thường gắn `doan`, áp thẳng vào phiếu) gắn lên.
+- **Cố ý KHÔNG làm:** mặc định tắt cả hai tuỳ chọn nên prompt/schema/kết quả y như cũ và chưa có chỗ nào truyền `vanMau` (câu gõ tắt là văn thật của bác sĩ, gửi nhà cung cấp AI cần người dùng đồng ý). Quy tắc "chỉ ghi điều bác sĩ đã nói" vẫn nguyên nên hiện chỉ có `nghe`; `doan` chờ bước 2. Chưa đụng luồng lâm sàng `src/server/clinical/extraction.ts` (trích nguyên văn có kiểm bằng chứng, mọi giá trị phải có trích dẫn; sửa sang "viết theo mẫu" và `doan` phải đổi cả validator, nên để bước 3). AI không điền mã, không có khoá thuốc.
+- **File:** `src/server/ai/prompt.ts`, `src/server/ai/schema.ts`, `src/server/ai/llm/index.ts`, test `src/server/ai/prompt.test.ts`
+- **Kiểm tra:** `npm test` 581/0 (thêm 5 test), `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch. `npm run eval -- --rule-only` không đổi logic tách/khớp; điểm sau: Phiếu khám nói 97,1%, gõ tắt 98,1%; Chỉ định nói 92,9%, gõ tắt 100%.
+- **Ảnh hưởng:** `buildSystemPrompt`, `buildJsonSchema`, `buildDraftZod` thêm tham số có mặc định; `scope.test.ts` và `pipeline.ts` không đổi.
+
+### Số đo lượt thử: bấm giờ từ lúc mở phiếu, không đợi chữ đầu tiên (G2.7)
+- **Loại:** Đo lường
+- **Thay đổi:** `EformScreen.tsx`: ghi mốc `moPhieuLuc` (ref) khi phiếu ở trạng thái Đang khám; lúc Lưu, `thoi_gian_giay` tính từ mốc sớm hơn trong (mở phiếu, gõ chữ đầu), dừng khi bấm Lưu như cũ. Phiếu mở ở trạng thái khác Đang khám thì chưa tính cho đến khi chuyển về Đang khám (hoặc dùng mốc gõ chữ như cũ). Mở lại phiếu đã lưu thì tính từ lúc mở lại; Lưu rồi sửa tiếp không ghi lượt thứ hai (`daGhi`, như cũ); "Làm lại ca này" ở màn lượt khám nên phiếu mở lại từ đầu. Trường mới `moc_bat_dau` (`"mo_phieu"` | `"go_chu"`) trong `SessionInput`, schema `/api/sessions` (mặc định `go_chu`) và CSV; lượt cũ không có trường = `go_chu`. `aggregate` có `thoi_gian_moc`: thời gian trung bình chỉ lấy lượt `mo_phieu` nếu có, không trộn hai kiểu; trang Kết quả ghi chú mốc và đánh dấu "(từ lúc mở)" ở từng dòng.
+- **Lý do:** người dùng muốn đo cả thời gian đọc phiếu/suy nghĩ trước khi gõ; không thêm nút "Bắt đầu ghi" (thêm một lần bấm, bác sĩ biết đang bị đo).
+- **File:** `src/client/eform/EformScreen.tsx`, `src/shared/metrics.ts`, `src/app/api/sessions/route.ts`, `src/client/ket-qua/ResultsView.tsx`, test `src/shared/metrics.test.ts`
+- **Kiểm tra:** `npm test` 576/0 (thêm 1 test), `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch. Chưa thử trên trình duyệt.
+- **Ảnh hưởng:** số đo mới không so thẳng với lượt cũ (cao hơn vì gồm thời gian trước khi gõ).
+
 ## 2026-11-30
 
 ### Phiếu bớt rối: bỏ nhãn "AI chưa chắc", máy đoán nốt chỗ [ ], nhắc nhỏ dưới ô, thu/mở ô Trợ lý

@@ -74,7 +74,7 @@ interface DongAi {
   khop: number;
 }
 
-/** Một lượt thử: từ lúc bắt đầu nói, gõ hoặc nạp câu mẫu đến lần bấm Lưu đầu tiên sau khi AI điền */
+/** Một lượt thử: từ lúc phiếu mở ra ở trạng thái Đang khám (hoặc, nếu phiếu mở ở trạng thái khác, từ lúc bắt đầu nói, gõ, nạp câu mẫu) đến lần bấm Lưu đầu tiên */
 interface Luot {
   batDau: number | null;
   kieuNhap: InputMode;
@@ -185,6 +185,12 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
   const [tab, setTab] = useState<TabId>(dau.tab);
   const [trangThai, setTrangThai] = useState(data.ca.trang_thai);
   const [lastEdit, setLastEdit] = useState(data.ca.chinh_sua_cuoi);
+  // Mốc bấm giờ lượt thử: lúc phiếu mở ra ở trạng thái Đang khám (sẵn sàng nhập), không đợi ký tự đầu tiên. Phiếu không ở Đang khám thì chưa tính;
+  // chuyển về Đang khám mới bắt đầu tính, còn chưa thì dùng lúc gõ chữ đầu như cũ (`luot.batDau`). Dùng ref nên không gây vẽ lại.
+  const moPhieuLuc = useRef<number | null>(null);
+  useEffect(() => {
+    if (trangThai === TRANG_THAI_DANG_KHAM && moPhieuLuc.current === null) moPhieuLuc.current = Date.now();
+  }, [trangThai]);
   const [expanded, setExpanded] = useState(false);
   const [loaiIn, setLoaiIn] = useState<LoaiBanIn>("phieu-kham");
   const [showReport, setShowReport] = useState(false);
@@ -512,6 +518,9 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
     const dem = demTab.current;
     if (!ketQua && dem.kyTuGo === 0 && dem.nhan.length === 0 && demLenh.current.soLan === 0) return "";
     if (luot.daGhi) return "";
+    // Mốc sớm hơn trong hai mốc (mở phiếu ở Đang khám, gõ chữ đầu); lượt chỉ có mốc gõ chữ thì ghi "go_chu"
+    const moPhieu = moPhieuLuc.current !== null && (luot.batDau === null || moPhieuLuc.current <= luot.batDau);
+    const mocBatDau = moPhieu ? moPhieuLuc.current : luot.batDau;
     try {
       await luuLuotThu({
         kieu_nhap: luot.kieuNhap,
@@ -519,7 +528,8 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
         ca_mau_id: luot.tuCaMau ? data.cauMau.id : null,
         mau_id: luot.mauId,
         provider: luot.provider,
-        thoi_gian_giay: luot.batDau === null ? 0 : Math.round((Date.now() - luot.batDau) / 100) / 10,
+        moc_bat_dau: moPhieu ? "mo_phieu" : "go_chu",
+        thoi_gian_giay: mocBatDau === null ? 0 : Math.round((Date.now() - mocBatDau) / 100) / 10,
         ...demLuot(fields, ketQua?.daDien ?? [], dongAi.tong, chiDinh, donThuoc, data.danhMuc.thuoc, data.ca.canh_bao_di_ung),
         so_muc_danh_muc: dongAi.tong,
         so_muc_khop: dongAi.khop,

@@ -9,6 +9,8 @@ export interface SessionInput {
   /** Phiếu mẫu theo bệnh đã dùng trong lượt (data/eform/phieu-mau.json); lượt ghi trước 2026-11-12 không có */
   mau_id?: string | null;
   provider: string;
+  /** Tính từ đâu: "mo_phieu" = lúc phiếu mở ra (Đang khám); không có hoặc "go_chu" = lúc gõ/nói chữ đầu tiên (mọi lượt ghi trước 2026-12-01). Không so thẳng hai kiểu */
+  moc_bat_dau?: "mo_phieu" | "go_chu";
   thoi_gian_giay: number;
   so_truong_ai_dien: number;
   so_truong_sua: number;
@@ -47,6 +49,8 @@ export interface SessionRecord extends SessionInput {
 export interface Aggregate {
   so_luot: number;
   thoi_gian_tb: number | null;
+  /** Thời gian trung bình ở trên đo theo mốc nào (không trộn): "mo_phieu" nếu có lượt tính từ lúc mở phiếu, ngược lại "go_chu" */
+  thoi_gian_moc: "mo_phieu" | "go_chu";
   ty_le_giu_nguyen: number | null;
   ty_le_khop: number | null;
   /** Số gợi ý Tab được nhận trên số gợi ý đã hiện */
@@ -62,9 +66,12 @@ export function aggregate(sessions: SessionRecord[]): Aggregate {
   const goiYHien = sum((s) => s.so_goi_y_hien ?? 0);
   const chuGoiY = sum((s) => s.so_ky_tu_goi_y ?? 0);
   const chuTong = chuGoiY + sum((s) => s.so_ky_tu_go ?? 0);
+  const moPhieu = sessions.filter((s) => s.moc_bat_dau === "mo_phieu");
+  const dungMoc = moPhieu.length > 0 ? moPhieu : sessions;
   return {
     so_luot: sessions.length,
-    thoi_gian_tb: sessions.length > 0 ? sum((s) => s.thoi_gian_giay) / sessions.length : null,
+    thoi_gian_tb: dungMoc.length > 0 ? dungMoc.reduce((t, s) => t + s.thoi_gian_giay, 0) / dungMoc.length : null,
+    thoi_gian_moc: moPhieu.length > 0 ? "mo_phieu" : "go_chu",
     ty_le_giu_nguyen: filled > 0 ? (filled - sum((s) => s.so_truong_sua)) / filled : null,
     ty_le_khop: catalogItems > 0 ? sum((s) => s.so_muc_khop) / catalogItems : null,
     ty_le_nhan_goi_y: goiYHien > 0 ? sum((s) => s.so_goi_y_nhan ?? 0) / goiYHien : null,
@@ -80,6 +87,7 @@ const CSV_COLUMNS: (keyof SessionRecord)[] = [
   "ca_mau_id",
   "mau_id",
   "provider",
+  "moc_bat_dau",
   "thoi_gian_giay",
   "so_truong_ai_dien",
   "so_truong_sua",

@@ -9,6 +9,7 @@ const sessionSchema = z.object({
   ca_mau_id: z.string().max(100).nullable(),
   mau_id: z.string().max(100).nullable().default(null),
   provider: z.string().max(50),
+  moc_bat_dau: z.enum(["mo_phieu", "go_chu"]).default("go_chu"),
   thoi_gian_giay: z.number().min(0),
   so_truong_ai_dien: count,
   so_truong_sua: count,

@@ -85,7 +85,7 @@ export function ResultsView({ sessions }: { sessions: SessionRecord[] }) {
         <Stat
           label="Thời gian trung bình"
           value={formatSeconds(stats.thoi_gian_tb)}
-          note="Từ lúc bắt đầu nhập đến lúc xác nhận"
+          note={stats.thoi_gian_moc === "mo_phieu" ? "Từ lúc mở phiếu đến lúc Lưu (chỉ lượt đo kiểu này)" : "Từ lúc gõ chữ đầu tiên đến lúc Lưu"}
         />
         <Stat
           label="Trường giữ nguyên"
@@ -159,7 +159,7 @@ export function ResultsView({ sessions }: { sessions: SessionRecord[] }) {
                   {session.mau_id ? ` · Mẫu ${session.mau_id}` : ""}
                 </td>
                 <td className="px-3 py-2">{session.provider}</td>
-                <td className="px-3 py-2 whitespace-nowrap">{formatSeconds(session.thoi_gian_giay)}</td>
+                <td className="px-3 py-2 whitespace-nowrap">{formatSeconds(session.thoi_gian_giay)}{session.moc_bat_dau === "mo_phieu" ? " (từ lúc mở)" : ""}</td>
                 <td className="px-3 py-2">{session.so_truong_ai_dien}</td>
                 <td className="px-3 py-2">{session.so_truong_sua}</td>
                 <td className="px-3 py-2">{session.so_truong_bo_sung}</td>

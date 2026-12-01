@@ -14,3 +14,15 @@ test("CSV có ba cột lệnh nhanh và chỗ vàng, lượt cũ để ô trốn
   assert.equal(lay(dongCu, "so_cho_vang"), "");
   assert.equal(lay(dongMoi, "so_o_lenh_nhanh"), "3");
 });
+
+test("thời gian trung bình không trộn lượt tính từ lúc mở phiếu với lượt tính từ chữ đầu", async () => {
+  const { aggregate } = await import("./metrics");
+  const moi = (giay: number) => ({ ...cu, moc_bat_dau: "mo_phieu", thoi_gian_giay: giay }) as SessionRecord;
+  const tron = aggregate([cu, moi(100), moi(200)]);
+  assert.equal(tron.thoi_gian_tb, 150);
+  assert.equal(tron.thoi_gian_moc, "mo_phieu");
+  const chiCu = aggregate([cu]);
+  assert.equal(chiCu.thoi_gian_tb, 12);
+  assert.equal(chiCu.thoi_gian_moc, "go_chu");
+  assert.ok(toCsv([moi(5)]).split("\n")[0].includes("moc_bat_dau"));
+});

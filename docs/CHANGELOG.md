@@ -2,6 +2,16 @@
 
 Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nhất ở trên cùng. Cách ghi xem `.claude/skills/ghi-tai-lieu/SKILL.md`.
 
+## 2026-12-01
+
+### Số đo lượt thử: bấm giờ từ lúc mở phiếu, không đợi chữ đầu tiên (G2.7)
+- **Loại:** Đo lường
+- **Thay đổi:** `EformScreen.tsx`: ghi mốc `moPhieuLuc` (ref) khi phiếu ở trạng thái Đang khám; lúc Lưu, `thoi_gian_giay` tính từ mốc sớm hơn trong (mở phiếu, gõ chữ đầu), dừng khi bấm Lưu như cũ. Phiếu mở ở trạng thái khác Đang khám thì chưa tính cho đến khi chuyển về Đang khám (hoặc dùng mốc gõ chữ như cũ). Mở lại phiếu đã lưu thì tính từ lúc mở lại; Lưu rồi sửa tiếp không ghi lượt thứ hai (`daGhi`, như cũ); "Làm lại ca này" ở màn lượt khám nên phiếu mở lại từ đầu. Trường mới `moc_bat_dau` (`"mo_phieu"` | `"go_chu"`) trong `SessionInput`, schema `/api/sessions` (mặc định `go_chu`) và CSV; lượt cũ không có trường = `go_chu`. `aggregate` có `thoi_gian_moc`: thời gian trung bình chỉ lấy lượt `mo_phieu` nếu có, không trộn hai kiểu; trang Kết quả ghi chú mốc và đánh dấu "(từ lúc mở)" ở từng dòng.
+- **Lý do:** người dùng muốn đo cả thời gian đọc phiếu/suy nghĩ trước khi gõ; không thêm nút "Bắt đầu ghi" (thêm một lần bấm, bác sĩ biết đang bị đo).
+- **File:** `src/client/eform/EformScreen.tsx`, `src/shared/metrics.ts`, `src/app/api/sessions/route.ts`, `src/client/ket-qua/ResultsView.tsx`, test `src/shared/metrics.test.ts`
+- **Kiểm tra:** `npm test` 576/0 (thêm 1 test), `npm run lint` 0 lỗi/6 cảnh báo, `npx tsc --noEmit` sạch. Chưa thử trên trình duyệt.
+- **Ảnh hưởng:** số đo mới không so thẳng với lượt cũ (cao hơn vì gồm thời gian trước khi gõ).
+
 ## 2026-11-30
 
 ### Phiếu bớt rối: bỏ nhãn "AI chưa chắc", máy đoán nốt chỗ [ ], nhắc nhỏ dưới ô, thu/mở ô Trợ lý

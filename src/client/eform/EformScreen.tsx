@@ -259,7 +259,8 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
     try { nho = JSON.parse(localStorage.getItem(khoaNhoAi(response.record.id)) ?? "null") as NhoAi | null; } catch { nho = null; }
     // Ô AI đoán lấy từ lượt AI đã lưu trên hồ sơ (nguon_ai của latest_ai), nên mở lại ở máy khác hay xoá bộ nhớ trình duyệt vẫn thấy; localStorage chỉ là bộ nhớ đệm
     const doanTuHoSo = doanTheoNguonAi(response.latest_ai?.draft.nguon_ai);
-    luuNhoAi(locNhoAi({ dien: nho?.dien ?? [], doan: { ...doanTuHoSo, ...(nho?.doan ?? {}) } }, response.snapshot.fields), response.record.id);
+    // Hồ sơ thắng bộ nhớ đệm: nhãn cũ trong localStorage (vd "cả ô" lưu trước khi tách theo phần) không được đè nhãn tính từ lượt AI mới nhất
+    luuNhoAi(locNhoAi({ dien: nho?.dien ?? [], doan: { ...(nho?.doan ?? {}), ...doanTuHoSo } }, response.snapshot.fields), response.record.id);
     setOTuMau(new Set());
     setDongAi({ tong: 0, khop: 0 });
     setLastEdit({ nguoi: response.record.audit.updated_by, luc: new Date(response.record.audit.updated_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) });

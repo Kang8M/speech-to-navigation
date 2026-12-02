@@ -4,6 +4,13 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-12-02
 
+### Nhãn "AI đoán" lấy theo hồ sơ khi mở lại phiếu
+- **Loại:** Sửa lỗi
+- **Thay đổi:** `applyLoaded` gộp nhãn đoán theo thứ tự bộ nhớ đệm trình duyệt trước, nhãn tính từ lượt AI mới nhất của hồ sơ (`doanTheoNguonAi`) sau, nên hồ sơ thắng.
+- **Lý do:** thử ở 3000 thấy ô Khám chuyên khoa vẫn ghi "AI đoán, chưa nghe thấy" cả ô dù lượt AI chỉ đoán Tai, Mũi, Vòm (Họng do bác sĩ nói): localStorage còn nhãn "cả ô" lưu từ trước khi tách theo phần và đè nhãn đúng.
+- **File:** `src/client/eform/EformScreen.tsx`
+- **Kiểm tra:** `npx tsc --noEmit` sạch, `npm run lint` 0 lỗi, `npm test` pass. Chưa xem trình duyệt: người dùng mở lại ca LK-DV-01 ở 3000 phải thấy "AI đoán phần Tai, Mũi, Vòm".
+
 ### Gemini: bỏ cờ doan của ô null, ô đoán do code điền sau lượt AI
 - **Loại:** Sửa lỗi
 - **Thay đổi:** `checkDoan` bỏ dòng `nguon_ai` "doan" mà giá trị ô là null/rỗng (Gemini hay ghi cờ cho tai/mui/vom/kham_toan_than/kham_khac nhưng để null), thay vì fail k109; các trường hợp k109 khác vẫn fail. Sau khi lượt Gemini qua validator, nếu có văn mẫu thì `dienODoanSauAi` gọi lại `dienODoan` của bộ quy tắc (cùng luật chặn bộ phận đã nhắc, mo_ta) điền câu bình thường cho ô còn trống rồi validate lại (hỏng thì giữ bản chưa điền). Giữ nguyên phần dạy "doan" trong prompt: model vẫn có thể tự điền hợp lệ, code chỉ bù cho ổn định.

@@ -207,3 +207,88 @@ test("deidentification với đích external (có call): theo đồng ý trong p
   await assert.rejects(extractClinical("t", { ...base, approvedTranscript: () => input() }), /cấp 2/i);
   await assert.rejects(extractClinical("t", { ...base, approvedTranscript: () => input("bac_si", "Hợp đồng khám sức khỏe."), deidentification: deid(true) }), /cấp 3/i);
 });
+
+// Văn mẫu giả tự viết (không phải câu của bác sĩ thật)
+const VAN_MAU_GIA = [
+  { ma: "tbt", o: "kham_chuyen_khoa", noi_dung: "Tai: ống tai sạch, màng nhĩ nguyên vẹn," },
+  { ma: "mbt", o: "kham_chuyen_khoa", noi_dung: "Mũi: niêm mạc hồng, khe mũi sạch." },
+  { ma: "hbt", o: "kham_chuyen_khoa", noi_dung: "Họng: amidan không to, thành sau sạch." },
+  { ma: "ttbt", o: "kham_toan_than", noi_dung: "Tỉnh, tiếp xúc tốt." },
+  { ma: "mv", o: "kham_chuyen_khoa", noi_dung: "Mũi: cuốn nề, có dịch." },
+  { ma: "ldmh", o: "loi_dan", noi_dung: "Giữ ấm cổ." },
+] as const;
+/** Họng do bác sĩ nói (trích dẫn đúng ô họng), để các ô khác thử doan mà không bị bằng chứng "cha" phủ lên */
+function hongNghe(transcript: Transcript): AiOutput {
+  const output = valid(transcript);
+  output.bang_chung[0].field_path = "/phieu_kham/kham_chuyen_khoa/hong";
+  return output;
+}
+const vanMau = VAN_MAU_GIA.map(item => ({ ...item })) as Parameters<typeof mockClinicalExtraction>[1] & object;
+
+test("ô doan: ca chỉ nói về họng thì tai/mũi/toàn thân có câu bình thường gắn doan, họng giữ lời bác sĩ", () => {
+  const transcript = input("bac_si", "Khám họng: amidan sưng đỏ.");
+  const output = validateClinicalExtraction(mockClinicalExtraction(transcript, vanMau), transcript, { vanMau });
+  const exam = output.phieu_kham.kham_chuyen_khoa;
+  assert.equal(exam.tai, "Tai: ống tai sạch, màng nhĩ nguyên vẹn");
+  assert.equal(exam.mui, "Mũi: niêm mạc hồng, khe mũi sạch.");
+  assert.equal(exam.hong, null);
+  assert.equal(exam.mo_ta, "Khám họng: amidan sưng đỏ.");
+  assert.equal(output.phieu_kham.kham_toan_than, "Tỉnh, tiếp xúc tốt.");
+  assert.deepEqual(output.nguon_ai?.map(item => [item.field_path, item.nguon]).sort(), [
+    ["/phieu_kham/kham_chuyen_khoa/mui", "doan"], ["/phieu_kham/kham_chuyen_khoa/tai", "doan"], ["/phieu_kham/kham_toan_than", "doan"],
+  ]);
+  assert.equal(output.phieu_kham.loi_dan, null);
+  assert.deepEqual(output.phieu_kham.chan_doan, []);
+});
+
+test("không có văn mẫu hoặc không có lời bác sĩ thì không điền doan", () => {
+  const transcript = input("bac_si", "Khám họng: amidan sưng đỏ.");
+  assert.equal(mockClinicalExtraction(transcript).nguon_ai, undefined);
+  const benhNhan = input("benh_nhan", "Tôi đau họng.");
+  assert.equal(mockClinicalExtraction(benhNhan, vanMau).nguon_ai, undefined);
+});
+
+test("validator: ô doan không cần trích dẫn, ô nghe thiếu trích dẫn vẫn bị chặn", () => {
+  const transcript = input();
+  const output = hongNghe(transcript);
+  output.phieu_kham.kham_chuyen_khoa.tai = "Tai: ống tai sạch, màng nhĩ nguyên vẹn";
+  assert.throws(() => validateClinicalExtraction(output, transcript), "chưa gắn doan thì phải có trích dẫn");
+  output.nguon_ai = [{ field_path: "/phieu_kham/kham_chuyen_khoa/tai", nguon: "doan" }];
+  assert.equal(validateClinicalExtraction(output, transcript, { vanMau }).phieu_kham.kham_chuyen_khoa.tai, "Tai: ống tai sạch, màng nhĩ nguyên vẹn");
+  // gắn "nghe" không miễn trích dẫn
+  const nghe = hongNghe(transcript);
+  nghe.phieu_kham.kham_chuyen_khoa.tai = "Tai: ống tai sạch, màng nhĩ nguyên vẹn";
+  nghe.nguon_ai = [{ field_path: "/phieu_kham/kham_chuyen_khoa/tai", nguon: "nghe" }];
+  assert.throws(() => validateClinicalExtraction(nghe, transcript));
+});
+
+test("validator: doan bị chặn ở ô ngoài danh sách, ô lời nói, câu ngoài văn mẫu, câu giống đơn thuốc", () => {
+  const transcript = input();
+  const doanTai = (value: string) => {
+    const output = hongNghe(transcript);
+    output.phieu_kham.kham_chuyen_khoa.tai = value;
+    output.nguon_ai = [{ field_path: "/phieu_kham/kham_chuyen_khoa/tai", nguon: "doan" }];
+    return output;
+  };
+  assert.throws(() => validateClinicalExtraction(doanTai("Tai: màng nhĩ thủng 3 mm"), transcript, { vanMau }), "câu không có trong văn mẫu");
+  assert.throws(() => validateClinicalExtraction(doanTai("Uống amoxicillin 500mg"), transcript));
+  const chanDoan = hongNghe(transcript);
+  chanDoan.phieu_kham.loi_dan = "Giữ ấm cổ";
+  chanDoan.nguon_ai = [{ field_path: "/phieu_kham/loi_dan", nguon: "doan" }];
+  assert.throws(() => validateClinicalExtraction(chanDoan, transcript, { vanMau }), "lời dặn không được doan");
+  const dxs = hongNghe(transcript);
+  dxs.phieu_kham.chan_doan = [{ giai_doan: "ban_dau", mo_ta: "Viêm họng", muc_do_khang_dinh: null, vai_tro: "chinh" }];
+  dxs.nguon_ai = [{ field_path: "/phieu_kham/chan_doan/0", nguon: "doan" }];
+  assert.throws(() => validateClinicalExtraction(dxs, transcript));
+  const trungBangChung = doanTai("Tai: ống tai sạch, màng nhĩ nguyên vẹn");
+  trungBangChung.bang_chung.push({ field_path: "/phieu_kham/kham_chuyen_khoa/tai", segment_ids: ["seg-1"], trich_doan: "họng đỏ", vai_tro: "bac_si" });
+  assert.throws(() => validateClinicalExtraction(trungBangChung, transcript), "một ô không vừa nghe vừa đoán");
+});
+
+test("extractClinical lưu cờ doan trong lượt chạy và đọc lại được", async t => {
+  const directory = temp(t);
+  const transcript = input("bac_si", "Khám họng: amidan sưng đỏ.");
+  const run = await extractClinical("ticket", { directory, approvedTranscript: () => transcript, vanMau, noCache: true });
+  assert.ok(run.draft.nguon_ai?.some(item => item.field_path === "/phieu_kham/kham_chuyen_khoa/tai" && item.nguon === "doan"));
+  assert.deepEqual(loadClinicalRun(run.run_id, directory).draft.nguon_ai, run.draft.nguon_ai);
+});

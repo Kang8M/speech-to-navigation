@@ -101,3 +101,18 @@ test("transcript not yet attached to the session is refused with 409 and no audi
   await assert.rejects(extractForRecording(f.actor, f.ticket, f.binding, { store: f.store, tickets: f.tickets, runDirectory: f.runDirectory, auditDirectory: f.auditDirectory }), /lưu bản chép lời/);
   assert.equal(f.readAudit().length, 0);
 });
+
+test("có văn mẫu của bác sĩ thì lượt chạy mang cờ doan cho ô khám không được nhắc; không truyền thì như cũ", async () => {
+  const vanMau = [
+    { ma: "tbt", o: "kham_chuyen_khoa" as const, noi_dung: "Tai: ống tai sạch," },
+    { ma: "mbt", o: "kham_chuyen_khoa" as const, noi_dung: "Mũi: khe mũi sạch." },
+  ];
+  const f = setup();
+  const run = await extractForRecording(f.actor, f.ticket, f.binding, { store: f.store, tickets: f.tickets, runDirectory: f.runDirectory, auditDirectory: f.auditDirectory, vanMau });
+  assert.equal(run.provider, "mock");
+  assert.deepEqual(run.draft.nguon_ai?.map(item => [item.field_path, item.nguon]).sort(), [["/phieu_kham/kham_chuyen_khoa/mui", "doan"], ["/phieu_kham/kham_chuyen_khoa/tai", "doan"]]);
+  assert.equal(run.draft.phieu_kham.kham_chuyen_khoa.mui, "Mũi: khe mũi sạch.");
+  const g = setup();
+  const none = await extractForRecording(g.actor, g.ticket, g.binding, { store: g.store, tickets: g.tickets, runDirectory: g.runDirectory, auditDirectory: g.auditDirectory, vanMau: [] });
+  assert.equal(none.draft.nguon_ai, undefined);
+});

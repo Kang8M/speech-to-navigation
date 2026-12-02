@@ -1,13 +1,15 @@
 import "server-only";
 import type { ClinicalActor, ClinicalExtraction, TranscriptBinding } from "@/shared/clinical/api";
 import { buildAuditEntry, PII_POLICY_VERSION } from "@/shared/clinical/pii";
+import type { GoTat } from "@/shared/eform/go-tat";
+import { docGoTat } from "@/server/du-lieu/go-tat";
 import { requireRecordingContext } from "./bound-privacy";
 import { extractClinical } from "./extraction";
 import { appendPiiAudit } from "./pii-audit";
 import { PrivacyTickets, privacyTickets } from "./privacy";
 import { ClinicalError, ClinicalRepository } from "./repository";
 
-interface Options { store?: ClinicalRepository; tickets?: PrivacyTickets; runDirectory?: string; auditDirectory?: string }
+interface Options { vanMau?: GoTat[]; store?: ClinicalRepository; tickets?: PrivacyTickets; runDirectory?: string; auditDirectory?: string }
 
 /**
  * Tạo bản nháp từ bản đã qua chốt chặn R11 của một phiên. Bằng chứng khử định danh (R11 + R14) do máy chủ dựng từ ticket,
@@ -22,8 +24,12 @@ export async function extractForRecording(actor: ClinicalActor, ticket: string, 
     throw new ClinicalError("Cần lưu bản chép lời đã kiểm tra trước khi tạo bản nháp.", 409);
   }
   const pii = tickets.pii(ticket, binding);
+  // Văn mẫu = bộ gõ tắt RIÊNG của bác sĩ (có file mới dùng; bộ giả chung thì bỏ qua, chạy như cũ).
+  // Chỉ là câu mẫu, không có thông tin bệnh nhân; bộ tách hiện chạy trên máy nên chưa gửi đi đâu.
+  const rieng = options.vanMau === undefined ? docGoTat(actor.doctorId) : null;
+  const vanMau = options.vanMau ?? (rieng?.rieng ? rieng.bo : undefined);
   const run = await extractClinical(ticket, {
-    binding, provider: "mock", directory: options.runDirectory,
+    binding, provider: "mock", ...(vanMau?.length ? { vanMau } : {}), directory: options.runDirectory,
     approvedTranscript: value => tickets.approved(value, binding),
     deidentification: { policy_version: PII_POLICY_VERSION, gate_passed: true, consent: pii.consent },
   });

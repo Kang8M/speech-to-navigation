@@ -38,6 +38,30 @@
       "items": {
         "$ref": "common.schema.json#/$defs/issue"
       }
+    },
+    "nguon_ai": {
+      "type": "array",
+      "description": "Nguồn từng ô: nghe = bác sĩ đã nói (có bang_chung); doan = AI điền câu bình thường quen dùng của bác sĩ, không cần trích dẫn. Ô không có mục = nghe.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field_path",
+          "nguon"
+        ],
+        "properties": {
+          "field_path": {
+            "type": "string",
+            "pattern": "^/"
+          },
+          "nguon": {
+            "enum": [
+              "nghe",
+              "doan"
+            ]
+          }
+        }
+      }
     }
   }
 }

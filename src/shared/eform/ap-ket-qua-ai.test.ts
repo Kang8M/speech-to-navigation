@@ -37,8 +37,16 @@ test("nguon_ai: đường dẫn doan ánh xạ sang ô eForm, ô gộp ghi tên 
   assert.match(nhanDoan(doan.kham_chuyen_khoa), /phần Tai/);
 });
 
-test("nguon_ai: ô gộp chỉ có phần đoán thì cả ô là đoán; không có cờ thì không ô nào là đoán", () => {
-  assert.deepEqual(doanTheoNguonAi([{ field_path: "/phieu_kham/kham_chuyen_khoa/mui", nguon: "doan" }]), { kham_chuyen_khoa: [] });
+test("nguon_ai: ô gộp liệt kê đúng các phần đoán dù không có dòng nghe; cả ô chỉ khi đủ 4 phần hoặc ô mô tả chung là đoán", () => {
+  const doan = (...phan: string[]) => phan.map((p) => ({ field_path: `/phieu_kham/kham_chuyen_khoa/${p}`, nguon: "doan" as const }));
+  assert.deepEqual(doanTheoNguonAi(doan("mui")), { kham_chuyen_khoa: ["Mũi"] });
+  // Bác sĩ nói họng (không có dòng nghe nào): nhãn chỉ ghi Tai, Mũi, Vòm
+  assert.deepEqual(doanTheoNguonAi(doan("vom", "tai", "mui")), { kham_chuyen_khoa: ["Tai", "Mũi", "Vòm"] });
+  assert.equal(nhanDoan(doanTheoNguonAi(doan("tai", "mui", "vom")).kham_chuyen_khoa), "AI đoán phần Tai, Mũi, Vòm, chưa nghe thấy");
+  assert.deepEqual(doanTheoNguonAi(doan("tai", "mui", "vom", "hong")), { kham_chuyen_khoa: [] });
+  assert.deepEqual(doanTheoNguonAi(doan("mo_ta")), { kham_chuyen_khoa: [] });
+  // Phần vừa đoán vừa nghe thì không tính là đoán
+  assert.deepEqual(doanTheoNguonAi([...doan("tai"), { field_path: "/phieu_kham/kham_chuyen_khoa/tai", nguon: "nghe" }]), {});
   assert.deepEqual(doanTheoNguonAi([{ field_path: "/phieu_kham/benh_su", nguon: "nghe" }, { field_path: "/phieu_kham/kham_khac", nguon: "nghe" }]), {});
   assert.deepEqual(doanTheoNguonAi(undefined), {});
 });
@@ -114,4 +122,82 @@ test("số đo: demLuot đếm ô đoán riêng, nằm trong số ô AI điền"
   assert.equal(dem.so_truong_ai_dien, 2);
   assert.equal(dem.so_truong_doan, 1);
   assert.equal(dem.so_canh_bao, 2);
+});
+
+// Ca có chẩn đoán và chỉ định bác sĩ nói: danh mục giả nhỏ, ICD thật của dữ liệu mẫu
+const DICH_VU = [{ ma: "NS01", ten: "Nội soi tai mũi họng" }, { ma: "NS02", ten: "Nội soi tai" }];
+const icdDuLieu = () => ({
+  icd10: JSON.parse(fs.readFileSync("data/eform/icd10.json", "utf8")),
+  quyTac: JSON.parse(fs.readFileSync("data/eform/quy-tac.json", "utf8")),
+});
+const lanCoChanDoan = (moTa: string, dichVu: string[] = []): ClinicalExtraction => {
+  const run = lan(NGUON_AI);
+  run.draft.phieu_kham.chan_doan = [{ giai_doan: "ban_dau", mo_ta: moTa, muc_do_khang_dinh: "xac_dinh", vai_tro: "chinh" }];
+  run.draft.chi_dinh = { de_cap: dichVu.length ? "co_chi_dinh" : "chua_de_cap", chan_doan_lich_su_lam_sang: null, items: dichVu.map((ten) => ({ ten_dich_vu: ten, so_luong: null, ghi_chu: null, vi_tri: null, ben: null, ly_do_chi_dinh: null, muc_do_khan: null, hanh_dong: "de_nghi_moi" as const })) };
+  return run;
+};
+const dauVaoDv = (run: ClinicalExtraction, them: Partial<ReturnType<typeof dauVao>> & Record<string, unknown> = {}) => {
+  const b = base();
+  return { ...dauVao(run), base: b, set: proposeClinicalChanges(b, run, DICH_VU), icd: icdDuLieu(), ...them };
+};
+
+test("chẩn đoán chính AI: khớp chắc một mã ICD thì điền ô mã (vàng), ô chữ để trống", () => {
+  const kh = lapKeHoachApAi(dauVaoDv(lanCoChanDoan("viêm thanh quản cấp")));
+  assert.deepEqual(kh.truongMoi.icd_ban_dau, { value: "J04.0", nguon: "xem" });
+  assert.ok(!("mo_ta_ban_dau" in kh.truongMoi));
+  assert.ok(!kh.conLai.some((c) => c.field_path.startsWith("/chan_doan/")));
+});
+
+test("chẩn đoán chính AI: không khớp chắc mã thì ghi chữ vào ô 'không tìm được mã', không đoán mã", () => {
+  const kh = lapKeHoachApAi(dauVaoDv(lanCoChanDoan("bệnh lạ chưa có tên")));
+  assert.equal(kh.truongMoi.mo_ta_ban_dau.value, "bệnh lạ chưa có tên");
+  assert.equal(kh.truongMoi.mo_ta_ban_dau.nguon, "xem");
+  assert.ok(!("icd_ban_dau" in kh.truongMoi));
+});
+
+test("chẩn đoán AI không đè chẩn đoán bác sĩ đã nhập (mã hoặc chữ)", () => {
+  const goMa: Record<string, Truong> = { icd_ban_dau: { value: "J03.9", nguon: "bs" } };
+  const a = lapKeHoachApAi(dauVaoDv({ ...lanCoChanDoan("viêm thanh quản cấp") }, { hienTai: goMa, banLuu: goMa }));
+  assert.ok(!("icd_ban_dau" in a.truongMoi) && !("mo_ta_ban_dau" in a.truongMoi));
+  assert.ok(a.oBoQua.includes("icd_ban_dau"));
+  assert.ok(a.conLai.some((c) => c.field_path.startsWith("/chan_doan/")));
+  const goChu: Record<string, Truong> = { mo_ta_ban_dau: { value: "viêm họng", nguon: "bs" } };
+  const b = lapKeHoachApAi(dauVaoDv(lanCoChanDoan("viêm thanh quản cấp"), { hienTai: goChu, banLuu: goChu }));
+  assert.ok(!("icd_ban_dau" in b.truongMoi));
+  assert.ok(b.conLai.some((c) => c.field_path.startsWith("/chan_doan/")));
+});
+
+test("sau khi AI điền mã ICD chính, tự điền theo thói quen chạy được với mã đó", async () => {
+  const { tuDienThoiQuen } = await import("./ai-don-thuoc");
+  const kh = lapKeHoachApAi(dauVaoDv(lanCoChanDoan("viêm thanh quản cấp")));
+  const ma = kh.truongMoi.icd_ban_dau.value;
+  const dichVu = { ma: "NS01", ten: "Nội soi tai mũi họng" };
+  const danDaKe = [1, 2].map((i) => ({ id: `d${i}`, thoi_diem: `2026-11-0${i}T09:00:00+07:00`, icd_chinh: ma, chi_dinh: [{ ma: dichVu.ma, ten: dichVu.ten, so_luong: "1", ghi_chu: "" }], don_thuoc: [], loi_dan: "" }));
+  const tq = tuDienThoiQuen({ maIcdChinh: [ma], thoiQuen: danDaKe, danhMuc: { dichVu: DICH_VU, thuoc: [] }, chiDinhHienTai: [], thuocHienTai: [] });
+  assert.deepEqual(tq.chiDinhThem.map((row) => row.ma), ["NS01"]);
+});
+
+test("chỉ định AI khớp chắc: áp thẳng vào tab Chỉ định, nhãn AI, kèm mã do code gán và được ghi nhận chấp nhận", () => {
+  const kh = lapKeHoachApAi(dauVaoDv(lanCoChanDoan("viêm thanh quản cấp", ["nội soi tai mũi họng"])));
+  assert.equal(kh.chiDinhMoi.length, 1);
+  assert.deepEqual([kh.chiDinhMoi[0].ma, kh.chiDinhMoi[0].nguon, kh.chiDinhMoi[0].tu_ai], ["NS01", "ai", true]);
+  assert.ok(!kh.conLai.some((c) => c.field_path.startsWith("/chi_dinh/items/")));
+  const cd = dauVaoDv(lanCoChanDoan("viêm thanh quản cấp", ["nội soi tai mũi họng"])).set.changes.find((c) => c.field_path.startsWith("/chi_dinh/items/"))!;
+  assert.ok(kh.chapNhanIds.includes(cd.id));
+});
+
+test("chỉ định AI: không khớp chắc hoặc trùng dòng đã có thì vẫn để ở đề xuất", () => {
+  const khongKhop = lapKeHoachApAi(dauVaoDv(lanCoChanDoan("viêm thanh quản cấp", ["dịch vụ không có trong danh mục xyz"])));
+  assert.equal(khongKhop.chiDinhMoi.length, 0);
+  assert.equal(khongKhop.conLai.filter((c) => c.field_path.startsWith("/chi_dinh/items/")).length, 1);
+  const daCo = [{ ma: "NS01", ten: "Nội soi tai mũi họng", so_luong: "1", ghi_chu: "", nguon: "bs" as const, ung_vien: [] }];
+  const trung = lapKeHoachApAi(dauVaoDv(lanCoChanDoan("viêm thanh quản cấp", ["nội soi tai mũi họng"]), { chiDinhHienTai: daCo }));
+  assert.equal(trung.chiDinhMoi.length, 0);
+  assert.equal(trung.conLai.filter((c) => c.field_path.startsWith("/chi_dinh/items/")).length, 1);
+});
+
+test("nhắc In: dòng chỉ định AI chưa xem được đếm, dòng đã sửa hoặc không mã thì không", async () => {
+  const { demChiDinhAiChuaXem } = await import("./ai-don-thuoc");
+  const dong = (nguon: "ai" | "sua" | "xem", ma = "NS01", tuAi = true) => ({ ma, ten: "x", so_luong: "", ghi_chu: "", nguon, tu_ai: tuAi, ung_vien: [] });
+  assert.equal(demChiDinhAiChuaXem([dong("ai"), dong("xem"), dong("sua"), dong("ai", ""), dong("xem", "NS01", false)]).length, 2);
 });

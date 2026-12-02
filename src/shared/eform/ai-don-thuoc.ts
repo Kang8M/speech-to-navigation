@@ -55,6 +55,11 @@ export function demThuocAiChuaXem(rows: DongThuoc[]): DongThuoc[] {
   return rows.filter((row) => row.ma && (row.nguon === "ai" || (row.nguon === "xem" && row.tu_ai)));
 }
 
+/** Dòng chỉ định AI soạn từ lời bác sĩ mà chưa xem (có mã do code khớp danh mục, còn nguồn "ai" hoặc "xem" kèm cờ tu_ai): đếm cho nhắc trước khi In/Hoàn tất */
+export function demChiDinhAiChuaXem(rows: DongChiDinh[]): DongChiDinh[] {
+  return rows.filter((row) => row.ma && !row.thoi_quen && (row.nguon === "ai" || (row.nguon === "xem" && row.tu_ai)));
+}
+
 /** Dòng (thuốc hoặc chỉ định) tự điền theo thói quen mà bác sĩ chưa xem: còn nguồn "xem". Sửa dòng thì nguồn thành "sua", hết bị nhắc. */
 export function demThoiQuenChuaXem<T extends { nguon: string; thoi_quen?: boolean }>(rows: T[]): T[] {
   return rows.filter((row) => row.thoi_quen && row.nguon === "xem");

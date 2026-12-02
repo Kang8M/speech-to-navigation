@@ -266,3 +266,11 @@ test("dòng thói quen: Lưu rồi tải lại vẫn mang cờ thoi_quen và ngu
   assert.equal(demThuocAiChuaXem(tai.donThuoc!).length, 0);
   assert.equal(luu.nguon_du_lieu.find(s => s.field_path === "/don_thuoc/items/0")?.nguon, "lich_su");
 });
+
+test("khám chuyên khoa: câu đã bắt đầu bằng đúng nhãn thì không thêm nhãn lần nữa", async () => {
+  const { specialistText } = await import("./eform");
+  const ghep = (tai: string | null, mui: string | null, vom: string | null, hong: string | null) => specialistText({ mo_ta: null, tai, mui, vom, hong });
+  assert.equal(ghep("Tai: ống tai sạch", "mũi thông", "vòm : không u", "Họng: đỏ nhẹ"), "Tai: ống tai sạch\nMũi: mũi thông\nvòm : không u\nHọng: đỏ nhẹ");
+  // Không phân biệt hoa thường; chữ chỉ giống đầu từ nhưng không có dấu hai chấm vẫn được thêm nhãn
+  assert.equal(ghep("TAI: sạch", "Mũi nhẹ sung huyết", null, null), "TAI: sạch\nMũi: Mũi nhẹ sung huyết");
+});

@@ -33,7 +33,7 @@ import { canChonLaiThuoc, chuanHoaNguonThuoc, dieuKienIn, duyetMoiNhat, duyetPhi
 import type { LenhDien } from "@/shared/eform/lenh-nhanh";
 import { doiNguonKhiLuu } from "@/shared/eform/nguon-mau";
 import { ghepGoiY } from "@/shared/eform/thoi-quen";
-import { demThoiQuenChuaXem, demThuocAiChuaXem, soanDongThuocTuAi, tuDienThoiQuen } from "@/shared/eform/ai-don-thuoc";
+import { demChiDinhAiChuaXem, demThoiQuenChuaXem, demThuocAiChuaXem, soanDongThuocTuAi, tuDienThoiQuen } from "@/shared/eform/ai-don-thuoc";
 import { khoaDong } from "@/shared/eform/goi-y";
 import type { EformData, KichBan, Nguon, Truong } from "@/shared/eform/types";
 import { approvalState, requiredApprovalScopes, type ApprovalScope } from "@/shared/clinical/approvals";
@@ -364,7 +364,9 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
   // Thuốc và chỉ định tự điền theo thói quen mà chưa xem: nhắc như dòng AI (thuốc khi In đơn/Hoàn tất, chỉ định mọi lúc)
   const thoiQuenThuoc = demThoiQuenChuaXem(donThuoc);
   const thoiQuenChiDinh = demThoiQuenChuaXem(chiDinh);
-  const thoiQuenKhi = (viec: LoaiBanIn | "hoan-tat") => [...(viec === "phieu-kham" ? [] : thoiQuenThuoc.map((row) => `Thuốc tự điền theo thói quen, cần xem: ${row.ten}`)), ...thoiQuenChiDinh.map((row) => `Chỉ định tự điền theo thói quen, cần xem: ${row.ten}`)];
+  // Dòng chỉ định AI soạn từ lời bác sĩ mà chưa xem: nhắc mọi lúc (chỉ định in cả trên phiếu khám)
+  const chiDinhAiChuaXem = demChiDinhAiChuaXem(chiDinh);
+  const thoiQuenKhi = (viec: LoaiBanIn | "hoan-tat") => [...(viec === "phieu-kham" ? [] : thoiQuenThuoc.map((row) => `Thuốc tự điền theo thói quen, cần xem: ${row.ten}`)), ...thoiQuenChiDinh.map((row) => `Chỉ định tự điền theo thói quen, cần xem: ${row.ten}`), ...chiDinhAiChuaXem.map((row) => `Chỉ định AI soạn: ${row.ten}`)];
   const canNhac = (viec: LoaiBanIn | "hoan-tat") => oChuaXem.length > 0 || loiDonKhi(viec).length > 0 || thuocAiKhi(viec).length > 0 || thoiQuenKhi(viec).length > 0;
   const moNhac = (viec: LoaiBanIn | "hoan-tat") =>
     setNhacIn({
@@ -585,14 +587,14 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
    * Phần thuốc và thói quen của lượt AI (không đi qua đề xuất của server): dòng thuốc AI soạn từ lời bác sĩ (mã do code khớp danh mục),
    * rồi chỉ định/thuốc bác sĩ hay kê cho ICD chính nếu tab đang trống. Dòng tô vàng, đơn chưa duyệt; trả số dòng và cách hoàn tác.
    */
-  const apThuocVaThoiQuen = (run: ClinicalExtraction, truongSau: Record<string, Truong>) => {
+  const apThuocVaThoiQuen = (run: ClinicalExtraction, truongSau: Record<string, Truong>, chiDinhAiMoi: DongChiDinh[] = []) => {
     const dong = moi.current;
     const soan = soanDongThuocTuAi(run.draft.don_thuoc?.items, data.danhMuc.thuoc, data.vietTat, data.thoiQuen, dong.donThuoc);
     const icd = ["icd_ra_vien", "icd_ban_dau"].map((id) => splitCodes(truongSau[id]?.value ?? "")).find((ma) => ma.length > 0) ?? [];
     // Mỗi lượt khám chỉ tự điền thói quen một lần (nhớ theo hồ sơ: có dòng nguồn thói quen, hoặc cờ trên máy): bác sĩ đã xoá thì không điền lại
     const hoSoId = bridge?.latest().record.id;
     const daDienThoiQuen = Boolean(bridge?.latest().record.nguon_du_lieu.some((s) => s.nguon === "lich_su")) || (() => { try { return Boolean(hoSoId && localStorage.getItem(khoaThoiQuen(hoSoId))); } catch { return false; } })();
-    const tq = daDienThoiQuen ? { chiDinhThem: [] as DongChiDinh[], thuocThem: [] as DongThuoc[] } : tuDienThoiQuen({ maIcdChinh: icd, thoiQuen: data.thoiQuen, danhMuc: data.danhMuc, chiDinhHienTai: dong.chiDinh, thuocHienTai: dong.donThuoc, thuocMoiNoi: soan.them });
+    const tq = daDienThoiQuen ? { chiDinhThem: [] as DongChiDinh[], thuocThem: [] as DongThuoc[] } : tuDienThoiQuen({ maIcdChinh: icd, thoiQuen: data.thoiQuen, danhMuc: data.danhMuc, chiDinhHienTai: [...dong.chiDinh, ...chiDinhAiMoi], thuocHienTai: dong.donThuoc, thuocMoiNoi: soan.them });
     if (tq.thuocThem.length + tq.chiDinhThem.length > 0) { try { if (hoSoId) localStorage.setItem(khoaThoiQuen(hoSoId), "1"); } catch { /* chỉ mất cờ nhớ trên máy */ } }
     const thuocThem = [...soan.them, ...tq.thuocThem];
     if (thuocThem.length === 0 && tq.chiDinhThem.length === 0) return { soThuoc: 0, soThoiQuen: 0, hoanTac: () => {}, hoanTacDuocDong: () => true };
@@ -623,8 +625,8 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
     const base = bridge.latest().record;
     if (set.base_revision !== base.revision) throw new Error("Hồ sơ vừa đổi, chưa điền được.");
     const luc = moi.current;
-    const kh = lapKeHoachApAi({ base, set, nguonAi: run.draft.nguon_ai, hienTai: luc.fields, banLuu: luc.banLuu.fields, tomTatHienTai: luc.summary, tomTatBanLuu: luc.banLuu.summary, daAiDien: new Set(nhoAiRef.current.dien) });
-    const trong: KetQuaApAi = { soO: 0, soDoan: 0, soBoQua: kh.oBoQua.length, soConLai: kh.conLai.length, soThuoc: 0, soThoiQuen: 0, hoanTac: () => {}, hoanTacDuocDong: () => true, xem: () => {} };
+    const kh = lapKeHoachApAi({ base, set, nguonAi: run.draft.nguon_ai, icd: { icd10: data.icd10, quyTac: data.quyTac }, chiDinhHienTai: luc.chiDinh, hienTai: luc.fields, banLuu: luc.banLuu.fields, tomTatHienTai: luc.summary, tomTatBanLuu: luc.banLuu.summary, daAiDien: new Set(nhoAiRef.current.dien) });
+    const trong: KetQuaApAi = { soO: 0, soDoan: 0, soBoQua: kh.oBoQua.length, soConLai: kh.conLai.length, soChiDinh: 0, soThuoc: 0, soThoiQuen: 0, hoanTac: () => {}, hoanTacDuocDong: () => true, xem: () => {} };
     if (kh.chapNhanIds.length === 0) {
       const tq = apThuocVaThoiQuen(run, luc.fields);
       return { ...trong, soThuoc: tq.soThuoc, soThoiQuen: tq.soThoiQuen, hoanTac: tq.hoanTac, hoanTacDuocDong: tq.hoanTacDuocDong, xem: () => { if (tq.soThuoc + tq.soThoiQuen > 0) setTab("don_thuoc"); } };
@@ -633,6 +635,11 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
     bridge.publish(response);
     // Bác sĩ có thể gõ trong lúc chờ máy chủ: ô nào đã đổi từ lúc lập kế hoạch thì giữ chữ của bác sĩ
     const nay = moi.current;
+    // Dòng chỉ định AI khớp chắc: thêm thẳng vào tab Chỉ định (server đã ghi nhận chấp nhận), bỏ dòng bác sĩ vừa thêm trùng trong lúc chờ
+    const dongAiMoi = kh.chiDinhMoi.filter((row) => !nay.chiDinh.some((c) => khoaDong(c) === khoaDong(row)));
+    const luotLuuChiDinh = luotLuu.current;
+    const truocNoServices = noServices;
+    if (dongAiMoi.length > 0) { setChiDinh((prev) => [...prev, ...dongAiMoi.filter((row) => !prev.some((c) => khoaDong(c) === khoaDong(row)))]); setNoServices(false); }
     const ids = Object.keys(kh.truongMoi).filter((id) => nay.fields[id] === luc.fields[id]);
     const moiTruong = Object.fromEntries(ids.map((id) => [id, kh.truongMoi[id]]));
     const truocTruong = Object.fromEntries(ids.map((id) => [id, nay.fields[id] ?? EMPTY]));
@@ -657,10 +664,16 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
       truong: { ...prev?.truong, ...moiTruong },
       daDien: [...(prev?.daDien ?? []).filter((muc) => !ids.includes(muc.id)), ...ids.map((id) => ({ id, nhan: id, nguon: "xem" as const, doan: id in doanMoi }))],
       boQua: prev?.boQua ?? [],
-      chiDinh: prev?.chiDinh ?? [],
+      chiDinh: [...(prev?.chiDinh ?? []), ...dongAiMoi],
       donThuoc: prev?.donThuoc ?? [],
     }));
     const hoanTac = () => {
+      // Sau khi Lưu, dòng chỉ định đã thành dòng của hồ sơ: không gỡ được nữa
+      if (dongAiMoi.length > 0 && luotLuu.current === luotLuuChiDinh) {
+        setChiDinh((prev) => prev.filter((row) => !dongAiMoi.includes(row)));
+        setNoServices(truocNoServices);
+        goKhoiKetQua(dongAiMoi, []);
+      }
       setFields((prev) => {
         const next = { ...prev };
         for (const id of ids) if (prev[id] === moiTruong[id]) next[id] = truocTruong[id];
@@ -671,8 +684,8 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
       luuNhoAi({ dien: dang.dien.filter((id) => !ids.includes(id)), doan: Object.fromEntries(Object.entries(dang.doan).filter(([id]) => !ids.includes(id))) }, base.id);
       setKetQua((prev) => (prev ? { ...prev, daDien: prev.daDien.filter((muc) => !ids.includes(muc.id)) } : prev));
     };
-    const tq = apThuocVaThoiQuen(run, { ...nay.fields, ...moiTruong });
-    return { ...trong, soO: ids.length, soDoan: Object.keys(doanMoi).length, soThuoc: tq.soThuoc, soThoiQuen: tq.soThoiQuen, hoanTac: () => { hoanTac(); tq.hoanTac(); }, hoanTacDuocDong: tq.hoanTacDuocDong, xem: () => { if (ids[0]) goTo(ids[0]); else if (tq.soThuoc + tq.soThoiQuen > 0) setTab("don_thuoc"); } };
+    const tq = apThuocVaThoiQuen(run, { ...nay.fields, ...moiTruong }, dongAiMoi);
+    return { ...trong, soO: ids.length, soDoan: Object.keys(doanMoi).length, soChiDinh: dongAiMoi.length, soThuoc: tq.soThuoc, soThoiQuen: tq.soThoiQuen, hoanTac: () => { hoanTac(); tq.hoanTac(); }, hoanTacDuocDong: () => tq.hoanTacDuocDong() && (dongAiMoi.length === 0 || luotLuu.current === luotLuuChiDinh), xem: () => { if (ids[0]) goTo(ids[0]); else if (dongAiMoi.length > 0) setTab("chi_dinh"); else if (tq.soThuoc + tq.soThoiQuen > 0) setTab("don_thuoc"); } };
   };
 
   /** Ghi số đo lượt thử vào data/sessions/ (chỉ số đếm), hiện ở trang Kết quả thử nghiệm. Trả câu báo thêm */

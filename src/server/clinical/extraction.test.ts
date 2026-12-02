@@ -674,3 +674,13 @@ test("bộ quy tắc: 'Cho nội soi...' thành chỉ định, kể cả giữa 
   assert.equal(out.don_thuoc?.items.length, 1);
   assert.equal(mockClinicalExtraction(input("bac_si", "Cho uống nhiều nước, nghỉ ngơi.")).chi_dinh.items.length, 0);
 });
+
+test("bộ quy tắc: 'Chẩn đoán X' của bác sĩ là chẩn đoán chính ban đầu, chắc chắn; nghi/theo dõi thì nghi ngờ; chẩn đoán sau không phải chính", () => {
+  const chanDoan = (text: string) => mockClinicalExtraction(input("bac_si", text)).phieu_kham.chan_doan;
+  assert.deepEqual(chanDoan(DOAN_GEMINI).map(item => [item.giai_doan, item.vai_tro, item.muc_do_khang_dinh, item.mo_ta]), [["ban_dau", "chinh", "xac_dinh", "viêm thanh quản cấp"]]);
+  assert.equal(chanDoan("Chẩn đoán nghi viêm xoang.")[0].muc_do_khang_dinh, "nghi_ngo");
+  assert.equal(chanDoan("Chẩn đoán theo dõi polyp dây thanh.")[0].muc_do_khang_dinh, "nghi_ngo");
+  const hai = mockClinicalExtraction({ ...input("bac_si"), segments: ["Chẩn đoán viêm họng cấp.", "Chẩn đoán viêm mũi."].map((text, i) => ({ ...input("bac_si", text).segments[0], id: `seg-${i + 1}`, sequence: i + 1 })) }).phieu_kham.chan_doan;
+  assert.deepEqual(hai.map(item => item.vai_tro), ["chinh", "chua_ro"]);
+  assert.deepEqual(chanDoan("Chẩn đoán ban đầu viêm họng cấp. Chẩn đoán ra viện viêm tai.").map(item => item.vai_tro), ["chinh", "chinh"]);
+});

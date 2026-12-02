@@ -41,3 +41,15 @@ export function maIcdTheoTen(ten: string, icd10: Icd10[]): string {
   const can = normalizeVi(ten);
   return icd10.find((item) => normalizeVi(item.ten) === can)?.ma ?? "";
 }
+
+/**
+ * Mã ICD10 khớp chắc chắn cho một tên chẩn đoán bác sĩ nói, để áp thẳng vào ô mã (mã chỉ do code này gán, không do AI).
+ * Chắc chắn khi trùng khít tên một mã, hoặc có đúng một mã trúng từ khóa mạnh (không phủ định) mà các mã khác không trúng.
+ * Còn lại trả null: chẩn đoán chỉ ghi bằng chữ, bác sĩ tự chọn mã.
+ */
+export function icdChacChan(ten: string, icd10: Icd10[], quyTac: QuyTacAi): Icd10 | null {
+  const dungTen = icd10.filter((item) => normalizeVi(item.ten) === normalizeVi(ten));
+  if (dungTen.length === 1) return dungTen[0];
+  const trungManh = goiYIcd(ten, icd10, quyTac, []).filter((goiY) => goiY.khop.some((tu) => goiY.item.manh.includes(tu)));
+  return trungManh.length === 1 ? trungManh[0].item : null;
+}

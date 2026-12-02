@@ -49,10 +49,17 @@ const yesNo = (value: string): boolean | null => value === "Có" || value === "N
 const localTime = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(0, 16);
 const nguon = (source: Source | undefined): Truong["nguon"] => !source ? "cu" : source.nguon === "ai" ? (["chap_nhan", "da_sua"].includes(source.review.trang_thai) ? "ai" : "xem") : source.nguon === "nhap_tay" ? "bs" : "cu";
 
+/** Câu đã bắt đầu bằng đúng nhãn ("Tai: ống tai sạch"): không thêm nhãn lần nữa (không phân biệt hoa thường, bỏ khoảng trắng đầu) */
+const daCoNhan = (value: string, label: string) => {
+  const chuan = (text: string) => text.normalize("NFC").toLocaleLowerCase("vi");
+  const dau = chuan(value).trimStart();
+  return dau.startsWith(chuan(label)) && /^\s*:/u.test(dau.slice(label.length));
+};
+
 export function specialistText(note: Encounter["phieu_kham"]["kham_chuyen_khoa"]): string {
   if (note.mo_ta) return note.mo_ta;
   return ([["tai", "Tai"], ["mui", "Mũi"], ["vom", "Vòm"], ["hong", "Họng"]] as const)
-    .filter(([key]) => note[key]).map(([key, label]) => `${label}: ${note[key]}`).join("\n");
+    .filter(([key]) => note[key]).map(([key, label]) => daCoNhan(note[key]!, label) ? note[key]! : `${label}: ${note[key]}`).join("\n");
 }
 
 /** Full snapshot of the two supported screens; preserves non-UI structured fields in base. */

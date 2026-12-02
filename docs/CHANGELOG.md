@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-12-02
 
+### Ca đóng vai LK-DV-01 dùng trong buổi thử 01/12
+- **Loại:** Dữ liệu
+- **Thay đổi:** thêm lịch `LK-DV-01` (16:15, "Khàn tiếng 2 tuần (bệnh nhân đóng vai)", cờ `neo_hom_nay`), bệnh nhân `GIA-DV01` (người phát triển đóng vai bệnh nhân, đã đồng ý xử lý AI) và ngữ cảnh lượt khám (sinh hiệu, đánh giá ban đầu của điều dưỡng, lịch sử trống).
+- **Lý do:** ca 1 của buổi thử 01/12 chạy trên lịch này; giữ lại để làm lại đúng ca đó. Tên bệnh nhân là tên người phát triển, đã được chính người đó đồng ý; không có tên bác sĩ, điều dưỡng.
+- **File:** `data/clinic/appointments.json`, `data/clinic/patients.json`, `data/eform/encounter-contexts.json`; test `src/shared/clinic/schedule.test.ts` (cho phép LK-DV-01 neo hôm nay), `src/server/clinical/encounter-context.test.ts` (đếm 10 ngữ cảnh thay vì 9)
+- **Kiểm tra:** `npm test` 581/0, `npm run lint` 0 lỗi; mở `/` thấy lịch LK-DV-01 trong ngày hôm nay.
+- **Ảnh hưởng:** Lịch khám hôm nay có thêm một dòng (6 lịch thay vì 5).
+
 ### Tài liệu buổi thử prototype 01/12 (bản đã làm sạch)
 - **Loại:** Tài liệu
 - **Thay đổi:** thêm `docs/tham-khao/thu-nghiem-prototype-2026-12-01.md`: bối cảnh buổi thử, góp ý theo từng phần kèm đối chiếu với code ngày 02/12, ý tưởng trợ lý tra cứu, vướng ở mức sản phẩm, 12 việc cần làm theo ưu tiên. Thêm một dòng vào mục lục `docs/tham-khao/README.md`.

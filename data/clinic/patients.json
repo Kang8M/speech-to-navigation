@@ -276,5 +276,36 @@
       "trang_thai": true,
       "luc": "2026-11-25T09:00:00+07:00"
     }
+  },
+  {
+    "id": "GIA-DV01",
+    "facility_id": "facility-prototype",
+    "full_name": "Phan Duy Thanh",
+    "date_of_birth": "2003-01-01",
+    "gender": "nam",
+    "insurance": {
+      "bhyt": {
+        "known": false,
+        "enrolled": null,
+        "provider": null,
+        "plan": null,
+        "member_code": null,
+        "valid_from": null,
+        "valid_to": null
+      },
+      "bao_lanh": {
+        "known": false,
+        "enrolled": null,
+        "provider": null,
+        "plan": null,
+        "member_code": null,
+        "valid_from": null,
+        "valid_to": null
+      }
+    },
+    "dong_y_xu_ly_ai": {
+      "trang_thai": true,
+      "luc": "2026-12-01T15:45:00+07:00"
+    }
   }
 ]

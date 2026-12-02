@@ -239,5 +239,6 @@ test("fixture_gl_cases_are_flagged_morning_and_afternoon", () => {
   assert.deepEqual(gl.map((r) => r.id), ["LK-GL-01", "LK-GL-02", "LK-GL-03", "LK-GL-04", "LK-GL-05"]);
   assert.ok(gl.every((r) => r.neo_hom_nay === true && r.doctor_id === "user_bs01"));
   assert.deepEqual(gl.map((r) => clinicPeriod(r.starts_at)), ["morning", "morning", "morning", "afternoon", "afternoon"]);
-  assert.ok(rows.filter((r) => !r.id.startsWith("LK-GL-")).every((r) => r.neo_hom_nay === undefined), "ca cũ không bị neo");
+  // LK-DV-01: ca đóng vai của buổi thử 01/12, cũng neo hôm nay
+  assert.ok(rows.filter((r) => !r.id.startsWith("LK-GL-") && r.id !== "LK-DV-01").every((r) => r.neo_hom_nay === undefined), "ca cũ không bị neo");
 });

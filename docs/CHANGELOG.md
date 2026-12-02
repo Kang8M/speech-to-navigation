@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-12-02
 
+### Gõ nhanh một dòng thuốc ở tab Đơn thuốc
+- **Loại:** Tính năng
+- **Thay đổi:** thêm `src/shared/eform/go-nhanh-thuoc.ts` (`goNhanhThuoc`, `tachCachDung`) và ô "Gõ nhanh" phía trên "Tìm thuốc" trong `DonThuocTab.tsx`. Gõ `para 1v x3 sau ăn 5n` rồi Enter thì thêm một dòng. Bộ tách bằng quy tắc: liều (`1v`, `1 viên`, `2 nhát`, `5ml`, `1/2v`), số lần (`x3`, `3l`, `3 lần`), thời điểm (`sau ăn`, `trước ăn`, `sáng`, `tối`, `sáng tối`...), số ngày (`5n`, `5 ngày`), `kc`/`khi cần`. Tên thuốc khớp danh mục bằng `searchCatalog` (tên, tên khác); gõ thêm số hàm lượng (`para 500`) thì chọn theo hàm lượng. Còn nhiều ứng viên thì dòng `nguon: "xem"`, chưa có mã, kèm `ung_vien` để bác sĩ chọn, phần đã gõ vẫn giữ. Không khớp thuốc nào thì báo lỗi đỏ nhỏ dưới ô, không thêm dòng. Ô còn thiếu lấp theo lần kê trước (việc "Nhớ cách dùng"), phần gõ luôn thắng.
+- **Lý do:** người dùng thấy kê đơn tốn thời gian.
+- **File:** `src/shared/eform/go-nhanh-thuoc.ts`, `src/client/eform/DonThuocTab.tsx`, test `src/shared/eform/go-nhanh-thuoc.test.ts`
+- **Kiểm tra:** `npx tsc --noEmit`, `npm run lint`, test mới 6/0.
+- **Ảnh hưởng:** không gọi AI, mã chỉ do code khớp danh mục gán, dòng thuốc `nguon` chỉ `bs` hoặc `xem`. Không dùng `config/viet-tat.json` cho phần cách dùng (bảng đó là viết tắt chẩn đoán), các đơn vị `v`, `n`, `l` tự quy ước trong bộ tách.
+
 ### Nhớ cách dùng từng thuốc khi kê đơn
 - **Loại:** Tính năng
 - **Thay đổi:** thêm `src/shared/eform/cach-dung-lan-truoc.ts` (`dienCachDung`, `cachDungLanTruoc`, `duongDungTheoDangBaoChe`). `DonThuocTab.tsx`: chọn một thuốc (hoặc chọn lại thuốc cho dòng chưa khớp) thì tự điền `duong_dung`, `lieu_moi_lan`, `khi_can`, `so_lan_ngay`, `thoi_diem`, `so_ngay` theo lần gần nhất chính bác sĩ đã Lưu đúng mã thuốc đó (dữ liệu thói quen `data.thoiQuen`). Không chép `so_luong_ke` (tự tính) và `ghi_chu`. Chưa từng kê thì chỉ suy đường dùng từ `dang_bao_che` (viên/nang/gói/siro: Uống; nhỏ tai: Nhỏ tai; nhỏ mũi: Nhỏ mũi; xịt mũi: Xịt mũi), ô khác để trống. Dưới mã thuốc có chữ nhỏ "cách dùng theo lần trước" / "theo dạng thuốc", mất khi bác sĩ sửa một ô cách dùng của dòng.

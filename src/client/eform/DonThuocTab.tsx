@@ -4,6 +4,7 @@ import { TriangleAlert, X } from "lucide-react";
 import { useState } from "react";
 import { useEform } from "@/client/eform/EformContext";
 import { BTN_OUTLINE } from "@/client/eform/fields";
+import { goNhanhThuoc } from "@/shared/eform/go-nhanh-thuoc";
 import { GoiYTheoChanDoan } from "@/client/eform/GoiYTheoChanDoan";
 import { TimDanhMuc } from "@/client/eform/TimDanhMuc";
 import { dienCachDung, NHAN_NGUON_CACH_DUNG, type NguonCachDung } from "@/shared/eform/cach-dung-lan-truoc";
@@ -54,6 +55,18 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
     const { patch, nguon } = dienCachDung(item, data.thoiQuen, rows[index]);
     update(index, { ...chon(item), ...patch });
     if (nguon) setDauDienSan((prev) => ({ ...prev, [item.ma]: nguon }));
+  };
+
+  const [goNhanh, setGoNhanh] = useState("");
+  const [loiGoNhanh, setLoiGoNhanh] = useState("");
+  /** Enter ở ô Gõ nhanh: tách một dòng thuốc bằng quy tắc; không khớp thuốc nào thì báo lỗi, không thêm dòng */
+  const themGoNhanh = () => {
+    const kq = goNhanhThuoc(goNhanh, thuoc, data.vietTat, data.thoiQuen);
+    if (!kq.ok) { setLoiGoNhanh(kq.loi); return; }
+    setLoiGoNhanh("");
+    setGoNhanh("");
+    if (kq.nguonCachDung && kq.dong.ma) setDauDienSan((prev) => ({ ...prev, [kq.dong.ma]: kq.nguonCachDung! }));
+    onChange([...rows, kq.dong]);
   };
 
   const chon = (item: CatalogItem): Partial<DongThuoc> => ({ ma: item.ma, ten: item.ten, ham_luong: item.ham_luong ?? "" });
@@ -108,6 +121,20 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
             );
           }}
         />
+
+        <div>
+          <label className="mb-1 block font-semibold text-ef-chu" htmlFor="go-nhanh-thuoc">Gõ nhanh</label>
+          <input
+            id="go-nhanh-thuoc"
+            value={goNhanh}
+            onChange={(e) => { setGoNhanh(e.target.value); setLoiGoNhanh(""); }}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); themGoNhanh(); } }}
+            placeholder="para 1v x3 sau ăn 5n, rồi Enter để thêm một dòng"
+            className={CELL}
+            aria-describedby={loiGoNhanh ? "go-nhanh-thuoc-loi" : undefined}
+          />
+          {loiGoNhanh && <p id="go-nhanh-thuoc-loi" role="alert" className="mt-1 text-xs font-semibold text-ef-do">{loiGoNhanh}</p>}
+        </div>
 
         <div>
           <span className="mb-1 block font-semibold text-ef-chu">Tìm thuốc</span>

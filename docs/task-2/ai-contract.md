@@ -26,6 +26,7 @@ phieu_kham                 Các trường khám theo lời nói
 chi_dinh                   Trạng thái đề cập + thông tin chung + danh sách dịch vụ
 bang_chung[]               field_path + segment_ids + trích đoạn + vai trò
 can_xem_lai[]              field_path + loại vấn đề + mô tả + segment_ids
+nguon_ai[] (tuỳ chọn)      field_path + nguon ("nghe" | "doan"); "doan" = ô khám bác sĩ không nhắc, AI điền câu bình thường quen dùng của bác sĩ (văn mẫu), miễn trích dẫn; không có mục = "nghe"
 ```
 
 Không có cấu trúc đơn thuốc trong output, kể cả object hoặc mảng rỗng. Schema từ chối các khóa kê đơn. Nội dung kê mới/đổi liều/ngừng thuốc phải được bỏ qua cả trong `tom_tat`, `huong_dieu_tri`, `loi_dan`, bệnh sử và mô tả cờ; không chuyển thành bản nháp đơn thuốc qua trường text tự do. Riêng thuốc đã/đang dùng trước lượt khám và dị ứng vẫn được ghi đúng ngữ cảnh.
@@ -63,7 +64,7 @@ Backend phải kiểm quote khớp nguyên văn, không phân biệt hoa/thườ
 | `chi_dinh.de_cap` | `chi_dinh.de_cap` | Không đổi trạng thái nghiệp vụ |
 | `chi_dinh.chan_doan_lich_su_lam_sang` | `chi_dinh.groups[g].chan_doan_lich_su_lam_sang` | Tạo nhóm cho lần chỉ định khi có dịch vụ, server gán ID, phòng/giường và người yêu cầu |
 | `chi_dinh.items[i]` | `chi_dinh.items[i].noi_dung` | ID, danh mục, group, giá/BHYT từ nguồn có quyền |
-| `bang_chung`, `can_xem_lai` | Artifact `ai_runs/<run_id>.json` | Lưu bất biến; UI đọc theo run |
+| `bang_chung`, `can_xem_lai`, `nguon_ai` | Artifact `ai_runs/<run_id>.json` | Lưu bất biến; UI đọc theo run |
 | Evidence field path | `nguon_du_lieu[].field_path` | Đổi pointer theo mapping trên; không copy pointer AI nguyên xi khi cấu trúc khác |
 
 Ví dụ: `/chi_dinh/items/0/ten_dich_vu` → `/chi_dinh/items/0/noi_dung/ten_dich_vu`. Mỗi lần AI đề xuất được gắn vào nhóm chỉ định của change set; retry dùng lại cùng group ID, không tạo nhóm mới. Không có dịch vụ thì không tạo nhóm; thông tin chung chỉ có text nhưng chưa có dịch vụ được giữ trong artifact nháp và cờ cần xem lại. Khi reorder/merge, phải dựng lại pointer theo ID dòng đích; không dựa index cũ. Database nên gắn provenance vào entity ID + revision + field path tương đối để không phụ thuộc thứ tự mảng.

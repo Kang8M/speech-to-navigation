@@ -12,9 +12,10 @@ import type { LlmCall } from "@/server/ai/llm/types";
 import { ClinicalError } from "./repository";
 import { privacyTickets } from "./privacy";
 import type { GoTat } from "@/shared/eform/go-tat";
-import { cauBinhThuongTheoDuongDan, gonCau, laDuongDanDoan, type DuongDanDoan } from "@/shared/clinical/van-mau-doan";
+import { boPhanDuocNhac, cauBinhThuongTheoDuongDan, gonCau, laDuongDanDoan, type DuongDanDoan } from "@/shared/clinical/van-mau-doan";
 import { assertDataUseAllowed, classifyData, DATA_POLICY_VERSION, type DeidentificationProof } from "@/shared/clinical/data-policy";
 
+const SCHEMA_VERSION = "1.1.0";
 export const CLINICAL_PROMPT_VERSION = "clinical-extractive-1";
 const schema = resolveClinicalSchema(aiSchema);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -22,7 +23,16 @@ const directoryDefault = () => path.join(/*turbopackIgnore: true*/ process.cwd()
 const inflight = new Map<string, Promise<ClinicalExtraction>>();
 const cache = new Map<string, string>();
 const normalize = (value: string) => value.normalize("NFC").toLocaleLowerCase("vi").replace(/\s+/gu, " ").trim();
-const fail = () => { throw new ClinicalError("Kết quả AI không đạt kiểm tra cấu trúc, bằng chứng hoặc phạm vi. Hãy kiểm tra lời nói và thử lại.", 422); };
+/** Lỗi kiểm tra kết quả AI; `chiTiet` chỉ là mã vị trí kiểm tra (k<số dòng> trong extraction.ts), không chứa nội dung lời khám. */
+class KiemTraLoi extends ClinicalError { constructor(public readonly chiTiet: string) { super("Kết quả AI không đạt kiểm tra cấu trúc, bằng chứng hoặc phạm vi. Hãy kiểm tra lời nói và thử lại.", 422); } }
+const fail = (ma = "k0"): never => { throw new KiemTraLoi(ma); };
+/** Mã lỗi ngắn cho `fallback.chi_tiet`: đường dẫn Zod hoặc mã k<dòng>; không chép nội dung. */
+function chiTietLoi(error: unknown): string {
+  if (error instanceof KiemTraLoi) return error.chiTiet;
+  if (error instanceof z.ZodError) return error.issues.slice(0, 4).map(issue => `${issue.path.join("/")}:${issue.code}`).join(" | ").slice(0, 300);
+  if (error instanceof SyntaxError) return "json_sai";
+  return error instanceof Error ? error.name : "khong_ro";
+}
 const NUMBER_WORDS = ["không", "một", "hai", "ba", "bốn", "năm", "sáu", "bảy", "tám", "chín", "mười"];
 function quotedNumber(value: number, quotes: string[]) {
   const compound = new Set([...NUMBER_WORDS, "mươi", "trăm", "nghìn", "ngàn", "triệu", "lẻ", "linh", "mốt", "tư"]);
@@ -35,13 +45,13 @@ function quotedNumber(value: number, quotes: string[]) {
 }
 function preserveDetails(value: string, quotes: string[]) {
   const text = normalize(value), source = normalize(quotes.join(" "));
-  for (const number of text.matchAll(/\d+(?:[.,]\d+)?/gu)) if (!quotedNumber(Number(number[0].replace(",", ".")), quotes)) fail();
-  for (const side of ["trái", "phải", "hai bên"]) if (text.includes(side) && !source.includes(side)) fail();
+  for (const number of text.matchAll(/\d+(?:[.,]\d+)?/gu)) if (!quotedNumber(Number(number[0].replace(",", ".")), quotes)) fail("k48");
+  for (const side of ["trái", "phải", "hai bên"]) if (text.includes(side) && !source.includes(side)) fail("k49");
   // A copied/summarized positive must not remove an explicit negation of the same phrase.
   for (const quote of quotes) {
     for (const match of normalize(quote).matchAll(/(?:không|chưa|phủ nhận)\s+(?:có\s+)?([^,.;!?]+)/gu)) {
       const fact = match[1].trim();
-      if (fact && text.includes(fact) && !["không", "chưa", "phủ nhận"].some(prefix => text.includes(`${prefix} ${fact}`) || text.includes(`${prefix} có ${fact}`))) fail();
+      if (fact && text.includes(fact) && !["không", "chưa", "phủ nhận"].some(prefix => text.includes(`${prefix} ${fact}`) || text.includes(`${prefix} có ${fact}`))) fail("k54");
     }
   }
 }
@@ -56,11 +66,11 @@ function isPrescription(text: string): boolean {
 const doctorPath = (field: string) => /^\/(?:chi_dinh(?:\/|$)|phieu_kham\/(?:kham_toan_than|kham_chuyen_khoa|kham_khac|chan_doan|ghi_chu_ket_qua|da_xu_ly|huong_dieu_tri|loi_dan|hen_tai_kham|tinh_trang_ra_vien)(?:\/|$))/u.test(field);
 const clinicalPath = (field: string) => /^\/(?:phieu_kham|chi_dinh|tom_tat)(?:\/|$)/u.test(field);
 function pointer(root: unknown, field: string): unknown {
-  if (!/^\/(?:[^~]|~[01])*$/u.test(field)) fail();
+  if (!/^\/(?:[^~]|~[01])*$/u.test(field)) fail("k69");
   let current = root;
   for (const part of field.slice(1).split("/")) {
     const key = part.replace(/~1/g, "/").replace(/~0/g, "~");
-    if (!current || typeof current !== "object" || !Object.hasOwn(current, key)) fail();
+    if (!current || typeof current !== "object" || !Object.hasOwn(current, key)) fail("k73");
     current = (current as Record<string, unknown>)[key];
   }
   return current;
@@ -74,17 +84,31 @@ function covers(evidence: Evidence, field: string) {
  * Chỉ đường dẫn ô khám trong DUONG_DAN_DOAN, giá trị là chuỗi không giống đơn thuốc, không trùng bang_chung (một ô không thể vừa nghe vừa đoán).
  * Có `vanMau` (lúc tạo lượt mới) thì giá trị còn phải đúng nguyên một câu bình thường trong văn mẫu của chính ô đó.
  */
-function checkDoan(output: AiOutput, vanMau: GoTat[] | undefined): Set<string> {
+const boDauCuoi = (text: string) => normalize(text).replace(/[.,;\s]+$/u, "");
+function bo(output: AiOutput, field: string) {
+  const parts = field.slice(1).split("/");
+  let current = output as unknown as Record<string, unknown>;
+  for (const part of parts.slice(0, -1)) current = current[part] as Record<string, unknown>;
+  current[parts[parts.length - 1]] = null;
+}
+function checkDoan(output: AiOutput, vanMau: GoTat[] | undefined, transcript: Transcript): Set<string> {
   const doan = new Set<string>();
+  // Bác sĩ/bệnh nhân đã nhắc tới bộ phận nào thì không được "đoán bình thường" cho bộ phận đó (mất phát hiện bệnh lý): bỏ ô đoán, không làm hỏng cả lượt.
+  const daNhac = boPhanDuocNhac(transcript.segments.map(segment => segment.text).join("\n"));
+  if (output.nguon_ai?.some(entry => entry.nguon === "doan" && daNhac.has(entry.field_path as DuongDanDoan))) {
+    for (const entry of output.nguon_ai) if (entry.nguon === "doan" && daNhac.has(entry.field_path as DuongDanDoan)) bo(output, entry.field_path);
+    output.nguon_ai = output.nguon_ai.filter(entry => !(entry.nguon === "doan" && daNhac.has(entry.field_path as DuongDanDoan)));
+    if (!output.nguon_ai.length) delete output.nguon_ai;
+  }
   const candidates = vanMau ? cauBinhThuongTheoDuongDan(vanMau) : undefined;
   for (const entry of output.nguon_ai ?? []) {
-    if (!clinicalPath(entry.field_path)) fail();
+    if (!clinicalPath(entry.field_path)) fail("k105");
     const value = pointer(output, entry.field_path);
-    if (doan.has(entry.field_path) || (output.nguon_ai ?? []).filter(other => other.field_path === entry.field_path).length > 1) fail();
+    if (doan.has(entry.field_path) || (output.nguon_ai ?? []).filter(other => other.field_path === entry.field_path).length > 1) fail("k107");
     if (entry.nguon !== "doan") continue;
-    if (!laDuongDanDoan(entry.field_path) || typeof value !== "string" || !normalize(value) || isPrescription(value)) fail();
-    if (output.bang_chung.some(source => covers(source, entry.field_path) || source.field_path.startsWith(`${entry.field_path}/`))) fail();
-    if (candidates && !(candidates[entry.field_path as DuongDanDoan] ?? []).some(cau => normalize(cau) === normalize(String(value)))) fail();
+    if (!laDuongDanDoan(entry.field_path) || typeof value !== "string" || !normalize(value) || isPrescription(value)) fail("k109");
+    if (output.bang_chung.some(source => covers(source, entry.field_path) || source.field_path.startsWith(`${entry.field_path}/`))) fail("k110");
+    if (candidates && !(candidates[entry.field_path as DuongDanDoan] ?? []).some(cau => boDauCuoi(cau) === boDauCuoi(String(value)))) fail("k111");
     doan.add(entry.field_path);
   }
   return doan;
@@ -93,25 +117,25 @@ function checkDoan(output: AiOutput, vanMau: GoTat[] | undefined): Set<string> {
 /** Schema validates shape; this layer verifies actual transcript sources and authority. */
 export function validateClinicalExtraction(value: unknown, transcript: Transcript, options: { vanMau?: GoTat[] } = {}): AiOutput {
   const output = parseAiOutput(value);
-  const doan = checkDoan(output, options.vanMau);
+  const doan = checkDoan(output, options.vanMau, transcript);
   const segments = new Map(transcript.segments.map(segment => [segment.id, segment]));
   for (const evidence of output.bang_chung) {
-    if (!clinicalPath(evidence.field_path)) fail();
+    if (!clinicalPath(evidence.field_path)) fail("k123");
     pointer(output, evidence.field_path);
-    if (!evidence.segment_ids.length || new Set(evidence.segment_ids).size !== evidence.segment_ids.length || !normalize(evidence.trich_doan)) fail();
+    if (!evidence.segment_ids.length || new Set(evidence.segment_ids).size !== evidence.segment_ids.length || !normalize(evidence.trich_doan)) fail("k125");
     const selected = evidence.segment_ids.map(id => segments.get(id));
-    if (selected.some(segment => !segment || segment.vai_tro !== evidence.vai_tro)) fail();
+    if (selected.some(segment => !segment || segment.vai_tro !== evidence.vai_tro)) fail("k127");
     // A quote cannot be assembled from separate utterances. Every named segment must support it.
-    if (selected.some(segment => !normalize(segment!.text).includes(normalize(evidence.trich_doan)))) fail();
+    if (selected.some(segment => !normalize(segment!.text).includes(normalize(evidence.trich_doan)))) fail("k129");
     const historicalSource = /^\/phieu_kham\/(?:thuoc_dang_dung|benh_su|tien_su_ban_than)(?:\/|$)/u.test(evidence.field_path)
       && evidence.vai_tro !== "bac_si" && /(?:đang|đã|trước|tiền sử|từng)/iu.test(evidence.trich_doan);
     // Looking at the source clause also catches a model quoting only a drug name from a new Rx.
-    if (!historicalSource && (isPrescription(evidence.trich_doan) || selected.some(segment => segment!.text.split(/[.!?;\n]/u).some(clause => normalize(clause).includes(normalize(evidence.trich_doan).replace(/[.!?;]+$/u, "")) && isPrescription(clause))))) fail();
+    if (!historicalSource && (isPrescription(evidence.trich_doan) || selected.some(segment => segment!.text.split(/[.!?;\n]/u).some(clause => normalize(clause).includes(normalize(evidence.trich_doan).replace(/[.!?;]+$/u, "")) && isPrescription(clause))))) fail("k133");
   }
   for (const issue of output.can_xem_lai) {
-    if (!clinicalPath(issue.field_path)) fail();
+    if (!clinicalPath(issue.field_path)) fail("k136");
     pointer(output, issue.field_path);
-    if (issue.segment_ids.some(id => !segments.has(id)) || isPrescription(issue.mo_ta)) fail();
+    if (issue.segment_ids.some(id => !segments.has(id)) || isPrescription(issue.mo_ta)) fail("k138");
   }
   const walk = (item: unknown, field: string, node: Record<string, unknown>) => {
     if (item === null) return;
@@ -128,26 +152,26 @@ export function validateClinicalExtraction(value: unknown, transcript: Transcrip
     // Ô "doan" đã qua checkDoan: bỏ kiểm trích dẫn. Ô "nghe" (mọi ô còn lại) vẫn phải có bằng chứng như cũ.
     if (doan.has(field)) return;
     const evidence = output.bang_chung.filter(source => covers(source, field));
-    if (!evidence.length || (doctorPath(field) && !evidence.some(source => source.vai_tro === "bac_si"))) fail();
-    if (doctorPath(field) && evidence.some(source => source.vai_tro !== "bac_si")) fail();
+    if (!evidence.length || (doctorPath(field) && !evidence.some(source => source.vai_tro === "bac_si"))) fail("k155 "+field);
+    if (doctorPath(field) && evidence.some(source => source.vai_tro !== "bac_si")) fail("k156 "+field);
     const quotes = evidence.map(source => source.trich_doan);
     if (field === "/tom_tat" && typeof item === "string") {
       const decision = /(?:chẩn đoán|chỉ định|khám thấy|khám ghi nhận|hẹn|tái khám)/iu;
-      if (decision.test(item) && !evidence.some(source => source.vai_tro === "bac_si" && decision.test(source.trich_doan))) fail();
-      if (evidence.some(source => source.vai_tro !== "bac_si" && decision.test(source.trich_doan))) fail();
+      if (decision.test(item) && !evidence.some(source => source.vai_tro === "bac_si" && decision.test(source.trich_doan))) fail("k160 "+field);
+      if (evidence.some(source => source.vai_tro !== "bac_si" && decision.test(source.trich_doan))) fail("k161 "+field);
     }
-    if (typeof item === "number" && !quotedNumber(item, quotes)) fail();
+    if (typeof item === "number" && !quotedNumber(item, quotes)) fail("k163 "+field);
     if (["phai", "trai", "hai_ben"].includes(String(item))) {
       const side = { phai: "phải", trai: "trái", hai_ben: "hai bên" }[String(item) as "phai" | "trai" | "hai_ben"];
-      if (!quotes.some(quote => normalize(quote).includes(side))) fail();
+      if (!quotes.some(quote => normalize(quote).includes(side))) fail("k166 "+field);
     }
     if (typeof item === "string") {
       const historicalMedication = /^\/phieu_kham\/(?:thuoc_dang_dung|benh_su|tien_su_ban_than)(?:\/|$)/u.test(field)
         && evidence.every(source => /(?:đang|đã|trước|tiền sử|từng)/iu.test(source.trich_doan) && source.vai_tro !== "bac_si");
-      if (isPrescription(item) && !historicalMedication) fail();
+      if (isPrescription(item) && !historicalMedication) fail("k171 "+field);
       if (!node.enum) preserveDetails(item, quotes);
       // Narrative values remain extractive. Enumerations represent normalized schema states.
-      if (field !== "/tom_tat" && !node.enum && !evidence.some(source => normalize(source.trich_doan).includes(normalize(item)))) fail();
+      if (field !== "/tom_tat" && !node.enum && !evidence.some(source => normalize(source.trich_doan).includes(normalize(item)))) fail("k174 "+field);
     }
   };
   for (const key of ["tom_tat", "phieu_kham", "chi_dinh"] as const) walk(output[key], `/${key}`, (schema.properties?.[key] ?? {}) as Record<string, unknown>);
@@ -155,7 +179,7 @@ export function validateClinicalExtraction(value: unknown, transcript: Transcrip
 }
 
 function emptyOutput(): AiOutput {
-  return { schema_version: "1.1.0", tom_tat: null, phieu_kham: emptyDefinition("phieuKham"), chi_dinh: emptyDefinition("serviceGroupMention"), bang_chung: [], can_xem_lai: [] };
+  return { schema_version: SCHEMA_VERSION, tom_tat: null, phieu_kham: emptyDefinition("phieuKham"), chi_dinh: emptyDefinition("serviceGroupMention"), bang_chung: [], can_xem_lai: [] };
 }
 
 /** Conservative offline demo: copy explicit clauses, never infer a diagnosis from symptoms. */
@@ -202,7 +226,12 @@ export function mockClinicalExtraction(transcript: Transcript, vanMau?: GoTat[])
         add(`/phieu_kham/chan_doan/${output.phieu_kham.chan_doan.length - 1}`, text, segment);
         summarize(text, segment);
       } else if (/^(?:khám|nội soi)(?:\s|:)/iu.test(text)) {
-        if (output.phieu_kham.kham_chuyen_khoa.mo_ta === null) { output.phieu_kham.kham_chuyen_khoa.mo_ta = text; add("/phieu_kham/kham_chuyen_khoa/mo_ta", text, segment); }
+        const exam = output.phieu_kham.kham_chuyen_khoa;
+        const nhac = [...boPhanDuocNhac(text)];
+        // Câu khám chỉ nhắc đúng một bộ phận (họng, tai, mũi, vòm): điền đúng ô đó thay vì mo_ta chung, để không lẫn với ô "doan"
+        const o = nhac.length === 1 ? (nhac[0].split("/").pop() as "tai" | "mui" | "vom" | "hong") : undefined;
+        if (o && exam[o] === null) { exam[o] = text; add(nhac[0], text, segment); }
+        else if (exam.mo_ta === null) { exam.mo_ta = text; add("/phieu_kham/kham_chuyen_khoa/mo_ta", text, segment); }
         summarize(text, segment);
       } else if (/tái khám/iu.test(text)) {
         if (output.phieu_kham.hen_tai_kham.co_hen === null) {
@@ -217,27 +246,27 @@ export function mockClinicalExtraction(transcript: Transcript, vanMau?: GoTat[])
     }
   }
   output.tom_tat = summary.length ? summary.join(" ") : null;
-  if (vanMau?.length && transcript.segments.some(segment => segment.vai_tro === "bac_si")) dienODoan(output, vanMau);
+  if (vanMau?.length && transcript.segments.some(segment => segment.vai_tro === "bac_si")) dienODoan(output, vanMau, boPhanDuocNhac(transcript.segments.map(segment => segment.text).join("\n")));
   return output;
 }
 
 /** Ô khám bác sĩ không nhắc tới: điền câu bình thường quen dùng của bác sĩ (từ văn mẫu), gắn "doan". Không đè ô đã có chữ. */
-function dienODoan(output: AiOutput, vanMau: GoTat[]) {
+function dienODoan(output: AiOutput, vanMau: GoTat[], daNhac: Set<DuongDanDoan>) {
   const cau = cauBinhThuongTheoDuongDan(vanMau);
   const exam = output.phieu_kham.kham_chuyen_khoa;
   // Bác sĩ đã mô tả khám chung (mo_ta) mà không gọi tên bộ phận nào: không đoán thêm từng bộ phận
   const nhacBoPhan = (re: RegExp) => !!exam.mo_ta && re.test(normalize(exam.mo_ta));
-  const daNhac = nhacBoPhan(/\b(?:tai|mũi|họng|vòm|thanh quản)\b/u);
+  const daNhacChung = nhacBoPhan(/\b(?:tai|mũi|họng|vòm|thanh quản)\b/u);
   const choPhep: Record<DuongDanDoan, boolean> = {
     "/phieu_kham/kham_toan_than": output.phieu_kham.kham_toan_than === null,
     "/phieu_kham/kham_khac": output.phieu_kham.kham_khac === null,
-    "/phieu_kham/kham_chuyen_khoa/tai": exam.tai === null && (!exam.mo_ta || (daNhac && !nhacBoPhan(/\btai\b/u))),
-    "/phieu_kham/kham_chuyen_khoa/mui": exam.mui === null && (!exam.mo_ta || (daNhac && !nhacBoPhan(/\bmũi\b/u))),
-    "/phieu_kham/kham_chuyen_khoa/vom": exam.vom === null && (!exam.mo_ta || (daNhac && !nhacBoPhan(/\bvòm\b/u))),
-    "/phieu_kham/kham_chuyen_khoa/hong": exam.hong === null && (!exam.mo_ta || (daNhac && !nhacBoPhan(/\bhọng\b/u))),
+    "/phieu_kham/kham_chuyen_khoa/tai": exam.tai === null && (!exam.mo_ta || (daNhacChung && !nhacBoPhan(/\btai\b/u))),
+    "/phieu_kham/kham_chuyen_khoa/mui": exam.mui === null && (!exam.mo_ta || (daNhacChung && !nhacBoPhan(/\bmũi\b/u))),
+    "/phieu_kham/kham_chuyen_khoa/vom": exam.vom === null && (!exam.mo_ta || (daNhacChung && !nhacBoPhan(/\bvòm\b/u))),
+    "/phieu_kham/kham_chuyen_khoa/hong": exam.hong === null && (!exam.mo_ta || (daNhacChung && !nhacBoPhan(/\bhọng\b/u))),
   };
   for (const [duongDan, danhSach] of Object.entries(cau) as [DuongDanDoan, string[]][]) {
-    if (!choPhep[duongDan] || !danhSach.length) continue;
+    if (!choPhep[duongDan] || !danhSach.length || daNhac.has(duongDan)) continue;
     const phan = duongDan.split("/").slice(2);
     const dich = (phan.length === 1 ? output.phieu_kham : exam) as unknown as Record<string, unknown>;
     dich[phan[phan.length - 1]] = danhSach[0];
@@ -257,7 +286,12 @@ export const CLINICAL_LLM_TIMEOUT_MS = 20_000;
 
 const NGUON_AI_PROMPT = `
 
-Cờ nguon_ai: với mỗi ô trong phiếu có nội dung, ghi một dòng {field_path, nguon}: "nghe" nếu nội dung ô là điều bác sĩ đã nói, "doan" nếu bạn điền mà bác sĩ không nói. Ô null thì không cần dòng. Mọi ô "nghe" phải có bang_chung với trich_doan chép NGUYÊN VĂN từ đúng segment (đúng segment_ids và vai_tro).`;
+Cờ nguon_ai: với mỗi ô trong phiếu có nội dung, ghi một dòng {field_path, nguon}: "nghe" nếu nội dung ô là điều bác sĩ đã nói, "doan" nếu bạn điền mà bác sĩ không nói. Ô null thì không cần dòng. Mọi ô "nghe" phải có bang_chung với trich_doan chép NGUYÊN VĂN từ đúng segment (đúng segment_ids và vai_tro).
+Đặt schema_version = "1.1.0". Mọi trường bác sĩ/bệnh nhân không nói tới thì để null, [] hoặc chua_de_cap, kể cả tinh_trang_ra_vien (luôn null nếu bác sĩ không nói rõ), hen_tai_kham, co_thuoc_dang_dung, co_pttt, huong_dieu_tri, loi_dan.
+tom_tat: nếu khác null thì BẮT BUỘC có bang_chung với field_path "/tom_tat" (mỗi nguồn một mục, trich_doan nguyên văn từ đúng segment, vai_tro đúng; câu chẩn đoán, chỉ định, khám thấy phải dẫn từ lời bác sĩ). tom_tat chỉ gồm điều có trong các trích dẫn đó: KHÔNG thêm tuổi, giới tính, cân nặng (context chỉ để hiểu ngữ cảnh), không thêm số hay chi tiết nào ngoài trích dẫn. Không có bằng chứng đủ thì tom_tat = null.
+Mỗi mục bang_chung chỉ dẫn MỘT segment (segment_ids đúng 1 phần tử), trich_doan là một đoạn nằm trọn trong text của segment đó (không ghép nhiều câu của nhiều segment), vai_tro đúng bằng vai_tro của segment đó.
+Mọi giá trị khác null ở BẤT KỲ trường nào đều cần bang_chung (field_path của chính trường hoặc ancestor), trừ ô "doan".
+Phần khám bác sĩ nói tới phải ghi vào ĐÚNG ô kham_chuyen_khoa của phần đó, nguon_ai "nghe" kèm bang_chung (field_path là đường dẫn của ô đó, trich_doan nguyên văn): họng/amidan/thanh quản/dây thanh/hạ họng -> hong; tai/ống tai/màng nhĩ -> tai; mũi/cuốn/vách ngăn/khe mũi -> mui; vòm -> vom. Phát hiện bệnh lý (đỏ, phù nề, sưng, mủ...) giữ đúng như lời bác sĩ. Tuyệt đối không điền câu "bình thường" hay đoán cho phần bác sĩ đã nhắc tới, kể cả khi chỉ nhắc một phần.`;
 
 /** Phần văn mẫu của prompt lâm sàng (chỉ câu mẫu của bác sĩ, không có thông tin bệnh nhân). Rỗng nếu không có văn mẫu. */
 function vanMauPrompt(vanMau: GoTat[] | undefined): string {
@@ -268,7 +302,7 @@ function vanMauPrompt(vanMau: GoTat[] | undefined): string {
 
 Văn mẫu "bình thường" của bác sĩ theo từng ô khám:
 ${dong.join("\n")}
-Văn mẫu chỉ là KIỂU VIẾT, không phải sự kiện. Ngoại lệ duy nhất cho quy tắc "không có thông tin thì null": ô khám có trong danh sách trên mà bác sĩ KHÔNG nhắc tới (và không mô tả khám chung) thì được điền bằng đúng nguyên văn một câu của chính ô đó, ghi nguon_ai = "doan", không cần bang_chung. Không sửa, không ghép câu, không thêm số đo hay kết quả; ô nào không có trong danh sách thì để null. Tuyệt đối không dùng cách này cho chẩn đoán, chỉ định, thuốc.`;
+Văn mẫu chỉ là KIỂU VIẾT, không phải sự kiện. Ngoại lệ duy nhất cho quy tắc "không có thông tin thì null": ô khám có trong danh sách trên mà bác sĩ KHÔNG nhắc tới (và không mô tả khám chung) thì được điền bằng đúng nguyên văn một câu của chính ô đó, ghi nguon_ai = "doan", không cần bang_chung. Mỗi đường dẫn chỉ chép ĐÚNG MỘT dòng của chính đường dẫn đó (dòng bắt đầu bằng "- <đường dẫn>:"), nguyên văn từng ký tự, không bỏ chữ, không gộp nhiều dòng hay nhiều bộ phận vào một ô. Bộ phận bác sĩ đã nhắc tới (kể cả khi bất thường) thì KHÔNG dùng dòng này. Không sửa, không ghép câu, không thêm số đo hay kết quả; ô nào không có trong danh sách thì để null. Tuyệt đối không dùng cách này cho chẩn đoán, chỉ định, thuốc.`;
 }
 
 function buildClinicalRequest(transcript: Transcript, vanMau: GoTat[] | undefined): { system: string; user: string; schema: Record<string, unknown> } {
@@ -281,10 +315,24 @@ function buildClinicalRequest(transcript: Transcript, vanMau: GoTat[] | undefine
   return { system: SYSTEM + NGUON_AI_PROMPT + vanMauPrompt(vanMau), user, schema: schema as unknown as Record<string, unknown> };
 }
 
+/**
+ * Model hay tự điền trường quyết định không ai nói (vd tinh_trang_ra_vien = "khoi"). Trường nào thuộc danh sách này mà không có
+ * bang_chung nào phủ (đúng đường dẫn) thì đặt về null trước khi kiểm: chỉ làm kết quả chặt hơn, không nới kiểm bằng chứng.
+ */
+function boGiaTriKhongBangChung(value: unknown) {
+  const output = value as { phieu_kham?: Record<string, unknown>; bang_chung?: { field_path?: unknown }[] } | null;
+  if (!output || typeof output !== "object" || !output.phieu_kham) return;
+  for (const key of ["tinh_trang_ra_vien"]) {
+    const co = Array.isArray(output.bang_chung) && output.bang_chung.some(item => typeof item?.field_path === "string" && (item.field_path === `/phieu_kham/${key}` || item.field_path === "/phieu_kham"));
+    if (!co && output.phieu_kham[key] != null) output.phieu_kham[key] = null;
+  }
+}
+
 /** Gọi AI ngoài tối đa 2 lần (lần đầu + 1 lần thử lại); kết quả phải qua validateClinicalExtraction. Trả về bản nháp hoặc lý do thất bại (không gồm nội dung bệnh án). */
-async function runLlm(call: LlmCall, transcript: Transcript, vanMau: GoTat[] | undefined): Promise<{ draft: AiOutput } | { reason: string }> {
+async function runLlm(call: LlmCall, transcript: Transcript, vanMau: GoTat[] | undefined): Promise<{ draft: AiOutput } | { reason: string; chiTiet?: string }> {
   const request = buildClinicalRequest(transcript, vanMau);
   let reason = "loi_khong_ro";
+  let chiTiet: string | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let text: string;
@@ -295,13 +343,18 @@ async function runLlm(call: LlmCall, transcript: Transcript, vanMau: GoTat[] | u
       ]);
     } catch (error) {
       reason = error instanceof Error && error.message === "timeout" ? "qua_thoi_gian_cho" : "loi_goi_ai";
+      chiTiet = undefined;
       continue;
     } finally { if (timer) clearTimeout(timer); }
     try {
-      return { draft: validateClinicalExtraction(JSON.parse(text), transcript, { vanMau }) };
-    } catch { reason = "ket_qua_khong_dat_kiem_tra"; }
+      const parsed: unknown = JSON.parse(text);
+      // Phiên bản schema do máy chủ đặt, không tin model (Gemini hay trả "1.0.0" hoặc "v1.0.0").
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) (parsed as Record<string, unknown>).schema_version = SCHEMA_VERSION;
+      boGiaTriKhongBangChung(parsed);
+      return { draft: validateClinicalExtraction(parsed, transcript, { vanMau }) };
+    } catch (error) { reason = "ket_qua_khong_dat_kiem_tra"; chiTiet = chiTietLoi(error); }
   }
-  return { reason };
+  return { reason, ...(chiTiet ? { chiTiet } : {}) };
 }
 
 export interface ClinicalExtractionOptions {
@@ -328,7 +381,7 @@ function writeImmutable(file: string, value: unknown) {
 }
 
 const bindingSchema = z.object({ encounter_id: z.string().min(1), recording_session_id: z.string().min(1), generation: z.number().int().positive(), content_revision: z.number().int().positive() }).strict();
-const runMetadata = z.object({ fallback: z.object({ tu: z.string(), ly_do: z.string() }).strict().optional(), run_id: z.string().regex(UUID), draft: z.unknown(), transcript: z.unknown(), provider: z.string(), model: z.string(), prompt_version: z.literal(CLINICAL_PROMPT_VERSION), created_at: z.iso.datetime(), input_digest: z.string().regex(/^[a-f0-9]{64}$/), duration_ms: z.number().nonnegative(), binding: bindingSchema.optional() }).strict();
+const runMetadata = z.object({ fallback: z.object({ tu: z.string(), ly_do: z.string(), chi_tiet: z.string().optional() }).strict().optional(), run_id: z.string().regex(UUID), draft: z.unknown(), transcript: z.unknown(), provider: z.string(), model: z.string(), prompt_version: z.literal(CLINICAL_PROMPT_VERSION), created_at: z.iso.datetime(), input_digest: z.string().regex(/^[a-f0-9]{64}$/), duration_ms: z.number().nonnegative(), binding: bindingSchema.optional() }).strict();
 
 function assertBinding(actual: TranscriptBinding | undefined, expected: TranscriptBinding | undefined) {
   if (actual === undefined && expected === undefined) return;
@@ -344,7 +397,7 @@ export function loadClinicalRun(runId: string, directory = directoryDefault()): 
   const file = path.join(directory, "runs", `${runId}.json`);
   if (!fs.existsSync(file)) throw new ClinicalError("Không tìm thấy lượt AI đã lưu.", 404);
   const data = runMetadata.parse(JSON.parse(fs.readFileSync(file, "utf8")));
-  if (data.run_id !== runId) fail();
+  if (data.run_id !== runId) fail("k386");
   const transcript = parseTranscript(data.transcript);
   assertBinding(data.binding, transcript.binding);
   assertApproved(transcript);
@@ -407,10 +460,10 @@ export async function extractClinical(ticket: string, options: ClinicalExtractio
     if (useLlm) {
       const outcome = await runLlm(llmCall!, transcript, options.vanMau);
       if ("draft" in outcome) llmDraft = outcome.draft;
-      else { fallback = { tu: provider, ly_do: outcome.reason }; provider = "mock"; model = "clinical-rules-2"; }
+      else { fallback = { tu: provider, ly_do: outcome.reason, ...(outcome.chiTiet ? { chi_tiet: outcome.chiTiet } : {}) }; provider = "mock"; model = "clinical-rules-2"; }
     }
     try { draft = llmDraft ?? validateClinicalExtraction(mockClinicalExtraction(transcript, options.vanMau), transcript, { vanMau: options.vanMau }); }
-    catch { fail(); }
+    catch { fail("k452"); }
     const result: ClinicalExtraction = { run_id: randomUUID(), draft: draft!, transcript, provider, model, ...(fallback ? { fallback } : {}), prompt_version: CLINICAL_PROMPT_VERSION, created_at: new Date().toISOString(), input_digest: inputDigest, duration_ms: Date.now() - started,
       ...(transcript.binding ? { binding: structuredClone(transcript.binding) } : {}) };
     try {

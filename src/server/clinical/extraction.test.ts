@@ -231,8 +231,8 @@ test("ô doan: ca chỉ nói về họng thì tai/mũi/toàn thân có câu bìn
   const exam = output.phieu_kham.kham_chuyen_khoa;
   assert.equal(exam.tai, "Tai: ống tai sạch, màng nhĩ nguyên vẹn");
   assert.equal(exam.mui, "Mũi: niêm mạc hồng, khe mũi sạch.");
-  assert.equal(exam.hong, null);
-  assert.equal(exam.mo_ta, "Khám họng: amidan sưng đỏ.");
+  assert.equal(exam.hong, "Khám họng: amidan sưng đỏ.");
+  assert.equal(exam.mo_ta, null);
   assert.equal(output.phieu_kham.kham_toan_than, "Tỉnh, tiếp xúc tốt.");
   assert.deepEqual(output.nguon_ai?.map(item => [item.field_path, item.nguon]).sort(), [
     ["/phieu_kham/kham_chuyen_khoa/mui", "doan"], ["/phieu_kham/kham_chuyen_khoa/tai", "doan"], ["/phieu_kham/kham_toan_than", "doan"],
@@ -323,7 +323,9 @@ test("Gemini: JSON sai hoặc không qua validator thì thử lại 1 lần rồ
     assert.equal(calls, 2);
     assert.equal(result.provider, "mock");
     assert.equal(result.model, "clinical-rules-2");
-    assert.deepEqual(result.fallback, { tu: "gemini", ly_do: "ket_qua_khong_dat_kiem_tra" });
+    assert.equal(result.fallback?.tu, "gemini");
+    assert.equal(result.fallback?.ly_do, "ket_qua_khong_dat_kiem_tra");
+    assert.ok(result.fallback?.chi_tiet && result.fallback.chi_tiet.length < 300 && !result.fallback.chi_tiet.includes("Bịa"));
     assert.equal(loadClinicalRun(result.run_id, options.directory).fallback?.tu, "gemini");
   }
 });
@@ -378,4 +380,71 @@ test("Gemini: input_digest khác giữa quy tắc và Gemini, và kết quả fa
   assert.equal(failing.provider, "mock");
   const again = await extractClinical("t", { ...base, call: async () => JSON.stringify(valid(transcript)) });
   assert.equal(again.provider, "gemini");
+});
+
+test("Gemini: schema_version do máy chủ đặt, model trả 1.0.0 hoặc v1.0.0 vẫn dùng được", async t => {
+  const transcript = input();
+  for (const version of ["1.0.0", "v1.0.0"]) {
+    const out = { ...valid(transcript), schema_version: version };
+    const result = await extractClinical("t", { ...gemini(t), approvedTranscript: () => transcript, call: async () => JSON.stringify(out) });
+    assert.equal(result.provider, "gemini");
+    assert.equal(result.draft.schema_version, "1.1.0");
+  }
+});
+
+test("doan bị bỏ (không fail lượt) khi lời nói đã nhắc bộ phận đó: họng, dây thanh, amidan, tai, mũi, vòm", () => {
+  const casos: [string, string, string][] = [
+    ["Khám họng thấy họng đỏ nhẹ, dây thanh hai bên phù nề nhẹ.", "hong", "Họng: 2 amidan không có mủ, thành sau họng sạch"],
+    ["Dây thanh hai bên nề.", "hong", "Họng: 2 amidan không có mủ, thành sau họng sạch"],
+    ["Amidan quá phát.", "hong", "Họng: 2 amidan không có mủ, thành sau họng sạch"],
+    ["Màng nhĩ phải sung huyết.", "tai", "Tai: ống tai sạch, màng nhĩ nguyên vẹn"],
+    ["Cuốn mũi nề.", "mui", "Mũi: niêm mạc hồng, khe mũi sạch."],
+  ];
+  for (const [text, o, cau] of casos) {
+    const transcript = input("bac_si", text);
+    const output = blank();
+    (output.phieu_kham.kham_chuyen_khoa as unknown as Record<string, unknown>)[o] = cau;
+    output.nguon_ai = [{ field_path: `/phieu_kham/kham_chuyen_khoa/${o}`, nguon: "doan" }];
+    const ket = validateClinicalExtraction(output, transcript, { vanMau });
+    assert.equal((ket.phieu_kham.kham_chuyen_khoa as unknown as Record<string, unknown>)[o], null, text);
+    assert.equal(ket.nguon_ai, undefined);
+  }
+  // "tai mũi họng" (tên chuyên khoa/dịch vụ) không chặn cả ba ô
+  const transcript = input("bac_si", "Cho nội soi tai mũi họng.");
+  const output = blank();
+  output.phieu_kham.kham_chuyen_khoa.tai = "Tai: ống tai sạch, màng nhĩ nguyên vẹn";
+  output.nguon_ai = [{ field_path: "/phieu_kham/kham_chuyen_khoa/tai", nguon: "doan" }];
+  assert.equal(validateClinicalExtraction(output, transcript, { vanMau }).phieu_kham.kham_chuyen_khoa.tai, "Tai: ống tai sạch, màng nhĩ nguyên vẹn");
+});
+
+test("bộ quy tắc: câu khám họng/dây thanh điền ô họng, tai/mũi vẫn doan, họng không bị đè câu bình thường", () => {
+  const transcript = input("bac_si", "Khám họng thấy họng đỏ nhẹ, dây thanh hai bên phù nề nhẹ, khép kín.");
+  const hong = { ma: "hbt", o: "kham_chuyen_khoa", noi_dung: "Họng: amidan không to, thành sau sạch." };
+  const vm = [...vanMau, hong] as typeof vanMau;
+  const output = validateClinicalExtraction(mockClinicalExtraction(transcript, vm), transcript, { vanMau: vm });
+  assert.equal(output.phieu_kham.kham_chuyen_khoa.hong, transcript.segments[0].text);
+  assert.ok(!output.nguon_ai?.some(item => item.field_path.endsWith("/hong")));
+  assert.equal(output.phieu_kham.kham_chuyen_khoa.tai, "Tai: ống tai sạch, màng nhĩ nguyên vẹn");
+});
+
+test("văn mẫu gộp Mũi + Vòm được tách: ô mũi chỉ có phần mũi, ô vòm có phần vòm", () => {
+  const vm = [{ ma: "mbt", o: "kham_chuyen_khoa", noi_dung: "Mũi: cuốn bình thường, sàn và khe mũi sạch. Vòm: nhẵn, sạch" }] as typeof vanMau;
+  const transcript = input("bac_si", "Tỉnh táo.");
+  const output = validateClinicalExtraction(mockClinicalExtraction(transcript, vm), transcript, { vanMau: vm });
+  assert.equal(output.phieu_kham.kham_chuyen_khoa.mui, "Mũi: cuốn bình thường, sàn và khe mũi sạch");
+  assert.equal(output.phieu_kham.kham_chuyen_khoa.vom, "Vòm: nhẵn, sạch");
+  // Gemini trả nguyên câu gộp cho ô mũi thì không khớp phần mũi đã tách: bị chặn
+  const gop = blank();
+  gop.phieu_kham.kham_chuyen_khoa.mui = "Mũi: cuốn bình thường, sàn và khe mũi sạch. Vòm: nhẵn, sạch";
+  gop.nguon_ai = [{ field_path: "/phieu_kham/kham_chuyen_khoa/mui", nguon: "doan" }];
+  assert.throws(() => validateClinicalExtraction(gop, transcript, { vanMau: vm }));
+});
+
+test("Gemini: tinh_trang_ra_vien tự điền không có bằng chứng bị đặt về null, không làm hỏng lượt", async t => {
+  const transcript = input();
+  const out = valid(transcript);
+  (out.phieu_kham as unknown as Record<string, unknown>).tinh_trang_ra_vien = "khoi";
+  const result = await extractClinical("t", { ...gemini(t), approvedTranscript: () => transcript, call: async () => JSON.stringify(out) });
+  assert.equal(result.provider, "gemini");
+  assert.equal(result.draft.phieu_kham.tinh_trang_ra_vien, null);
 });

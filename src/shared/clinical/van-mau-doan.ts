@@ -45,9 +45,28 @@ export function cauBinhThuongTheoDuongDan(vanMau: GoTat[]): Partial<Record<Duong
     const duongDan: DuongDanDoan | undefined = g.o === "kham_toan_than" ? "/phieu_kham/kham_toan_than"
       : g.o === "kham_khac" ? "/phieu_kham/kham_khac"
       : BO_PHAN.find(([mau]) => mau.test(cau))?.[1];
-    if (duongDan) (ket[duongDan] ??= []).push(cau);
+    if (!duongDan) continue;
+    // Câu gộp "Mũi: ... Vòm: ..." tách làm hai: phần mũi cho ô mũi, phần vòm cho ô vòm, để ô không lẫn nhau
+    const tachVom = duongDan === "/phieu_kham/kham_chuyen_khoa/mui" ? /^([\s\S]*?)[.,;\s]*\b(Vòm\s*:[\s\S]*)$/iu.exec(cau) : null;
+    if (tachVom && tachVom[1].trim()) {
+      (ket[duongDan] ??= []).push(tachVom[1].trim());
+      (ket["/phieu_kham/kham_chuyen_khoa/vom"] ??= []).push(gonCau(tachVom[2]));
+    } else (ket[duongDan] ??= []).push(cau);
   }
   return ket;
+}
+
+const TU_KHOA_BO_PHAN: [RegExp, DuongDanDoan][] = [
+  [/(?<![\p{L}])(?:họng|amidan|amygdal|thanh quản|dây thanh|hạ họng|thanh môn)(?![\p{L}])/iu, "/phieu_kham/kham_chuyen_khoa/hong"],
+  [/(?<![\p{L}])(?:tai|ống tai|màng nhĩ)(?![\p{L}])/iu, "/phieu_kham/kham_chuyen_khoa/tai"],
+  [/(?<![\p{L}])(?:mũi|cuốn|vách ngăn|khe mũi)(?![\p{L}])/iu, "/phieu_kham/kham_chuyen_khoa/mui"],
+  [/(?<![\p{L}])vòm(?![\p{L}])/iu, "/phieu_kham/kham_chuyen_khoa/vom"],
+];
+
+/** Các bộ phận ô khám mà lời nói có nhắc tới (bất kỳ ai nói). Bỏ cụm "tai mũi họng" (tên chuyên khoa/dịch vụ) để không chặn cả ba. */
+export function boPhanDuocNhac(text: string): Set<DuongDanDoan> {
+  const sach = text.normalize("NFC").replace(/tai[\s,-]*mũi[\s,-]*họng/giu, " ");
+  return new Set(TU_KHOA_BO_PHAN.filter(([mau]) => mau.test(sach)).map(([, duongDan]) => duongDan));
 }
 
 /** Câu bình thường theo ô của phiếu một dòng (luồng LLM cũ); mỗi ô một danh sách các dòng hợp lệ */

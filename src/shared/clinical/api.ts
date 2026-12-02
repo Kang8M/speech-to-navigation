@@ -49,7 +49,7 @@ export interface ClinicalExtraction {
   provider: string;
   model: string;
   /** Có khi định dùng AI ngoài nhưng đã quay về bộ quy tắc: `tu` = nhà cung cấp định dùng, `ly_do` = mã lý do (không chứa nội dung bệnh án) */
-  fallback?: { tu: string; ly_do: string };
+  fallback?: { tu: string; ly_do: string; chi_tiet?: string };
   prompt_version: string;
   created_at: string;
   input_digest: string;

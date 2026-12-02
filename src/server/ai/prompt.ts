@@ -1,5 +1,6 @@
 // Sinh prompt từ config/forms/*.json, nên thêm/bớt trường không phải sửa prompt.
 import type { GoTat } from "@/shared/eform/go-tat";
+import { GIONG_DON_THUOC, O_DOAN_PHIEU } from "@/shared/clinical/van-mau-doan";
 import type { Draft, FieldDef, FormConfig, VietTat } from "@/shared/types";
 
 /** Tuỳ chọn mới của prompt; bỏ trống thì prompt y như cũ */
@@ -13,7 +14,6 @@ export interface TuyChonPrompt {
 const TOI_DA_CAU_MOI_O = 8;
 const TOI_DA_KY_TU_CAU = 400;
 /** Văn mẫu là câu bác sĩ tự gõ tắt nên có thể chứa thuốc/liều; AI không kê thuốc nên bỏ câu giống đơn thuốc, không đưa vào prompt */
-const GIONG_DON_THUOC = /(?:\d\s*(?:mg|mcg|µg|ml|viên|gói|ống)\b|\bkê\b|đơn thuốc|(?:uống|dùng|bôi|tiêm|nhỏ|xịt)\s+thuốc)/iu;
 
 /** Gom câu gõ tắt theo ô; chỉ giữ ô là trường văn bản AI được điền của phiếu một dòng (không phải mã, số hay lựa chọn) */
 export function gomVanMau(forms: FormConfig[], vanMau: GoTat[]): { id: string; label: string; cau: string[] }[] {
@@ -32,19 +32,25 @@ export function gomVanMau(forms: FormConfig[], vanMau: GoTat[]): { id: string; l
   return ket;
 }
 
-function phanVanMau(forms: FormConfig[], vanMau: GoTat[]): string {
+function phanVanMau(forms: FormConfig[], vanMau: GoTat[], choPhepDoan: boolean): string {
   const theoO = gomVanMau(forms, vanMau);
   if (!theoO.length) return "";
   const dong = theoO.map((o) => `- ${o.id} (${o.label}):\n${o.cau.map((c) => `  • ${c}`).join("\n")}`).join("\n");
   return `
 
-Văn mẫu của bác sĩ (câu bác sĩ hay dùng, theo từng ô). Khi bác sĩ nói tới nội dung của ô nào, hãy viết ô đó theo giọng và cách dùng từ của các câu mẫu cùng ô. Văn mẫu chỉ là KIỂU VIẾT, không phải sự kiện: không chép ý, số, bên phải/trái, phát hiện bệnh hay chẩn đoán từ văn mẫu nếu bác sĩ không nói, và không điền ô mà bác sĩ không nhắc tới.
+Văn mẫu của bác sĩ (câu bác sĩ hay dùng, theo từng ô). Khi bác sĩ nói tới nội dung của ô nào, hãy viết ô đó theo giọng và cách dùng từ của các câu mẫu cùng ô. Văn mẫu chỉ là KIỂU VIẾT, không phải sự kiện: không chép ý, số, bên phải/trái, phát hiện bệnh hay chẩn đoán từ văn mẫu nếu bác sĩ không nói${choPhepDoan ? ". Ngoại lệ duy nhất cho ô chưa được nhắc tới: xem mục Cờ nguon_ai" : ", và không điền ô mà bác sĩ không nhắc tới"}.
 ${dong}`;
 }
 
 const PHAN_NGUON_AI = `
 
-Cờ nguon_ai: với mỗi ô trong phiếu một dòng, ghi "nghe" nếu nội dung ô là điều bác sĩ đã nói, ghi "doan" nếu là phần bạn tự viết mà bác sĩ không nói. Ô để null thì nguon_ai cũng null. Hiện nay quy tắc "chỉ ghi điều bác sĩ đã nói" vẫn áp dụng nên mọi ô có chữ đều là "nghe".`;
+Cờ nguon_ai: với mỗi ô trong phiếu một dòng, ghi "nghe" nếu nội dung ô là điều bác sĩ đã nói, ghi "doan" nếu là phần bạn tự viết mà bác sĩ không nói. Ô để null thì nguon_ai cũng null. Quy tắc "chỉ ghi điều bác sĩ đã nói" vẫn áp dụng nên mọi ô có chữ đều là "nghe".`;
+
+/** Khi có văn mẫu: cho phép "doan" nhưng chỉ ở ô khám có câu bình thường trong văn mẫu */
+const PHAN_NGUON_AI_DOAN = `
+
+Cờ nguon_ai: với mỗi ô trong phiếu một dòng, ghi "nghe" nếu nội dung ô là điều bác sĩ đã nói, ghi "doan" nếu bạn điền mà bác sĩ không nói. Ô để null thì nguon_ai cũng null.
+Ngoại lệ cho quy tắc "điều không được nói thì để null": ô ${O_DOAN_PHIEU.join(", ")} mà bác sĩ KHÔNG nhắc tới thì được điền bằng đúng nguyên văn một câu "bình thường" có trong văn mẫu của chính ô đó (cùng bộ phận: tai, mũi, họng), và ghi nguon_ai = "doan". Nếu văn mẫu của ô đó không có câu bình thường thì để null. Không sửa, không ghép câu mới, không thêm số đo hay kết quả nào. Tuyệt đối không dùng "doan" cho chẩn đoán, ICD, mã, chỉ định, thuốc, bệnh sử, lời dặn hay bất kỳ ô nào khác. Ô bác sĩ đã nhắc tới thì viết theo lời bác sĩ và ghi "nghe".`;
 
 function describeField(field: FieldDef): string {
   const parts = [`- ${field.id}: ${field.label}`];
@@ -62,6 +68,8 @@ function describeForm(form: FormConfig): string {
 
 export function buildSystemPrompt(forms: FormConfig[], vietTat: VietTat, tuyChon: TuyChonPrompt = {}): string {
   const prescriptionInScope = forms.some(form => form.id === "ke_don");
+  /** "doan" chỉ mở khi có cả văn mẫu (có câu bình thường để chép) lẫn cờ nguon_ai (để bác sĩ biết ô nào là đoán) */
+  const choPhepDoan = !!tuyChon.nguonAi && !!tuyChon.vanMau?.length;
   const abbreviations = Object.entries(vietTat)
     .map(([short, full]) => `${short} = ${full}`)
     .join("; ");
@@ -83,7 +91,7 @@ Từ viết tắt thường gặp: ${abbreviations}
 
 Các trường cần điền:
 
-${forms.map(describeForm).join("\n\n")}${tuyChon.vanMau ? phanVanMau(forms, tuyChon.vanMau) : ""}${tuyChon.nguonAi ? PHAN_NGUON_AI : ""}`;
+${forms.map(describeForm).join("\n\n")}${tuyChon.vanMau ? phanVanMau(forms, tuyChon.vanMau, choPhepDoan) : ""}${tuyChon.nguonAi ? (choPhepDoan ? PHAN_NGUON_AI_DOAN : PHAN_NGUON_AI) : ""}`;
 }
 
 /** Bác sĩ gọi phiếu mẫu kèm chi tiết: LLM giữ mẫu, chỉ thay chỗ trống và sửa đúng chỗ bác sĩ nói */

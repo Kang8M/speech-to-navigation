@@ -101,6 +101,8 @@ function boODoan(output: AiOutput, chan: (duongDan: string) => boolean) {
 }
 function checkDoan(output: AiOutput, vanMau: GoTat[] | undefined, transcript: Transcript, daLuu: boolean): Set<string> {
   const doan = new Set<string>();
+  // Gemini hay ghi cờ "doan" cho ô đoán nhưng để giá trị null/rỗng: bỏ dòng cờ đó, không làm hỏng cả lượt.
+  boODoan(output, duongDan => laDuongDanDoan(duongDan) && (() => { const v = pointer(output, duongDan); return v == null || (typeof v === "string" && !normalize(v)); })());
   // Không có văn mẫu thì không có gì để "đoán": bỏ mọi ô doan (trừ khi đọc lại lượt đã lưu, lúc đó không còn văn mẫu).
   if (!daLuu && !vanMau?.length) boODoan(output, laDuongDanDoan);
   // Lời nói đã nhắc bộ phận/dấu hiệu nào thì không được "đoán bình thường" cho ô đó (mất phát hiện bệnh lý): bỏ ô đoán, không làm hỏng cả lượt.
@@ -442,6 +444,14 @@ function boGiaTriKhongBangChung(value: unknown) {
   }
 }
 
+/** Ô đoán do code quyết định (ổn định giữa các lần gọi), không để model quyết: điền câu bình thường cho ô khám còn trống rồi kiểm lại. Kiểm lại hỏng thì giữ bản chưa điền. */
+function dienODoanSauAi(draft: AiOutput, transcript: Transcript, vanMau: GoTat[] | undefined): AiOutput {
+  if (!vanMau?.length || !transcript.segments.some(segment => segment.vai_tro === "bac_si")) return draft;
+  const ban = structuredClone(draft);
+  dienODoan(ban, vanMau, duongDanDoanBiChan(transcript.segments.map(segment => segment.text).join("\n")));
+  try { return validateClinicalExtraction(ban, transcript, { vanMau }); } catch { return draft; }
+}
+
 /** Gọi AI ngoài tối đa 2 lần (lần đầu + 1 lần thử lại); kết quả phải qua validateClinicalExtraction. Trả về bản nháp hoặc lý do thất bại (không gồm nội dung bệnh án). */
 async function runLlm(call: LlmCall, transcript: Transcript, vanMau: GoTat[] | undefined): Promise<{ draft: AiOutput } | { reason: string; chiTiet?: string }> {
   const request = buildClinicalRequest(transcript, vanMau);
@@ -467,7 +477,8 @@ async function runLlm(call: LlmCall, transcript: Transcript, vanMau: GoTat[] | u
       // Model hay trả don_thuoc: null hoặc items rỗng khi không có thuốc: coi như không có khóa
       if (parsed && typeof parsed === "object") { const p = parsed as Record<string, unknown>; const dt = p.don_thuoc as { items?: unknown[] } | null | undefined; if (dt === null || (dt && Array.isArray(dt.items) && dt.items.length === 0)) delete p.don_thuoc; }
       boGiaTriKhongBangChung(parsed);
-      return { draft: validateClinicalExtraction(parsed, transcript, { vanMau }) };
+      const draft = validateClinicalExtraction(parsed, transcript, { vanMau });
+      return { draft: dienODoanSauAi(draft, transcript, vanMau) };
     } catch (error) { reason = "ket_qua_khong_dat_kiem_tra"; chiTiet = chiTietLoi(error); }
   }
   return { reason, ...(chiTiet ? { chiTiet } : {}) };

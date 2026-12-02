@@ -684,3 +684,34 @@ test("bộ quy tắc: 'Chẩn đoán X' của bác sĩ là chẩn đoán chính 
   assert.deepEqual(hai.map(item => item.vai_tro), ["chinh", "chua_ro"]);
   assert.deepEqual(chanDoan("Chẩn đoán ban đầu viêm họng cấp. Chẩn đoán ra viện viêm tai.").map(item => item.vai_tro), ["chinh", "chinh"]);
 });
+
+test("Gemini: cờ doan nhưng ô null thì bỏ cờ; code điền câu bình thường cho ô khám còn trống, họng giữ lời bác sĩ", async t => {
+  const text = "Bệnh nhân khàn tiếng 2 tuần, không sốt. Khám họng thấy họng đỏ nhẹ, dây thanh hai bên phù nề nhẹ, khép kín. Chẩn đoán viêm thanh quản cấp. Cho nội soi tai mũi họng. Kê paracetamol 500 1 viên 3 lần sau ăn 5 ngày.";
+  const transcript = input("bac_si", text);
+  const output = blank();
+  output.phieu_kham.kham_chuyen_khoa.hong = "họng đỏ nhẹ, dây thanh hai bên phù nề nhẹ, khép kín";
+  output.bang_chung.push({ field_path: "/phieu_kham/kham_chuyen_khoa/hong", segment_ids: ["seg-1"], trich_doan: "họng đỏ nhẹ, dây thanh hai bên phù nề nhẹ, khép kín", vai_tro: "bac_si" });
+  const duongDanDoan = ["kham_chuyen_khoa/tai", "kham_chuyen_khoa/mui", "kham_chuyen_khoa/vom", "kham_toan_than", "kham_khac"].map(x => `/phieu_kham/${x}`);
+  output.nguon_ai = [{ field_path: "/phieu_kham/kham_chuyen_khoa/hong", nguon: "nghe" }, ...duongDanDoan.map(field_path => ({ field_path, nguon: "doan" as const }))];
+  const json = JSON.stringify(output);
+  const van = [...vanMau, { ma: "vbt", o: "kham_chuyen_khoa", noi_dung: "Vòm: không u." }, { ma: "kkbt", o: "kham_khac", noi_dung: "Phổi thông khí rõ." }] as unknown as typeof vanMau;
+  // Không văn mẫu: lượt Gemini vẫn được nhận, các ô đoán để null, không còn cờ doan
+  const khong = await extractClinical("t", { ...gemini(t), approvedTranscript: () => transcript, call: async () => json });
+  assert.equal(khong.provider, "gemini");
+  assert.equal(khong.draft.phieu_kham.kham_chuyen_khoa.tai, null);
+  assert.equal(khong.draft.phieu_kham.kham_toan_than, null);
+  assert.ok(!khong.draft.nguon_ai?.some(item => item.nguon === "doan"));
+  // Có văn mẫu: code điền, kết quả vẫn qua validator
+  const co = await extractClinical("t", { ...gemini(t), vanMau: van, approvedTranscript: () => transcript, call: async () => json });
+  assert.equal(co.provider, "gemini");
+  const exam = co.draft.phieu_kham.kham_chuyen_khoa;
+  assert.equal(exam.hong, "họng đỏ nhẹ, dây thanh hai bên phù nề nhẹ, khép kín");
+  assert.equal(exam.tai, "Tai: ống tai sạch, màng nhĩ nguyên vẹn");
+  assert.equal(exam.mui, "Mũi: niêm mạc hồng, khe mũi sạch.");
+  assert.equal(exam.vom, "Vòm: không u.");
+  assert.equal(co.draft.phieu_kham.kham_khac, "Phổi thông khí rõ.");
+  // Lời bác sĩ có nhắc "sốt" nên luật chặn hiện có không cho đoán khám toàn thân (cờ doan của Gemini bị bỏ)
+  assert.equal(co.draft.phieu_kham.kham_toan_than, null);
+  assert.deepEqual(co.draft.nguon_ai?.filter(item => item.nguon === "doan").map(item => item.field_path).sort(), ["/phieu_kham/kham_chuyen_khoa/mui", "/phieu_kham/kham_chuyen_khoa/tai", "/phieu_kham/kham_chuyen_khoa/vom", "/phieu_kham/kham_khac"]);
+  validateClinicalExtraction(co.draft, transcript, { vanMau: van });
+});

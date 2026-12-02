@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useState, type KeyboardEvent, type ReactNode
 import { useEform } from "@/client/eform/EformContext";
 import { cauThuVien, khoCau, maGoTatCuaO, nhanGoiY, O_XUONG_DONG, timGoiYTab, type NguCanh } from "@/shared/eform/goi-y-tab";
 import type { Nguon } from "@/shared/eform/types";
+import { GHI_CHU_DOAN } from "@/shared/eform/ap-ket-qua-ai";
 
 // Kiểu nút và ô nhập dùng chung cho cả trang eForm
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ef-xanh";
@@ -24,7 +25,9 @@ const INPUT_BASE =
   "w-full rounded-md border px-3 py-1 text-sm leading-5 text-ef-chu outline-none transition-[border-color,box-shadow] focus:border-ef-xanh focus:ring-2 focus:ring-ef-xanh/20 disabled:cursor-not-allowed disabled:opacity-70";
 
 // Vạch màu bên trái ô cho biết nguồn: tím là AI điền, vàng là AI chưa chắc
-export function inputClass(nguon: Nguon | null) {
+// AI đoán (bác sĩ chưa nhắc tới): viền đứt đỏ nhạt, khác vàng thường để không lẫn với ô AI nghe được
+export function inputClass(nguon: Nguon | null, doan = false) {
+  if (doan && nguon === "xem") return `${INPUT_BASE} border-dashed border-ef-do bg-ef-do-nhat shadow-[inset_3px_0_0_var(--ef_do)]`;
   if (nguon === "ai") return `${INPUT_BASE} border-tim-vien bg-tim-nhat shadow-[inset_3px_0_0_var(--ai_tim)]`;
   if (nguon === "xem") return `${INPUT_BASE} border-xem/50 bg-xem-nhat shadow-[inset_3px_0_0_var(--xem)]`;
   if (nguon === "cu") return `${INPUT_BASE} border-ef-vien bg-ef-nen/60`;
@@ -53,13 +56,14 @@ export function BcytTag() {
   );
 }
 
-export function FieldLabel({ label, nguon, bcyt }: { label: string; nguon?: Nguon | null; bcyt?: boolean }) {
+export function FieldLabel({ label, nguon, bcyt, doan }: { label: string; nguon?: Nguon | null; bcyt?: boolean; doan?: string }) {
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       <span className="text-[13px] font-semibold text-ef-chu">{label}</span>
       {bcyt && <BcytTag />}
       {/* Ô "cần xem lại" chỉ tô vàng, không hiện nhãn và nút Đúng (góp ý BS 30/11): sửa ô thì thành "Đã sửa" */}
-      {nguon === "xem" ? <span className="sr-only">(cần xem lại)</span> : <SourceBadge nguon={nguon ?? null} />}
+      {nguon === "xem" && doan ? <span title={GHI_CHU_DOAN} className={`${BADGE} bg-ef-do-nhat text-ef-do ring-1 ring-ef-do/40`}><TriangleAlert className="size-3" /> {doan}</span>
+        : nguon === "xem" ? <span className="sr-only">(cần xem lại)</span> : <SourceBadge nguon={nguon ?? null} />}
     </span>
   );
 }
@@ -117,8 +121,9 @@ function useNguCanh(): NguCanh {
 }
 
 export function TextBox({ id, label, rows = 2, bcyt, actions, children }: TextBoxProps) {
-  const { data, get, edit, goiYTab, canhBao } = useEform();
+  const { data, get, edit, goiYTab, canhBao, doan } = useEform();
   const field = get(id);
+  const nhanDoanO = field.nguon === "xem" ? doan?.(id) : undefined;
   const nhac = canhBao?.(id);
   const nguCanh = useNguCanh();
   const kho = useMemo(() => khoCau(id, data, nguCanh), [id, data, nguCanh]);
@@ -155,7 +160,7 @@ export function TextBox({ id, label, rows = 2, bcyt, actions, children }: TextBo
   return (
     <div id={anchorId(id)} className="scroll-mt-36">
       <div className="mb-0.5 flex flex-wrap items-center justify-between gap-2">
-        <FieldLabel label={label} nguon={field.nguon} bcyt={bcyt} />
+        <FieldLabel label={label} nguon={field.nguon} bcyt={bcyt} doan={nhanDoanO} />
         {actions && <div className="flex flex-wrap gap-1.5">{actions}</div>}
       </div>
       {/* Ô nhập và lớp chữ mờ chồng lên nhau trong cùng một ô lưới: lớp chữ mờ có cùng khung chữ nên dòng xuống y hệt,
@@ -181,7 +186,8 @@ export function TextBox({ id, label, rows = 2, bcyt, actions, children }: TextBo
             setDangViet(false);
           }}
           onKeyDown={onKeyDown}
-          className={`${inputClass(field.nguon)} col-start-1 row-start-1 resize-none overflow-hidden`}
+          title={nhanDoanO ? GHI_CHU_DOAN : undefined}
+          className={`${inputClass(field.nguon, Boolean(nhanDoanO))} col-start-1 row-start-1 resize-none overflow-hidden`}
         />
         <div
           aria-hidden

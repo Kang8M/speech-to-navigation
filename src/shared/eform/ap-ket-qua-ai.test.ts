@@ -105,3 +105,13 @@ test("nhớ ô AI trên máy: chỉ giữ ô còn vàng và có chữ", () => {
   assert.deepEqual(locNhoAi({ dien: ["a", "b", "c"], doan: { a: [], b: [] } }, fields), { dien: ["a"], doan: { a: [] } });
   assert.deepEqual(locNhoAi(null, fields), { dien: [], doan: {} });
 });
+
+test("số đo: demLuot đếm ô đoán riêng, nằm trong số ô AI điền", async () => {
+  const { demLuot } = await import("./do-luong");
+  const fields: Record<string, Truong> = { ly_do: { value: "a", nguon: "xem" }, kham_toan_than: { value: "b", nguon: "xem" } };
+  const daDien = [{ id: "ly_do", nhan: "ly_do", nguon: "xem" as const }, { id: "kham_toan_than", nhan: "kham_toan_than", nguon: "xem" as const, doan: true }];
+  const dem = demLuot(fields, daDien, 0, [], [], [], "");
+  assert.equal(dem.so_truong_ai_dien, 2);
+  assert.equal(dem.so_truong_doan, 1);
+  assert.equal(dem.so_canh_bao, 2);
+});

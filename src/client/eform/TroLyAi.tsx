@@ -31,6 +31,19 @@ export interface KetQuaApLenh {
   hoanTac: () => void;
 }
 
+/** Kết quả áp thẳng lượt AI vào phiếu: số đếm cho dòng kết quả, nút Xem và Hoàn tác */
+export interface KetQuaApAi {
+  soO: number;
+  /** Trong soO: ô AI đoán, bác sĩ chưa nhắc tới */
+  soDoan: number;
+  /** Ô đã có chữ của bác sĩ nên AI không đè */
+  soBoQua: number;
+  /** Đề xuất chưa áp (chỉ định dịch vụ, ô bị bỏ qua): bác sĩ quyết định ở mục "Đề xuất khác của AI" */
+  soConLai: number;
+  hoanTac: () => void;
+  xem: () => void;
+}
+
 interface Props {
   /** Không có bridge (trang trình diễn): vẫn điền mẫu và gõ tắt trên máy, nhưng không gửi AI vì không có lượt khám */
   bridge: EncounterBridge | null;
@@ -40,6 +53,8 @@ interface Props {
   onBatDau: (mode: InputMode, sample: boolean) => void;
   /** Áp mẫu hoặc gõ tắt vào phiếu ngay trên máy (không gọi AI) */
   onLenh: (kq: LenhDien) => KetQuaApLenh;
+  /** Lượt AI mới xong: áp thẳng vào phiếu (tô vàng) và ghi nhận quyết định lên máy chủ. Lỗi thì bản nháp vẫn hiện để bác sĩ chọn tay */
+  onKetQuaAi?: (run: ClinicalExtraction) => Promise<KetQuaApAi>;
   vanBanDau?: string;
   hoiThoai?: { ai: "BS" | "BN"; cau: string }[];
   /** Nội dung mục thu gọn "Tóm tắt buổi khám & ghi âm" (tóm tắt, phiên ghi âm); nút Ghi âm đặt đầu mục này */
@@ -70,7 +85,7 @@ function BanDaChe({ text }: { text: string }) {
 }
 const usable = (session: RecordingSession) => session.content_state !== "discarded";
 
-export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, vanBanDau, hoiThoai, tomTatGhiAm }: Props) {
+export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, onKetQuaAi, vanBanDau, hoiThoai, tomTatGhiAm }: Props) {
   const { data } = useEform();
   // Ô nhập giữ chữ gốc, chỉ nằm trong bộ nhớ trình duyệt; máy chủ là nơi duy nhất che trước khi tạo bản nháp.
   const [text, setText] = useState(() => vanBanDau ?? "");
@@ -167,6 +182,7 @@ export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, vanBanDau,
 
   // --- Mẫu và gõ tắt: chạy trên máy, không gửi chữ đi đâu ---
   const [ketQuaAp, setKetQuaAp] = useState<KetQuaApLenh | null>(null);
+  const [ketQuaAi, setKetQuaAi] = useState<KetQuaApAi | null>(null);
   const [thongBaoLenh, setThongBaoLenh] = useState("");
   /** Lệnh khớp nhiều mẫu: chờ bác sĩ chọn một */
   const [choChon, setChoChon] = useState<Extract<KetQuaLenh, { loai: "chon_mau" }> | null>(null);
@@ -183,6 +199,7 @@ export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, vanBanDau,
     setChonGoiY(-1);
     const ketQua = onLenh(kq);
     setKetQuaAp(ketQua);
+    setKetQuaAi(null);
     // Phần chi tiết không điền được ở lại trong ô: Enter lần nữa để gửi Trợ lý AI
     const du = kq.phanDu.join(", ");
     suaChu(du);
@@ -274,6 +291,18 @@ export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, vanBanDau,
       setReviewed(true);
       const draft = await extractClinicalDraft(result.ticket, target);
       if (request !== sequence.current) return;
+      // Áp thẳng vào phiếu trước, rồi mới hiện bản nháp: mục đề xuất chỉ còn phần chưa áp
+      if (onKetQuaAi) {
+        try {
+          const kq = await onKetQuaAi(draft);
+          // Đã áp vào phiếu thì luôn hiện kết quả và nút Hoàn tác, dù bác sĩ vừa gõ tiếp
+          setKetQuaAp(null);
+          setKetQuaAi(kq);
+          if (request !== sequence.current) return;
+        } catch (err) {
+          if (request === sequence.current) setError(`${err instanceof Error ? err.message : "Chưa điền được vào phiếu."} Bác sĩ chọn từng đề xuất ở mục bên dưới.`);
+        }
+      }
       setExtraction(draft);
     } catch (err) {
       if (request === sequence.current) setError(err instanceof Error ? err.message : "Không tạo được bản nháp.");
@@ -387,8 +416,23 @@ export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, vanBanDau,
       </div>}
       {error && <p role="alert" className="rounded-md bg-ef-do-nhat px-3 py-2 text-xs text-ef-do">{error}</p>}
 
-      {bridge && extraction && <section className="space-y-3 border-t border-ef-vien pt-3" aria-label="Bản nháp lâm sàng">
-        <h3 className="font-semibold text-ef-chu">Bản nháp AI · bác sĩ chọn đề xuất</h3>
+      {ketQuaAi && <div role="status" aria-label="Kết quả AI điền phiếu" className="space-y-1 rounded-lg border border-tim-vien bg-tim-nhat/40 px-3 py-2 text-xs text-ef-chu">
+        <p className="font-semibold">
+          {ketQuaAi.soO > 0 ? `Đã điền ${ketQuaAi.soO} ô` : "AI không có ô mới để điền"}
+          {ketQuaAi.soDoan > 0 && <span className="text-ef-do"> · {ketQuaAi.soDoan} ô AI đoán, chưa nghe thấy</span>}
+        </p>
+        {ketQuaAi.soO > 0 && <p className="text-ef-phu">Ô tô vàng cần xem lại{ketQuaAi.soDoan > 0 ? "; ô viền đứt đỏ là AI đoán theo câu bình thường quen dùng" : ""}. Sửa ô thì thành &quot;đã sửa&quot;.</p>}
+        {ketQuaAi.soBoQua > 0 && <p className="text-ef-phu">Bỏ qua {ketQuaAi.soBoQua} ô đã có chữ của bác sĩ.</p>}
+        {ketQuaAi.soConLai > 0 && <p className="text-ef-phu">Còn {ketQuaAi.soConLai} đề xuất chưa áp (chỉ định dịch vụ, ô đã có chữ): mở &quot;Đề xuất khác của AI&quot; bên dưới.</p>}
+        <div className="flex gap-3">
+          {ketQuaAi.soO > 0 && <button type="button" className={NUT_LINK} onClick={ketQuaAi.xem}>Xem</button>}
+          {ketQuaAi.soO > 0 && <button type="button" className={NUT_LINK} title="Trả các ô AI vừa điền về như trước" onClick={() => { ketQuaAi.hoanTac(); setKetQuaAi(null); setThongBaoLenh("Đã hoàn tác lần AI điền. Phiếu còn thay đổi chưa lưu: bấm Lưu để ghi vào hồ sơ."); }}>Hoàn tác</button>}
+        </div>
+      </div>}
+
+      {bridge && extraction && <details className="rounded-lg border border-ef-vien px-3 py-2" aria-label="Bản nháp lâm sàng">
+        <summary className="cursor-pointer font-semibold text-ef-chu">{onKetQuaAi ? "Đề xuất khác của AI và bản nháp" : "Bản nháp AI · bác sĩ chọn đề xuất"}</summary>
+        <div className="mt-2 space-y-3">
         <p><span className="font-medium">Tóm tắt:</span> {extraction.draft.tom_tat || "Chưa có tóm tắt."}</p>
         {extraction.draft.phieu_kham.chan_doan.length > 0 && <div><h4 className="font-medium">Chẩn đoán được nhắc đến</h4><ul className="list-disc space-y-1 pl-5">{extraction.draft.phieu_kham.chan_doan.map((diagnosis, index) => <li key={index}>{diagnosis.giai_doan} · {diagnosis.vai_tro}: {diagnosis.mo_ta || "Chưa rõ mô tả"} ({diagnosis.muc_do_khang_dinh || "chưa rõ mức độ"})</li>)}</ul></div>}
         {(extraction.draft.phieu_kham.co_thuoc_dang_dung || extraction.draft.phieu_kham.thuoc_dang_dung.length > 0) && <div><h4 className="font-medium">Thuốc đang dùng</h4>{extraction.draft.phieu_kham.thuoc_dang_dung.length ? <ul className="list-disc space-y-1 pl-5">{extraction.draft.phieu_kham.thuoc_dang_dung.map((medication, index) => <li key={index}>{[medication.ten, medication.ham_luong, medication.cach_dung, medication.trang_thai].filter(Boolean).join(" · ") || "Thiếu chi tiết"}</li>)}</ul> : <p>Được nhắc đến nhưng chưa có chi tiết.</p>}</div>}
@@ -396,7 +440,8 @@ export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, vanBanDau,
         {extraction.draft.can_xem_lai.length > 0 && <div><h4 className="font-medium">Cần xem lại</h4><ul className="list-disc space-y-1 pl-5">{extraction.draft.can_xem_lai.map((issue, index) => <li key={`${issue.field_path}-${index}`}>{issue.mo_ta}</li>)}</ul></div>}
         <p className="text-xs text-ef-phu">AI không kê thuốc. Đơn thuốc do bác sĩ nhập ở tab Đơn thuốc.</p>
         {encounterId && <ClinicalChanges key={extraction.run_id} encounterId={encounterId} runId={extraction.run_id} latestRevision={() => bridge.latest().record.revision} blockedReason={dirtyReason} onDecided={(response) => { setExtraction(null); onDecided(response); }} />}
-      </section>}
+        </div>
+      </details>}
 
       {/* Phần kỹ thuật dời khỏi màn chính (G1.7, 30/11): cách ghi nhận, câu mẫu, bản đã che R1–R14, bằng chứng */}
       <details className="rounded-lg border border-ef-vien px-3 py-2 text-xs">

@@ -280,7 +280,10 @@ test("validator: doan bị chặn ở ô ngoài danh sách, ô lời nói, câu 
   const chanDoan = hongNghe(transcript);
   chanDoan.phieu_kham.loi_dan = "Giữ ấm cổ";
   chanDoan.nguon_ai = [{ field_path: "/phieu_kham/loi_dan", nguon: "doan" }];
-  assert.throws(() => validateClinicalExtraction(chanDoan, transcript, { vanMau }), "lời dặn không được doan");
+  // Lời dặn không được doan: ô bị bỏ về null (không giữ chữ đoán), phần còn lại của lượt vẫn dùng
+  const boLoiDan = validateClinicalExtraction(chanDoan, transcript, { vanMau });
+  assert.equal(boLoiDan.phieu_kham.loi_dan, null, "lời dặn không được doan");
+  assert.equal(boLoiDan.nguon_ai, undefined);
   const dxs = hongNghe(transcript);
   dxs.phieu_kham.chan_doan = [{ giai_doan: "ban_dau", mo_ta: "Viêm họng", muc_do_khang_dinh: null, vai_tro: "chinh" }];
   dxs.nguon_ai = [{ field_path: "/phieu_kham/chan_doan/0", nguon: "doan" }];
@@ -608,6 +611,48 @@ test("G1: cờ co_thuoc_dang_dung không có bằng chứng riêng vẫn đượ
   const khongBc = structuredClone(output);
   khongBc.bang_chung = khongBc.bang_chung.slice(1);
   assert.throws(() => validateClinicalExtraction(khongBc, transcript));
+});
+
+test("Gemini rơi dấu: chữ khớp trích dẫn khi bỏ dấu thì lấy lại đúng chữ có dấu; khác chữ vẫn bị loại", () => {
+  const transcript = hoiThoai(["bac_si", "Chẩn đoán viêm thanh quản cấp."]);
+  const output = blank();
+  output.phieu_kham.chan_doan = [{ giai_doan: "ban_dau", mo_ta: "viem thanh quan cap", muc_do_khang_dinh: "xac_dinh", vai_tro: "chinh" }] as typeof output.phieu_kham.chan_doan;
+  output.bang_chung = [{ field_path: "/phieu_kham/chan_doan", segment_ids: ["seg-1"], trich_doan: "viêm thanh quản cấp", vai_tro: "bac_si" }];
+  assert.equal(validateClinicalExtraction(output, transcript).phieu_kham.chan_doan[0].mo_ta, "viêm thanh quản cấp");
+  const khac = structuredClone(output);
+  khac.phieu_kham.chan_doan[0].mo_ta = "viem hong cap";
+  assert.throws(() => validateClinicalExtraction(khac, transcript));
+});
+
+test("chi_dinh.de_cap = co_chi_dinh không có bằng chứng riêng vẫn nhận khi dòng chỉ định có bằng chứng; không có dòng thì loại", () => {
+  const transcript = hoiThoai(["bac_si", "Cho nội soi thanh quản."]);
+  const output = blank();
+  output.chi_dinh.de_cap = "co_chi_dinh";
+  output.chi_dinh.items = [{ ten_dich_vu: "nội soi thanh quản", so_luong: null, ghi_chu: null, vi_tri: null, ben: null, ly_do_chi_dinh: null, muc_do_khan: null, hanh_dong: "de_nghi_moi" }] as typeof output.chi_dinh.items;
+  output.bang_chung = [{ field_path: "/chi_dinh/items/0/ten_dich_vu", segment_ids: ["seg-1"], trich_doan: "nội soi thanh quản", vai_tro: "bac_si" }];
+  assert.equal(validateClinicalExtraction(output, transcript).chi_dinh.de_cap, "co_chi_dinh");
+  const rong = blank();
+  rong.chi_dinh.de_cap = "co_chi_dinh";
+  assert.throws(() => validateClinicalExtraction(rong, transcript));
+});
+
+test("Trường mã của dòng chẩn đoán dùng bằng chứng của chính dòng; chữ tự do vẫn cần trích dẫn riêng", () => {
+  const transcript = hoiThoai(["bac_si", "Chẩn đoán viêm thanh quản cấp."]);
+  const output = blank();
+  output.phieu_kham.chan_doan = [{ giai_doan: "ban_dau", mo_ta: "viêm thanh quản cấp", muc_do_khang_dinh: "xac_dinh", vai_tro: "chinh" }] as typeof output.phieu_kham.chan_doan;
+  output.bang_chung = [{ field_path: "/phieu_kham/chan_doan/0/mo_ta", segment_ids: ["seg-1"], trich_doan: "viêm thanh quản cấp", vai_tro: "bac_si" }];
+  assert.equal(validateClinicalExtraction(output, transcript).phieu_kham.chan_doan[0].giai_doan, "ban_dau");
+});
+
+test("Gemini gắn cờ doan cho ô không được đoán: bỏ ô đó về null, lượt vẫn dùng được", () => {
+  const transcript = input();
+  const output = valid(transcript);
+  (output.phieu_kham as Record<string, unknown>).tinh_trang_ra_vien = "khoi";
+  output.nguon_ai = [{ field_path: "/phieu_kham/tinh_trang_ra_vien", nguon: "doan" }];
+  const out = validateClinicalExtraction(output, transcript);
+  assert.equal(out.phieu_kham.tinh_trang_ra_vien, null);
+  assert.equal(out.nguon_ai, undefined);
+  assert.equal(out.phieu_kham.kham_chuyen_khoa.hong, "họng đỏ");
 });
 
 test("G2: mock tách cả hai câu thuốc của bác sĩ; G3: ghi thuoc_dang_dung từ lời bệnh nhân 'đang uống'", () => {

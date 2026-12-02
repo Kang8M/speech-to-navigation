@@ -4,6 +4,13 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-12-02
 
+### Gemini qua kiểm ổn định hơn: lấy lại dấu, trường mã dùng trích dẫn của dòng, bỏ ô đoán sai chỗ
+- **Loại:** Sửa lỗi
+- **Thay đổi:** trong `validateClinicalExtraction` (`extraction.ts`): (1) `khoiPhucDau`: ô chữ tự do không khớp nguyên văn nhưng khớp trích dẫn của chính ô đó khi bỏ dấu ("viem thanh quản cấp" so với "viêm thanh quản cấp") thì thay bằng đúng đoạn có dấu trong trích dẫn; bỏ qua trường mã (enum). (2) `chi_dinh.de_cap = "co_chi_dinh"` không có trích dẫn riêng thì dùng trích dẫn của các dòng chỉ định (giống ngoại lệ `co_thuoc_dang_dung`). (3) Trường mã trong một dòng danh sách (vd. `chan_doan/0/giai_doan`, `chi_dinh/items/0/hanh_dong`) dùng trích dẫn đặt ở trường khác của cùng dòng; chữ tự do vẫn cần trích dẫn riêng. (4) Gemini gắn cờ "doan" cho ô ngoài danh sách được đoán (vd. `tinh_trang_ra_vien` "khoi", `loi_dan`) thì ô đó về null, bỏ cờ, lượt vẫn dùng (trước đây fail k109 cả lượt). `boODoan` xét điều kiện một lần trước khi đặt ô về null.
+- **Lý do:** thử Gemini thật (2 ca giả: khàn tiếng, đau tai) chỉ ~3/7 lượt qua kiểm, còn lại lặng lẽ quay về bộ quy tắc (k174 rơi dấu, k155 `de_cap`/`giai_doan` thiếu trích dẫn, k109 đoán `tinh_trang_ra_vien`). Nội dung Gemini đúng, chỉ lệch cách ghi trích dẫn.
+- **File:** `src/server/clinical/extraction.ts`; test `src/server/clinical/extraction.test.ts` (thêm 4 test; test "doan bị chặn ở ô ngoài danh sách" đổi ý: `loi_dan` đoán bị bỏ về null thay vì làm hỏng cả lượt)
+- **Kiểm tra:** `npx tsc --noEmit` sạch, `npm run lint` 0 lỗi, `npm test` 675 pass/0 fail. Gemini thật (`gemini-3.5-flash-lite`) sau sửa: 8/8 lượt `provider: gemini`, chẩn đoán/chỉ định/thuốc đúng, ô bác sĩ nói giữ nguyên văn, ô không nói là "doan". `npm run eval -- --rule-only` không đổi (phiếu nói 97,1%, gõ tắt 98,1%).
+
 ### Nhãn "AI đoán" lấy theo hồ sơ khi mở lại phiếu
 - **Loại:** Sửa lỗi
 - **Thay đổi:** `applyLoaded` gộp nhãn đoán theo thứ tự bộ nhớ đệm trình duyệt trước, nhãn tính từ lượt AI mới nhất của hồ sơ (`doanTheoNguonAi`) sau, nên hồ sơ thắng.

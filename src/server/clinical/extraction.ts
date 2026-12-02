@@ -79,6 +79,30 @@ function covers(evidence: Evidence, field: string) {
   return field === evidence.field_path || field.startsWith(`${evidence.field_path}/`);
 }
 
+/** Khoá so khớp bỏ dấu, giữ 1 ký tự cho 1 ký tự (chuỗi NFC) để lấy lại đúng đoạn có dấu trong trích dẫn. */
+const khoaBoDau = (text: string) => [...text.toLocaleLowerCase("vi")].map(c => (c === "đ" ? "d" : c.normalize("NFD").replace(/\p{M}/gu, "")[0] ?? c)).join("");
+/**
+ * Gemini đôi khi chép lại chữ của bác sĩ mà rơi dấu ("viem" thay "viêm") dù trích dẫn đúng.
+ * Ô chuỗi không khớp nguyên văn nhưng khớp khi bỏ dấu với trích dẫn của chính ô đó: thay bằng đúng đoạn trong trích dẫn.
+ * Chỉ trả về chữ nguyên văn của nguồn, không thêm gì; mọi kiểm tra sau đó vẫn chạy như cũ.
+ */
+function khoiPhucDau(output: AiOutput, schemaRoot: Record<string, unknown>) {
+  const visit = (holder: Record<string, unknown> | unknown[], key: string | number, field: string, node: Record<string, unknown>) => {
+    const item = (holder as Record<string, unknown>)[key as string];
+    if (Array.isArray(item)) { item.forEach((_, i) => visit(item, i, `${field}/${i}`, (node.items ?? {}) as Record<string, unknown>)); return; }
+    if (item && typeof item === "object") { for (const k of Object.keys(item)) visit(item as Record<string, unknown>, k, `${field}/${k}`, ((node.properties as Record<string, unknown>)?.[k] ?? {}) as Record<string, unknown>); return; }
+    if (typeof item !== "string" || node.enum || !item.trim()) return;
+    const quotes = output.bang_chung.filter(source => covers(source, field)).map(source => source.trich_doan.normalize("NFC").replace(/\s+/gu, " ").trim());
+    if (!quotes.length || quotes.some(quote => normalize(quote).includes(normalize(item)))) return;
+    const can = khoaBoDau(item.normalize("NFC").replace(/\s+/gu, " ").trim());
+    for (const quote of quotes) {
+      const at = khoaBoDau(quote).indexOf(can);
+      if (at >= 0) { (holder as Record<string, unknown>)[key as string] = quote.slice(at, at + can.length); return; }
+    }
+  };
+  for (const key of ["phieu_kham", "chi_dinh", "don_thuoc"] as const) if (output[key]) visit(output as unknown as Record<string, unknown>, key, `/${key}`, ((schemaRoot.properties as Record<string, unknown>)?.[key] ?? {}) as Record<string, unknown>);
+}
+
 /**
  * Ô "doan" (AI điền câu bình thường quen dùng của bác sĩ, bác sĩ không nói): không cần trích dẫn nhưng bị giới hạn chặt.
  * Chỉ đường dẫn ô khám trong DUONG_DAN_DOAN, giá trị là chuỗi không giống đơn thuốc, không trùng bang_chung (một ô không thể vừa nghe vừa đoán).
@@ -94,9 +118,11 @@ function bo(output: AiOutput, field: string) {
 const CHUYEN_KHOA_DOAN: DuongDanDoan[] = ["/phieu_kham/kham_chuyen_khoa/tai", "/phieu_kham/kham_chuyen_khoa/mui", "/phieu_kham/kham_chuyen_khoa/vom", "/phieu_kham/kham_chuyen_khoa/hong"];
 /** Bỏ các ô doan thoả điều kiện (đặt ô về null, xoá dòng nguon_ai), không làm hỏng cả lượt */
 function boODoan(output: AiOutput, chan: (duongDan: string) => boolean) {
-  if (!output.nguon_ai?.some(entry => entry.nguon === "doan" && chan(entry.field_path))) return;
-  for (const entry of output.nguon_ai) if (entry.nguon === "doan" && chan(entry.field_path)) bo(output, entry.field_path);
-  output.nguon_ai = output.nguon_ai.filter(entry => !(entry.nguon === "doan" && chan(entry.field_path)));
+  // Xét điều kiện một lần trước khi đặt ô về null (điều kiện có thể phụ thuộc giá trị ô).
+  const bi = new Set((output.nguon_ai ?? []).filter(entry => entry.nguon === "doan" && chan(entry.field_path)));
+  if (!output.nguon_ai || !bi.size) return;
+  for (const entry of bi) bo(output, entry.field_path);
+  output.nguon_ai = output.nguon_ai.filter(entry => !bi.has(entry));
   if (!output.nguon_ai.length) delete output.nguon_ai;
 }
 function checkDoan(output: AiOutput, vanMau: GoTat[] | undefined, transcript: Transcript, daLuu: boolean): Set<string> {
@@ -111,6 +137,11 @@ function checkDoan(output: AiOutput, vanMau: GoTat[] | undefined, transcript: Tr
   const moTa = output.phieu_kham.kham_chuyen_khoa.mo_ta;
   if (moTa && normalize(moTa) && boPhanDuocNhac(moTa).size === 0) for (const duongDan of CHUYEN_KHOA_DOAN) daNhac.add(duongDan);
   boODoan(output, duongDan => daNhac.has(duongDan as DuongDanDoan));
+  // Gemini gắn cờ "doan" cho ô không được đoán (vd. tinh_trang_ra_vien "khoi"): bỏ hẳn ô đó (về null), không làm hỏng cả lượt. Bác sĩ không nói thì không giữ.
+  boODoan(output, duongDan => {
+    if (!clinicalPath(duongDan) || laDuongDanDoan(duongDan)) return false;
+    try { return typeof pointer(output, duongDan) === "string"; } catch { return false; }
+  });
   const candidates = vanMau ? cauBinhThuongTheoDuongDan(vanMau) : undefined;
   for (const entry of output.nguon_ai ?? []) {
     if (!clinicalPath(entry.field_path)) fail("k105");
@@ -163,6 +194,7 @@ export function validateClinicalExtraction(value: unknown, transcript: Transcrip
   boDongThuocLaCauHoi(output, transcript);
   boTomTatCoKeDon(output);
   const doan = checkDoan(output, options.vanMau, transcript, options.daLuu === true);
+  khoiPhucDau(output, schema as unknown as Record<string, unknown>);
   const segments = new Map(transcript.segments.map(segment => [segment.id, segment]));
   for (const evidence of output.bang_chung) {
     if (!clinicalPath(evidence.field_path)) fail("k123");
@@ -202,6 +234,11 @@ export function validateClinicalExtraction(value: unknown, transcript: Transcrip
     let evidence = output.bang_chung.filter(source => covers(source, field));
     // G1: cờ co_thuoc_dang_dung = true suy ra từ danh sách thuoc_dang_dung; danh sách có bằng chứng (từng dòng cũng phải qua kiểm riêng) thì cờ không cần bằng chứng riêng. Chỉ áp cho đúng cờ này.
     if (!evidence.length && field === "/phieu_kham/co_thuoc_dang_dung" && item === true && output.phieu_kham.thuoc_dang_dung.length) evidence = output.bang_chung.filter(source => source.field_path.startsWith("/phieu_kham/thuoc_dang_dung"));
+    // Tương tự cho chỉ định: de_cap = "co_chi_dinh" suy ra từ danh sách items đã có bằng chứng (từng dòng vẫn kiểm riêng).
+    if (!evidence.length && field === "/chi_dinh/de_cap" && item === "co_chi_dinh" && output.chi_dinh.items.length) evidence = output.bang_chung.filter(source => source.field_path.startsWith("/chi_dinh/items"));
+    // Trường mã trong một dòng của danh sách (chẩn đoán giai_doan/vai_tro, chỉ định hanh_dong/muc_do_khan/ben…) dùng bằng chứng của chính dòng đó (vd. trích dẫn đặt ở /phieu_kham/chan_doan/0/mo_ta). Chỉ cho trường mã, chữ tự do vẫn cần trích dẫn riêng.
+    const dong = /^(.+\/\d+)\/[^/]+$/u.exec(field);
+    if (!evidence.length && dong && node.enum) evidence = output.bang_chung.filter(source => source.field_path.startsWith(`${dong[1]}/`));
     if (!evidence.length || (doctorPath(field) && !evidence.some(source => source.vai_tro === "bac_si"))) fail("k155 "+field);
     if (doctorPath(field) && evidence.some(source => source.vai_tro !== "bac_si")) fail("k156 "+field);
     const quotes = evidence.map(source => source.trich_doan);

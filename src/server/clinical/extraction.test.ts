@@ -271,7 +271,7 @@ test("validator: doan bị chặn ở ô ngoài danh sách, ô lời nói, câu 
     return output;
   };
   assert.throws(() => validateClinicalExtraction(doanTai("Tai: màng nhĩ thủng 3 mm"), transcript, { vanMau }), "câu không có trong văn mẫu");
-  assert.throws(() => validateClinicalExtraction(doanTai("Uống amoxicillin 500mg"), transcript));
+  assert.throws(() => validateClinicalExtraction(doanTai("Uống amoxicillin 500mg"), transcript, { vanMau }));
   const chanDoan = hongNghe(transcript);
   chanDoan.phieu_kham.loi_dan = "Giữ ấm cổ";
   chanDoan.nguon_ai = [{ field_path: "/phieu_kham/loi_dan", nguon: "doan" }];
@@ -282,7 +282,7 @@ test("validator: doan bị chặn ở ô ngoài danh sách, ô lời nói, câu 
   assert.throws(() => validateClinicalExtraction(dxs, transcript));
   const trungBangChung = doanTai("Tai: ống tai sạch, màng nhĩ nguyên vẹn");
   trungBangChung.bang_chung.push({ field_path: "/phieu_kham/kham_chuyen_khoa/tai", segment_ids: ["seg-1"], trich_doan: "họng đỏ", vai_tro: "bac_si" });
-  assert.throws(() => validateClinicalExtraction(trungBangChung, transcript), "một ô không vừa nghe vừa đoán");
+  assert.throws(() => validateClinicalExtraction(trungBangChung, transcript, { vanMau }), "một ô không vừa nghe vừa đoán");
 });
 
 test("extractClinical lưu cờ doan trong lượt chạy và đọc lại được", async t => {
@@ -488,4 +488,152 @@ test("AI soạn đơn: validator loại dòng thuốc có số liều bịa, thi
   const khongBangChung = make({ ten_thuoc: "para 500", cach_dung: null });
   khongBangChung.bang_chung = [];
   assert.throws(() => validateClinicalExtraction(khongBangChung, transcript));
+});
+
+// ---- Sửa sau review: chặn doan, không văn mẫu thì không đoán, G1/G2/G3, câu không phải thuốc, câu hỏi thuốc ----
+const VAN_MAU_RONG = [...VAN_MAU_GIA, { ma: "kkbt", o: "kham_khac", noi_dung: "Phổi thông khí rõ, không ran, tim đều" }] as unknown as typeof vanMau;
+
+test("doan bị bỏ khi lời nói nhắc bộ phận bất thường bằng từ khác: nhĩ, VA, amiđan, xoang/khe giữa", () => {
+  const tai = "Tai: ống tai sạch, màng nhĩ nguyên vẹn", mui = "Mũi: niêm mạc hồng, khe mũi sạch.", hong = "Họng: amidan không to, thành sau sạch.";
+  const vm = [...VAN_MAU_RONG, { ma: "vbt", o: "kham_chuyen_khoa", noi_dung: "Vòm: nhẵn, sạch" }] as unknown as typeof vanMau;
+  const thu = (text: string, o: "tai" | "mui" | "vom" | "hong", cau: string) => {
+    const transcript = input("bac_si", text);
+    const output = blank();
+    output.phieu_kham.kham_chuyen_khoa[o] = cau;
+    output.nguon_ai = [{ field_path: `/phieu_kham/kham_chuyen_khoa/${o}`, nguon: "doan" }];
+    return validateClinicalExtraction(output, transcript, { vanMau: vm }).phieu_kham.kham_chuyen_khoa[o];
+  };
+  assert.equal(thu("Nhĩ phải thủng, chảy mủ.", "tai", tai), null);
+  assert.equal(thu("VA quá phát độ 3.", "vom", "Vòm: nhẵn, sạch"), null);
+  assert.equal(thu("Amiđan sưng to.", "hong", hong), null);
+  assert.equal(thu("Amydan sưng to.", "hong", hong), null);
+  assert.equal(thu("Xoang hàm đau, dịch mủ khe giữa.", "mui", mui), null);
+  assert.equal(thu("Polyp mũi hai bên.", "mui", mui), null);
+  assert.equal(thu("Lưỡi gà phù nề.", "hong", hong), null);
+  // "tái khám" không bị nhầm với "tai"
+  assert.equal(thu("Hẹn tái khám sau một tuần.", "tai", tai), tai);
+});
+
+test("doan: mo_ta khám có nội dung mà không nêu tên bộ phận thì chặn cả bốn ô chuyên khoa", () => {
+  const transcript = input("bac_si", "Khám: đỏ, có mủ.");
+  const output = blank();
+  output.phieu_kham.kham_chuyen_khoa.mo_ta = "Khám: đỏ, có mủ.";
+  output.bang_chung = [{ field_path: "/phieu_kham/kham_chuyen_khoa/mo_ta", segment_ids: ["seg-1"], trich_doan: "Khám: đỏ, có mủ.", vai_tro: "bac_si" }];
+  output.phieu_kham.kham_chuyen_khoa.tai = "Tai: ống tai sạch, màng nhĩ nguyên vẹn";
+  output.nguon_ai = [{ field_path: "/phieu_kham/kham_chuyen_khoa/tai", nguon: "doan" }];
+  assert.equal(validateClinicalExtraction(output, transcript, { vanMau: VAN_MAU_RONG }).phieu_kham.kham_chuyen_khoa.tai, null);
+  const mock = mockClinicalExtraction(transcript, VAN_MAU_RONG);
+  assert.equal(mock.phieu_kham.kham_chuyen_khoa.tai, null);
+  assert.equal(mock.phieu_kham.kham_chuyen_khoa.mui, null);
+});
+
+test("doan: lời nói có dấu hiệu toàn thân thì không đoán 'không sốt', cả mock lẫn validator", () => {
+  const vm = [{ ma: "ttbt", o: "kham_toan_than", noi_dung: "Tỉnh, tiếp xúc tốt, không sốt." }] as unknown as typeof vanMau;
+  for (const text of ["Sốt 39 độ, li bì.", "Mạch 120, huyết áp 90/60.", "Bé lơ mơ, khó thở.", "SpO2 90%.", "Nhịp thở nhanh."]) {
+    const transcript = input("bac_si", text);
+    assert.equal(mockClinicalExtraction(transcript, vm).phieu_kham.kham_toan_than, null, text);
+    const output = blank();
+    output.phieu_kham.kham_toan_than = "Tỉnh, tiếp xúc tốt, không sốt.";
+    output.nguon_ai = [{ field_path: "/phieu_kham/kham_toan_than", nguon: "doan" }];
+    assert.equal(validateClinicalExtraction(output, transcript, { vanMau: vm }).phieu_kham.kham_toan_than, null, text);
+  }
+  const t = input("bac_si", "Khám họng: amidan sưng đỏ.");
+  assert.equal(mockClinicalExtraction(t, vm).phieu_kham.kham_toan_than, "Tỉnh, tiếp xúc tốt, không sốt.");
+});
+
+test("doan: ô kham_khac bị chặn khi lời nói nhắc phổi, ran, tim, bụng", () => {
+  const vm = [{ ma: "kkbt", o: "kham_khac", noi_dung: "Phổi thông khí rõ, không ran, tim đều" }] as unknown as typeof vanMau;
+  for (const text of ["Phổi có ran ẩm.", "Tim có tiếng thổi.", "Bụng chướng."]) {
+    const transcript = input("bac_si", text);
+    assert.equal(mockClinicalExtraction(transcript, vm).phieu_kham.kham_khac, null, text);
+    const output = blank();
+    output.phieu_kham.kham_khac = "Phổi thông khí rõ, không ran, tim đều";
+    output.nguon_ai = [{ field_path: "/phieu_kham/kham_khac", nguon: "doan" }];
+    assert.equal(validateClinicalExtraction(output, transcript, { vanMau: vm }).phieu_kham.kham_khac, null, text);
+  }
+  assert.equal(mockClinicalExtraction(input("bac_si", "Khám họng: đỏ."), vm).phieu_kham.kham_khac, "Phổi thông khí rõ, không ran, tim đều");
+});
+
+test("không có văn mẫu (undefined hoặc rỗng) thì mọi doan bị bỏ, không fail lượt; prompt không nhắc doan", async () => {
+  const transcript = input("bac_si", "Khám họng: amidan sưng đỏ.");
+  for (const vm of [undefined, []]) {
+    const output = blank();
+    output.phieu_kham.kham_chuyen_khoa.tai = "Tai: ống tai sạch, màng nhĩ nguyên vẹn";
+    output.phieu_kham.kham_toan_than = "Tỉnh, tiếp xúc tốt";
+    output.nguon_ai = [{ field_path: "/phieu_kham/kham_chuyen_khoa/tai", nguon: "doan" }, { field_path: "/phieu_kham/kham_toan_than", nguon: "doan" }];
+    const ket = validateClinicalExtraction(output, transcript, { vanMau: vm as never });
+    assert.equal(ket.phieu_kham.kham_chuyen_khoa.tai, null);
+    assert.equal(ket.phieu_kham.kham_toan_than, null);
+    assert.equal(ket.nguon_ai, undefined);
+  }
+  let system = "";
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "doan-"));
+  const before = process.env.CLINICAL_LLM_PROVIDER;
+  process.env.CLINICAL_LLM_PROVIDER = "gemini";
+  try {
+    await extractClinical("t", { directory: dir, model: "gemini-test", noCache: true, deidentification: deid(true), approvedTranscript: () => transcript, call: async r => { system = r.system; return JSON.stringify(valid(transcript)); } });
+  } finally { if (before === undefined) delete process.env.CLINICAL_LLM_PROVIDER; else process.env.CLINICAL_LLM_PROVIDER = before; fs.rmSync(dir, { recursive: true, force: true }); }
+  assert.ok(system.includes("nguon_ai"));
+  assert.ok(!system.includes('"doan"'), "không có văn mẫu thì prompt không được dạy model đoán");
+});
+
+function hoiThoai(...turns: [Transcript["segments"][number]["vai_tro"], string][]): Transcript {
+  const base = input();
+  base.segments = turns.map(([vai_tro, text], i) => ({ ...base.segments[0], id: `seg-${i + 1}`, sequence: i + 1, vai_tro, nguon_vai_tro: vai_tro === "chua_ro" ? "chua_ro" : "bac_si_gan", text }));
+  return base;
+}
+
+test("G1: cờ co_thuoc_dang_dung không có bằng chứng riêng vẫn được nhận khi danh sách thuoc_dang_dung có bằng chứng", () => {
+  const transcript = hoiThoai(["benh_nhan", "Em đang uống vitamin C."], ["bac_si", "Kê paracetamol 500 1 viên 3 lần sau ăn 5 ngày. Alpha choay ngậm 2 viên 2 lần."]);
+  const output = blank();
+  output.phieu_kham.co_thuoc_dang_dung = true;
+  output.phieu_kham.thuoc_dang_dung = [{ ten: "vitamin C", ham_luong: null, cach_dung: null, trang_thai: "dang_dung" }];
+  output.don_thuoc = { items: [{ ten_thuoc: "paracetamol 500", cach_dung: "1 viên 3 lần sau ăn 5 ngày" }, { ten_thuoc: "Alpha choay", cach_dung: "ngậm 2 viên 2 lần" }] };
+  output.bang_chung = [
+    { field_path: "/phieu_kham/thuoc_dang_dung", segment_ids: ["seg-1"], trich_doan: "đang uống vitamin C", vai_tro: "benh_nhan" },
+    { field_path: "/don_thuoc/items/0", segment_ids: ["seg-2"], trich_doan: "paracetamol 500 1 viên 3 lần sau ăn 5 ngày", vai_tro: "bac_si" },
+    { field_path: "/don_thuoc/items/1", segment_ids: ["seg-2"], trich_doan: "Alpha choay ngậm 2 viên 2 lần", vai_tro: "bac_si" },
+  ];
+  assert.equal(validateClinicalExtraction(output, transcript).phieu_kham.co_thuoc_dang_dung, true);
+  // Không nới cho ô khác: cờ co_pttt = true không có bằng chứng vẫn bị loại
+  const khac = blank();
+  khac.phieu_kham.co_pttt = true;
+  assert.throws(() => validateClinicalExtraction(khac, transcript));
+  // Cờ true mà danh sách không có bằng chứng vẫn bị loại
+  const khongBc = structuredClone(output);
+  khongBc.bang_chung = khongBc.bang_chung.slice(1);
+  assert.throws(() => validateClinicalExtraction(khongBc, transcript));
+});
+
+test("G2: mock tách cả hai câu thuốc của bác sĩ; G3: ghi thuoc_dang_dung từ lời bệnh nhân 'đang uống'", () => {
+  const transcript = hoiThoai(["benh_nhan", "Em đang uống vitamin C."], ["bac_si", "Kê paracetamol 500 1 viên 3 lần sau ăn 5 ngày. Alpha choay ngậm 2 viên 2 lần."]);
+  const out = validateClinicalExtraction(mockClinicalExtraction(transcript), transcript);
+  assert.deepEqual(out.don_thuoc?.items.map(i => i.ten_thuoc), ["paracetamol 500", "Alpha choay"]);
+  assert.equal(out.phieu_kham.co_thuoc_dang_dung, true);
+  assert.deepEqual(out.phieu_kham.thuoc_dang_dung.map(t => t.ten), ["vitamin C"]);
+});
+
+test("câu không phải thuốc (tái khám, nghỉ, nội soi, xét nghiệm...) không thành dòng thuốc; tái khám vẫn tới luật hẹn", () => {
+  for (const text of ["Cho nghỉ ngơi 3 ngày.", "Cho nội soi lại sáng mai.", "Cho làm xét nghiệm máu 1 lần.", "Cho chụp CT sau 2 ngày.", "Cho về theo dõi 3 ngày."]) {
+    assert.equal(mockClinicalExtraction(input("bac_si", text)).don_thuoc, undefined, text);
+  }
+  const out = mockClinicalExtraction(input("bac_si", "Cho tái khám sau 7 ngày."));
+  assert.equal(out.don_thuoc, undefined);
+  assert.equal(out.phieu_kham.hen_tai_kham.co_hen, true);
+  const nhieu = mockClinicalExtraction(input("bac_si", "Kê para 500 1 viên 3 lần 5 ngày. Nghỉ ngơi 3 ngày. Tái khám sau 7 ngày."));
+  assert.deepEqual(nhieu.don_thuoc?.items.map(i => i.ten_thuoc), ["para 500"]);
+  assert.equal(nhieu.phieu_kham.hen_tai_kham.co_hen, true);
+});
+
+test("câu hỏi hoặc nhắc thuốc đang dùng của bác sĩ không thành dòng đơn mới (mock và validator)", () => {
+  const hoi = input("bac_si", "Em đang uống para 500 1 viên 3 lần phải không?");
+  assert.equal(mockClinicalExtraction(hoi).don_thuoc, undefined);
+  for (const text of ["Em đang uống para 500 1 viên 3 lần phải không?", "Đang dùng para 500 1 viên 3 lần đúng không", "Para 500 1 viên 3 lần có đúng không?"]) {
+    const transcript = input("bac_si", text);
+    const output = blank();
+    output.don_thuoc = { items: [{ ten_thuoc: "para 500", cach_dung: "1 viên 3 lần" }] };
+    output.bang_chung = [{ field_path: "/don_thuoc/items/0", segment_ids: ["seg-1"], trich_doan: text, vai_tro: "bac_si" }];
+    const ket = validateClinicalExtraction(output, transcript);
+    assert.equal(ket.don_thuoc, undefined, text);
+  }
 });

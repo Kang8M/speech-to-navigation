@@ -57,16 +57,30 @@ export function cauBinhThuongTheoDuongDan(vanMau: GoTat[]): Partial<Record<Duong
 }
 
 const TU_KHOA_BO_PHAN: [RegExp, DuongDanDoan][] = [
-  [/(?<![\p{L}])(?:họng|amidan|amygdal|thanh quản|dây thanh|hạ họng|thanh môn)(?![\p{L}])/iu, "/phieu_kham/kham_chuyen_khoa/hong"],
-  [/(?<![\p{L}])(?:tai|ống tai|màng nhĩ)(?![\p{L}])/iu, "/phieu_kham/kham_chuyen_khoa/tai"],
-  [/(?<![\p{L}])(?:mũi|cuốn|vách ngăn|khe mũi)(?![\p{L}])/iu, "/phieu_kham/kham_chuyen_khoa/mui"],
-  [/(?<![\p{L}])vòm(?![\p{L}])/iu, "/phieu_kham/kham_chuyen_khoa/vom"],
+  [/(?<![\p{L}])(?:họng|ami[dđ]an|amydan|amygdal|thanh quản|dây thanh|hạ họng|thanh môn|lưỡi gà|khẩu cái)(?![\p{L}])/iu, "/phieu_kham/kham_chuyen_khoa/hong"],
+  [/(?<![\p{L}])(?:tai|ống tai|màng nhĩ|nhĩ|vành tai|xương chũm)(?![\p{L}])/iu, "/phieu_kham/kham_chuyen_khoa/tai"],
+  [/(?<![\p{L}])(?:mũi|cuốn|vách ngăn|khe mũi|khe giữa|khe trên|xoang|polyp|polip|hốc mũi)(?![\p{L}])/iu, "/phieu_kham/kham_chuyen_khoa/mui"],
+  [/(?<![\p{L}])(?:vòm|v\.?a|adenoid)(?![\p{L}])/iu, "/phieu_kham/kham_chuyen_khoa/vom"],
 ];
 
-/** Các bộ phận ô khám mà lời nói có nhắc tới (bất kỳ ai nói). Bỏ cụm "tai mũi họng" (tên chuyên khoa/dịch vụ) để không chặn cả ba. */
+// Dấu hiệu toàn thân: có lời nói nhắc tới thì không được đoán "không sốt, tỉnh táo" cho ô khám toàn thân. "phù nề" là tại chỗ nên không tính.
+const DAU_HIEU_TOAN_THAN = /(?<![\p{L}])(?:sốt|nhiệt độ|mạch|huyết áp|nhịp thở|spo2|bão hòa|li bì|lơ mơ|lừ đừ|mệt|hôn mê|co giật|vật vã|tím|hạch|phù(?!\s*nề)|khó thở|xanh xao|mất nước|sụt cân|suy kiệt)(?![\p{L}])|\d\s*(?:độ(?:\s*c)?|°\s*c?)(?![\p{L}])|(?<![\p{L}])(?:ha|hr)\s*\d/iu;
+// Bộ phận ngoài tai mũi họng mà câu mẫu của ô kham_khac tả (phổi, tim, bụng...)
+const DAU_HIEU_KHAM_KHAC = /(?<![\p{L}])(?:phổi|phế|ran|rì rào|tim|nhịp tim|tiếng tim|ngực|bụng|gan|lách|tứ chi|cột sống|khớp|tuyến giáp|thần kinh|da)(?![\p{L}])/iu;
+
+/** Bộ phận ô khám mà lời nói có nhắc tới (bất kỳ ai nói). Bỏ cụm "tai mũi họng" (tên chuyên khoa/dịch vụ) để không chặn cả ba. */
 export function boPhanDuocNhac(text: string): Set<DuongDanDoan> {
   const sach = text.normalize("NFC").replace(/tai[\s,-]*mũi[\s,-]*họng/giu, " ");
   return new Set(TU_KHOA_BO_PHAN.filter(([mau]) => mau.test(sach)).map(([, duongDan]) => duongDan));
+}
+
+/** Mọi đường dẫn "doan" bị chặn vì lời nói đã nhắc tới: bộ phận chuyên khoa, dấu hiệu toàn thân, bộ phận của ô kham_khac */
+export function duongDanDoanBiChan(text: string): Set<DuongDanDoan> {
+  const chan = boPhanDuocNhac(text);
+  const nfc = text.normalize("NFC");
+  if (DAU_HIEU_TOAN_THAN.test(nfc)) chan.add("/phieu_kham/kham_toan_than");
+  if (DAU_HIEU_KHAM_KHAC.test(nfc)) chan.add("/phieu_kham/kham_khac");
+  return chan;
 }
 
 /** Câu bình thường theo ô của phiếu một dòng (luồng LLM cũ); mỗi ô một danh sách các dòng hợp lệ */

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useEform } from "@/client/eform/EformContext";
 import { BTN_OUTLINE } from "@/client/eform/fields";
 import { goNhanhThuoc } from "@/shared/eform/go-nhanh-thuoc";
+import { apSoNgayChung, laSoNgayHopLe } from "@/shared/eform/so-ngay-chung";
 import { GoiYTheoChanDoan } from "@/client/eform/GoiYTheoChanDoan";
 import { TimDanhMuc } from "@/client/eform/TimDanhMuc";
 import { dienCachDung, NHAN_NGUON_CACH_DUNG, type NguonCachDung } from "@/shared/eform/cach-dung-lan-truoc";
@@ -57,6 +58,15 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
     if (nguon) setDauDienSan((prev) => ({ ...prev, [item.ma]: nguon }));
   };
 
+  /** Số ngày chung cả đơn (chỉ trên màn hình, không lưu hồ sơ): dòng nào trống số ngày thì nhận số này, kể cả dòng thêm sau */
+  const [ngayChung, setNgayChung] = useState("");
+  const doiNgayChung = (value: string) => {
+    const moi = value.replace(/\D/g, "").slice(0, 3);
+    onChange(apSoNgayChung(rows, moi, ngayChung));
+    setNgayChung(moi);
+  };
+  const themDong = (moi: DongThuoc[]) => onChange(apSoNgayChung([...rows, ...moi], ngayChung));
+
   const [goNhanh, setGoNhanh] = useState("");
   const [loiGoNhanh, setLoiGoNhanh] = useState("");
   /** Enter ở ô Gõ nhanh: tách một dòng thuốc bằng quy tắc; không khớp thuốc nào thì báo lỗi, không thêm dòng */
@@ -66,7 +76,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
     setLoiGoNhanh("");
     setGoNhanh("");
     if (kq.nguonCachDung && kq.dong.ma) setDauDienSan((prev) => ({ ...prev, [kq.dong.ma]: kq.nguonCachDung! }));
-    onChange([...rows, kq.dong]);
+    themDong([kq.dong]);
   };
 
   const chon = (item: CatalogItem): Partial<DongThuoc> => ({ ma: item.ma, ten: item.ten, ham_luong: item.ham_luong ?? "" });
@@ -74,8 +84,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
   const add = (item: CatalogItem) => {
     const { patch, nguon } = dienCachDung(item, data.thoiQuen);
     if (nguon) setDauDienSan((prev) => ({ ...prev, [item.ma]: nguon }));
-    onChange([
-      ...rows,
+    themDong([
       { ...chon(item), duong_dung: "", lieu_moi_lan: "", khi_can: false, so_lan_ngay: "", thoi_diem: "", so_ngay: "", so_luong_ke: "", ghi_chu: "", ...patch, nguon: "bs", ung_vien: [] } as DongThuoc,
     ]);
   };
@@ -97,7 +106,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
               ? `Bệnh nhân dị ứng ${diUng}: thuốc cùng nhóm, không tích sẵn.`
               : null
           }
-          onAdd={(moi) => onChange([...rows, ...chuanHoaNguonThuoc(moi)])}
+          onAdd={(moi) => themDong(chuanHoaNguonThuoc(moi))}
           phuTro={(mau) => {
             if (!mau.loiDan) return null;
             const daChen = get("loi_dan").value.includes(mau.loiDan);
@@ -153,6 +162,17 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
           <label className="mb-1 flex items-center gap-2 px-2 py-1.5 font-semibold text-ef-chu" title={rows.length > 0 ? "Xóa hết thuốc trong đơn mới chọn được" : undefined}>
             <input type="checkbox" checked={khongKeDon && rows.length === 0} disabled={rows.length > 0} onChange={(e) => onKhongKeDon(e.target.checked)} className="size-4 accent-ef-xanh" />
             Không kê đơn thuốc
+          </label>
+          <label className="mb-1 flex items-center gap-2 px-2 py-1.5 font-semibold text-ef-chu" title="Điền số ngày cho mọi dòng còn trống, kể cả thuốc thêm sau. Dòng đã có số ngày khác thì giữ nguyên.">
+            Số ngày cho cả đơn
+            <input
+              inputMode="numeric"
+              aria-label="Số ngày cho cả đơn"
+              value={ngayChung}
+              onChange={(e) => doiNgayChung(e.target.value)}
+              className={`${CELL} w-16 text-center`}
+            />
+            {ngayChung && !laSoNgayHopLe(ngayChung) && <span className="text-xs font-normal text-ef-do">Nhập số ngày lớn hơn 0</span>}
           </label>
           {rows.length === 0 && <p className="px-2 py-3 text-ef-phu">Chưa có thuốc. Tìm ở trên hoặc chọn từ gợi ý theo chẩn đoán.</p>}
           {rows.length > 0 && (

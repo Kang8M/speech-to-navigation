@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-12-02
 
+### Số ngày chung cả đơn thuốc
+- **Loại:** Tính năng
+- **Thay đổi:** thêm `src/shared/eform/so-ngay-chung.ts` (`apSoNgayChung`, `laSoNgayHopLe`) và ô "Số ngày cho cả đơn" ở đầu bảng thuốc (`DonThuocTab.tsx`). Nhập số thì điền `so_ngay` cho mọi dòng đang trống (dòng "Khi cần" cũng nhận, vì `computeTotal` vẫn cần số ngày để tự tính tổng). Dòng thêm sau (chọn thuốc, Gõ nhanh, thêm từ gợi ý theo chẩn đoán) mà chưa có số ngày cũng nhận số này. Dòng bác sĩ đã nhập số ngày khác thì giữ nguyên. Đổi số chung (vd 5 thành 7) thì dòng đang đúng bằng số chung cũ đi theo số mới.
+- **Lý do:** người dùng thấy kê đơn tốn thời gian: phải gõ số ngày từng thuốc.
+- **File:** `src/shared/eform/so-ngay-chung.ts`, `src/client/eform/DonThuocTab.tsx`, test `src/shared/eform/so-ngay-chung.test.ts`
+- **Kiểm tra:** `npx tsc --noEmit`, `npm run lint`, test mới 3/0.
+- **Ảnh hưởng:** ô này KHÔNG lưu vào hồ sơ (chỉ là tiện nhập; số ngày từng dòng vẫn lưu như cũ), nên mở lại phiếu thì ô trống. Dòng bác sĩ cố ý gõ trùng số chung cũ cũng đi theo khi đổi số chung.
+
 ### Gõ nhanh một dòng thuốc ở tab Đơn thuốc
 - **Loại:** Tính năng
 - **Thay đổi:** thêm `src/shared/eform/go-nhanh-thuoc.ts` (`goNhanhThuoc`, `tachCachDung`) và ô "Gõ nhanh" phía trên "Tìm thuốc" trong `DonThuocTab.tsx`. Gõ `para 1v x3 sau ăn 5n` rồi Enter thì thêm một dòng. Bộ tách bằng quy tắc: liều (`1v`, `1 viên`, `2 nhát`, `5ml`, `1/2v`), số lần (`x3`, `3l`, `3 lần`), thời điểm (`sau ăn`, `trước ăn`, `sáng`, `tối`, `sáng tối`...), số ngày (`5n`, `5 ngày`), `kc`/`khi cần`. Tên thuốc khớp danh mục bằng `searchCatalog` (tên, tên khác); gõ thêm số hàm lượng (`para 500`) thì chọn theo hàm lượng. Còn nhiều ứng viên thì dòng `nguon: "xem"`, chưa có mã, kèm `ung_vien` để bác sĩ chọn, phần đã gõ vẫn giữ. Không khớp thuốc nào thì báo lỗi đỏ nhỏ dưới ô, không thêm dòng. Ô còn thiếu lấp theo lần kê trước (việc "Nhớ cách dùng"), phần gõ luôn thắng.

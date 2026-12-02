@@ -52,6 +52,8 @@ export interface MucDaDien {
   id: string;
   nhan: string;
   nguon: Nguon;
+  /** AI đoán ô này (bác sĩ không nhắc tới), không phải nghe thấy: chỉ đếm số đo lượt thử */
+  doan?: boolean;
 }
 
 export interface KetQuaDien {

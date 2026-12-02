@@ -15,6 +15,8 @@ export interface SoDemEform {
   so_truong_sua: number;
   so_truong_bo_sung: number;
   so_canh_bao: number;
+  /** Trong so_truong_ai_dien: số ô AI đoán (bác sĩ không nhắc tới). Chỉ thêm, không đổi nghĩa các trường cũ */
+  so_truong_doan: number;
 }
 
 /**
@@ -48,5 +50,6 @@ export function demLuot(
     so_truong_bo_sung:
       Object.values(fields).filter((f) => f.nguon === "bs").length + dong.filter((row) => !row.tu_ai && row.ma !== MA_CHI_DINH_MAC_DINH).length,
     so_canh_bao: xem + diUngTrung,
+    so_truong_doan: daDien.filter((item) => item.doan).length,
   };
 }

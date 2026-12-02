@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-12-02
 
+### Tab Đơn thuốc mở sẵn "Đơn anh/chị đã kê"
+- **Loại:** Giao diện
+- **Thay đổi:** `GoiYTheoChanDoan.tsx` thêm prop `moSan` (mặc định false); `DonThuocTab.tsx` truyền `moSan`, nên danh sách gợi ý theo chẩn đoán (kể cả "Đơn anh/chị đã kê") mở sẵn ở tab Đơn thuốc. Tab Chỉ định vẫn ẩn, bấm "Hiển thị" mới mở. Vẫn không tự chèn thuốc: bác sĩ tích rồi bấm Thêm.
+- **Lý do:** người dùng thấy kê đơn tốn thời gian; lần chỉnh trước (mục "Gợi ý theo chẩn đoán mặc định ẩn" ngày 2026-12-01) làm người thử không thấy đơn đã kê ở tab Đơn thuốc.
+- **File:** `src/client/eform/GoiYTheoChanDoan.tsx`, `src/client/eform/DonThuocTab.tsx`
+- **Kiểm tra:** `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run build`.
+- **Ảnh hưởng:** chỉ đổi trạng thái mở lúc đầu; nút Ẩn/Hiển thị vẫn dùng được.
+
 ### Số ngày chung cả đơn thuốc
 - **Loại:** Tính năng
 - **Thay đổi:** thêm `src/shared/eform/so-ngay-chung.ts` (`apSoNgayChung`, `laSoNgayHopLe`) và ô "Số ngày cho cả đơn" ở đầu bảng thuốc (`DonThuocTab.tsx`). Nhập số thì điền `so_ngay` cho mọi dòng đang trống (dòng "Khi cần" cũng nhận, vì `computeTotal` vẫn cần số ngày để tự tính tổng). Dòng thêm sau (chọn thuốc, Gõ nhanh, thêm từ gợi ý theo chẩn đoán) mà chưa có số ngày cũng nhận số này. Dòng bác sĩ đã nhập số ngày khác thì giữ nguyên. Đổi số chung (vd 5 thành 7) thì dòng đang đúng bằng số chung cũ đi theo số mới.

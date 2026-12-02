@@ -29,6 +29,8 @@ interface Props<T extends Dong> {
   onAdd: (rows: T[]) => void;
   /** Phần thêm cho từng bộ mẫu, ví dụ lời dặn */
   phuTro?: (mau: MauGoiY) => ReactNode;
+  /** Mở sẵn danh sách gợi ý (tab Đơn thuốc); mặc định ẩn, bác sĩ bấm Hiển thị mới mở (tab Chỉ định) */
+  moSan?: boolean;
 }
 
 /**
@@ -37,11 +39,11 @@ interface Props<T extends Dong> {
  * hay kê; khi đó bộ mẫu chung không tích sẵn dòng nào. Dòng tùy chọn của bộ mẫu (xét nghiệm khi cần…)
  * không bao giờ tích sẵn.
  */
-export function GoiYTheoChanDoan<T extends Dong>({ rows, lay, moTa, canhBao, onAdd, phuTro }: Props<T>) {
+export function GoiYTheoChanDoan<T extends Dong>({ rows, lay, moTa, canhBao, onAdd, phuTro, moSan = false }: Props<T>) {
   const { data, get, notify } = useEform();
   const [tich, setTich] = useState<Record<string, boolean>>({});
-  // Mặc định ẩn, bác sĩ bấm "Hiển thị" mới mở (góp ý người dùng 1/12)
-  const [an, setAn] = useState(true);
+  // Mặc định ẩn, bác sĩ bấm "Hiển thị" mới mở (góp ý người dùng 1/12); tab Đơn thuốc mở sẵn (moSan)
+  const [an, setAn] = useState(!moSan);
 
   const maIcd = [...new Set(TRUONG_ICD.flatMap((id) => splitCodes(get(id).value)))];
   const nhom = ghepGoiY(maIcd, data);

@@ -98,6 +98,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
 
       <div className="space-y-3 p-4">
         <GoiYTheoChanDoan
+          moSan
           rows={rows}
           lay={(mau) => mau.donThuoc}
           moTa={(row) => moTaLieu(row, data.canhBao)}

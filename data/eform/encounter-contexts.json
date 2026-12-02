@@ -844,6 +844,58 @@
         "dong_bo_cls": "30/11/2026 07:40",
         "gia_tri": {}
       }
+    },
+    {
+      "appointment_id": "LK-DV-01",
+      "patient_id": "GIA-DV01",
+      "facility_id": "facility-prototype",
+      "doctor_id": "user_bs01",
+      "age_months": 287,
+      "ca": {
+        "_ghi_chu": "DỮ LIỆU GIẢ, tự tạo cho demo. Không phải bệnh nhân hay nhân viên thật.",
+        "dang_nhap": "user_bs01",
+        "co_so": "Bệnh viện ĐKQT Vinmec Times City",
+        "pid": "GIA-DV01",
+        "ma_luot_kham": "LK-DV-01",
+        "ho_ten": "Phan Duy Thanh",
+        "gioi_tinh": "Nam",
+        "canh_bao_di_ung": "",
+        "chinh_sua_cuoi": {
+          "nguoi": "user_dd01",
+          "luc": "01/12/2026 16:00"
+        },
+        "danh_gia_ban_dau": [
+          {
+            "nhan": "Điều dưỡng đánh giá",
+            "gia_tri": "ĐD. X (user_dd01)"
+          }
+        ],
+        "sinh_hieu": {
+          "mach": 76,
+          "nhiet_do": 36.7,
+          "ha_tam_thu": 118,
+          "ha_tam_truong": 74,
+          "spo2": 99,
+          "nhip_tho": 16,
+          "chieu_cao": 170,
+          "can_nang": 62
+        },
+        "bac_si_kham": "BS. A",
+        "phong_kham": "Phòng khám TMH & Liên chuyên khoa",
+        "bac_si_chinh": "BS. A",
+        "trang_thai": "Đang khám",
+        "lich_su": {
+          "tien_su_ban_than": [],
+          "tien_su_gia_dinh": [],
+          "benh_su": [],
+          "di_ung": []
+        },
+        "xet_nghiem": [],
+        "chan_doan_hinh_anh": [],
+        "can_lam_sang": [],
+        "dong_bo_cls": "01/12/2026 16:00",
+        "gia_tri": {}
+      }
     }
   ]
 }

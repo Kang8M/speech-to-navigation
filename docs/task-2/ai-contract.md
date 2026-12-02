@@ -2,6 +2,8 @@
 
 Phạm vi: ngoại trú TMH, chỉ phiếu khám và chỉ định dịch vụ trong task 2, 3, 4; phiên bản `1.1.0`. Bác sĩ tự kê đơn ở tab Đơn thuốc; AI không kê thuốc. Hợp đồng đã được triển khai; endpoint `/api/clinical/extract` thay luồng raw cũ sau privacy ticket.
 
+Nhà cung cấp (`CLINICAL_LLM_PROVIDER`): mặc định bộ quy tắc trên máy (`provider: "mock"`, model `clinical-rules-2`); `gemini` gửi bản đã che PII + đã duyệt riêng tư + có đồng ý xử lý AI, kèm schema `ai-output.schema.json`, văn mẫu và hướng dẫn `nguon_ai`. Kết quả Gemini vẫn qua `validateClinicalExtraction` (trích dẫn nguyên văn, ô `doan` theo luật văn mẫu); lỗi, quá 20 giây hoặc không đạt sau 1 lần thử lại thì dùng bộ quy tắc, lượt chạy ghi thêm `fallback: { tu, ly_do }` (trường tuỳ chọn, lượt cũ vẫn đọc được).
+
 ## 1. Đầu vào
 
 Theo `config/clinical/transcript.schema.json`. Nhận text từ STT hiện có, không yêu cầu đổi engine hoặc cải tiến phân tách người nói.

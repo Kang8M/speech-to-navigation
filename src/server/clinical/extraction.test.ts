@@ -292,3 +292,90 @@ test("extractClinical lưu cờ doan trong lượt chạy và đọc lại đư�
   assert.ok(run.draft.nguon_ai?.some(item => item.field_path === "/phieu_kham/kham_chuyen_khoa/tai" && item.nguon === "doan"));
   assert.deepEqual(loadClinicalRun(run.run_id, directory).draft.nguon_ai, run.draft.nguon_ai);
 });
+
+// ---- Nối Gemini (CLINICAL_LLM_PROVIDER=gemini): chỉ dùng call giả, không gọi mạng ----
+function gemini(t: { after: (fn: () => void) => void }, extra: Partial<Parameters<typeof extractClinical>[1]> = {}) {
+  const directory = temp(t);
+  const before = process.env.CLINICAL_LLM_PROVIDER;
+  process.env.CLINICAL_LLM_PROVIDER = "gemini";
+  t.after(() => { if (before === undefined) delete process.env.CLINICAL_LLM_PROVIDER; else process.env.CLINICAL_LLM_PROVIDER = before; });
+  return { directory, model: "gemini-test", noCache: true, deidentification: deid(true), ...extra };
+}
+
+test("Gemini: JSON hợp lệ qua validator thì dùng, ghi provider/model thật", async t => {
+  const transcript = input();
+  let request: { system: string; user: string } | undefined;
+  const call = async (r: { system: string; user: string }) => { request = r; return JSON.stringify(valid(transcript)); };
+  const result = await extractClinical("t", { ...gemini(t), call, approvedTranscript: () => transcript });
+  assert.equal(result.provider, "gemini");
+  assert.equal(result.model, "gemini-test");
+  assert.equal(result.fallback, undefined);
+  assert.equal(result.draft.phieu_kham.kham_chuyen_khoa.hong, "họng đỏ");
+  assert.ok(request!.user.includes("seg-1") && request!.system.includes("nguon_ai"));
+});
+
+test("Gemini: JSON sai hoặc không qua validator thì thử lại 1 lần rồi quay về bộ quy tắc", async t => {
+  const transcript = input();
+  for (const bad of ["không phải JSON", JSON.stringify({ ...valid(transcript), phieu_kham: { ...valid(transcript).phieu_kham, ly_do_kham: "Bịa" } })]) {
+    let calls = 0;
+    const options = gemini(t);
+    const result = await extractClinical("t", { ...options, call: async () => { calls++; return bad; }, approvedTranscript: () => transcript });
+    assert.equal(calls, 2);
+    assert.equal(result.provider, "mock");
+    assert.equal(result.model, "clinical-rules-2");
+    assert.deepEqual(result.fallback, { tu: "gemini", ly_do: "ket_qua_khong_dat_kiem_tra" });
+    assert.equal(loadClinicalRun(result.run_id, options.directory).fallback?.tu, "gemini");
+  }
+});
+
+test("Gemini: lỗi mạng lần đầu, lần hai hợp lệ thì dùng kết quả Gemini; lỗi cả hai thì fallback", async t => {
+  const transcript = input();
+  let n = 0;
+  const ok = await extractClinical("t", { ...gemini(t), approvedTranscript: () => transcript, call: async () => { if (n++ === 0) throw new Error("mạng"); return JSON.stringify(valid(transcript)); } });
+  assert.equal(ok.provider, "gemini");
+  const bad = await extractClinical("t", { ...gemini(t), approvedTranscript: () => transcript, call: async () => { throw new Error("mạng"); } });
+  assert.equal(bad.provider, "mock");
+  assert.equal(bad.fallback?.ly_do, "loi_goi_ai");
+});
+
+test("Gemini: chưa đồng ý hoặc chưa qua chốt chặn PII thì không gọi call, dùng quy tắc", async t => {
+  const transcript = input(); let calls = 0;
+  const call = async () => { calls++; return "{}"; };
+  const noConsent = await extractClinical("t", { ...gemini(t, { deidentification: deid(false) }), call, approvedTranscript: () => transcript });
+  assert.equal(noConsent.provider, "mock");
+  assert.equal(noConsent.fallback?.ly_do, "chua_du_dieu_kien_gui_ai");
+  const noGate = await extractClinical("t", { ...gemini(t, { deidentification: undefined }), call, approvedTranscript: () => transcript });
+  assert.equal(noGate.provider, "mock");
+  assert.equal(calls, 0);
+  await assert.rejects(extractClinical("t", { ...gemini(t), call, approvedTranscript: () => input("bac_si", "Hợp đồng khám sức khỏe.") }), /cấp 3/i);
+  assert.equal(calls, 0);
+});
+
+test("Gemini: ô doan đi qua validator như bộ quy tắc", async t => {
+  const transcript = input();
+  const make = (tai: string) => {
+    const output = hongNghe(transcript);
+    output.phieu_kham.kham_chuyen_khoa.tai = tai;
+    output.nguon_ai = [{ field_path: "/phieu_kham/kham_chuyen_khoa/tai", nguon: "doan" }];
+    return JSON.stringify(output);
+  };
+  const base = { ...gemini(t), vanMau, approvedTranscript: () => transcript };
+  const ok = await extractClinical("t", { ...base, call: async () => make("Tai: ống tai sạch, màng nhĩ nguyên vẹn") });
+  assert.equal(ok.provider, "gemini");
+  assert.equal(ok.draft.phieu_kham.kham_chuyen_khoa.tai, "Tai: ống tai sạch, màng nhĩ nguyên vẹn");
+  const bad = await extractClinical("t", { ...base, call: async () => make("Tai: viêm tai giữa cấp") });
+  assert.equal(bad.provider, "mock");
+  assert.equal(bad.fallback?.ly_do, "ket_qua_khong_dat_kiem_tra");
+});
+
+test("Gemini: input_digest khác giữa quy tắc và Gemini, và kết quả fallback không vào cache", async t => {
+  const transcript = input();
+  const base = { ...gemini(t), noCache: false, approvedTranscript: () => transcript };
+  const rules = await extractClinical("t", { ...base, provider: "mock", directory: temp(t) });
+  const viaGemini = await extractClinical("t", { ...base, directory: temp(t), call: async () => JSON.stringify(valid(transcript)) });
+  assert.notEqual(rules.input_digest, viaGemini.input_digest);
+  const failing = await extractClinical("t", { ...base, call: async () => "x" });
+  assert.equal(failing.provider, "mock");
+  const again = await extractClinical("t", { ...base, call: async () => JSON.stringify(valid(transcript)) });
+  assert.equal(again.provider, "gemini");
+});

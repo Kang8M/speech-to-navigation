@@ -4,16 +4,17 @@ import { buildAuditEntry, PII_POLICY_VERSION } from "@/shared/clinical/pii";
 import type { GoTat } from "@/shared/eform/go-tat";
 import { docGoTat } from "@/server/du-lieu/go-tat";
 import { requireRecordingContext } from "./bound-privacy";
+import type { LlmCall } from "@/server/ai/llm/types";
 import { extractClinical } from "./extraction";
 import { appendPiiAudit } from "./pii-audit";
 import { PrivacyTickets, privacyTickets } from "./privacy";
 import { ClinicalError, ClinicalRepository } from "./repository";
 
-interface Options { vanMau?: GoTat[]; store?: ClinicalRepository; tickets?: PrivacyTickets; runDirectory?: string; auditDirectory?: string }
+interface Options { provider?: string; call?: LlmCall; vanMau?: GoTat[]; store?: ClinicalRepository; tickets?: PrivacyTickets; runDirectory?: string; auditDirectory?: string }
 
 /**
  * Tạo bản nháp từ bản đã qua chốt chặn R11 của một phiên. Bằng chứng khử định danh (R11 + R14) do máy chủ dựng từ ticket,
- * không nhận từ request. Chưa có adapter AI ngoài nên provider cố định là bộ tách trên máy (`mock`).
+ * không nhận từ request. Provider lấy từ CLINICAL_LLM_PROVIDER (`gemini` thì gửi bản đã che PII + có đồng ý tới Gemini, lỗi thì quay về bộ quy tắc `mock`; mặc định `mock`).
  * Chỉ ghi nhật ký R13 sau khi tạo được bản nháp; lỗi trước đó (ticket hết hạn, sai phiên) không ghi gì.
  */
 export async function extractForRecording(actor: ClinicalActor, ticket: string, binding: TranscriptBinding, options: Options = {}): Promise<ClinicalExtraction> {
@@ -25,11 +26,11 @@ export async function extractForRecording(actor: ClinicalActor, ticket: string, 
   }
   const pii = tickets.pii(ticket, binding);
   // Văn mẫu = bộ gõ tắt RIÊNG của bác sĩ (có file mới dùng; bộ giả chung thì bỏ qua, chạy như cũ).
-  // Chỉ là câu mẫu, không có thông tin bệnh nhân; bộ tách hiện chạy trên máy nên chưa gửi đi đâu.
+  // Chỉ là câu mẫu, không có thông tin bệnh nhân.
   const rieng = options.vanMau === undefined ? docGoTat(actor.doctorId) : null;
   const vanMau = options.vanMau ?? (rieng?.rieng ? rieng.bo : undefined);
   const run = await extractClinical(ticket, {
-    binding, provider: "mock", ...(vanMau?.length ? { vanMau } : {}), directory: options.runDirectory,
+    binding, ...(options.provider ? { provider: options.provider } : {}), ...(options.call ? { call: options.call } : {}), ...(vanMau?.length ? { vanMau } : {}), directory: options.runDirectory,
     approvedTranscript: value => tickets.approved(value, binding),
     deidentification: { policy_version: PII_POLICY_VERSION, gate_passed: true, consent: pii.consent },
   });

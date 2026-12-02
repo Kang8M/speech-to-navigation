@@ -33,7 +33,7 @@ Trang riêng, tách khỏi eForm `/`. eForm và `/demo-luong` cùng dùng bộ c
 
 ## Cấu hình model
 
-Trong `.env.local` đặt `CLINICAL_LLM_PROVIDER=mock|gemini|anthropic|openai`; bỏ trống để dùng `LLM_PROVIDER`. Provider thực cần API key và `<PROVIDER>_MODEL` tương ứng theo `.env.example`. Không đổi model chỉ vì thay database.
+Trong `.env.local` đặt `CLINICAL_LLM_PROVIDER=mock|gemini`; bỏ trống là `mock` (bộ quy tắc trên máy, không đọc `LLM_PROVIDER`). `gemini` cần `GEMINI_API_KEY` và `GEMINI_MODEL`, chỉ gửi bản đã che PII + đã duyệt riêng tư + bệnh nhân đồng ý xử lý AI; thiếu điều kiện, lỗi, quá 20 giây hoặc kết quả không qua `validateClinicalExtraction` thì quay về bộ quy tắc (lượt chạy có `fallback`). `anthropic`/`openai` chưa nối vào luồng này. Không đổi model chỉ vì thay database.
 
 Các ứng viên đã tra cứu để đánh giá thêm: [Gemini 3.8 Flash](https://aistudio.google.com/docs/models/gemini-3.8-flash), [Claude Sonnet 5.5](https://platform.claude.com/docs/en/models/overview), [GPT-6.1 Sol](https://developers.openai.com/api/docs/models). Khả năng tiếng Việt y khoa phải đo trên bộ hội thoại có nhãn của bác sĩ; không coi tài liệu nhà cung cấp là kết quả kiểm thử TMH. Đợt này chỉ kiểm thử inference bằng mock/call giả lập, chưa gọi API trả phí hoặc so sánh chất lượng model thật.
 

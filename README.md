@@ -237,6 +237,7 @@ Trang **Kết quả thử nghiệm** có bảng các lượt, số liệu trung 
 - AI điền: số trường phiếu khám AI điền cộng số dòng chỉ định, thuốc AI thêm (mỗi dòng tính một mục), cộng dồn qua các lần "Điền thêm".
 - Đã sửa: trường AI điền mà bác sĩ đã sửa, cộng dòng AI thêm mà bác sĩ đã sửa hoặc xóa. Bấm "✓ Đúng" không tính là sửa.
 - Bổ sung: ô bác sĩ tự gõ vào chỗ trống, cộng dòng bác sĩ tự thêm (kể cả chọn từ "Gợi ý theo chẩn đoán").
+- Dòng tự điền theo thói quen mà bác sĩ chưa xem (vẫn tô vàng, nhãn "Tự điền theo thói quen, cần xem") không tính là bổ sung; hộp nhắc khi In/Hoàn tất có nhắc các dòng này. Sau khi Lưu nút Hoàn tác không gỡ được dòng thuốc/chỉ định nữa nên bị ẩn khi không còn ô nào để trả.
 - Khớp danh mục: tính trên các dòng AI thêm, tại thời điểm AI điền, trước khi bác sĩ sửa.
 - Cảnh báo: số chỗ còn "cần xem lại" lúc Lưu, cộng số thuốc trùng nhóm dị ứng.
 - Hoàn tác lần AI điền thì số đếm của lần đó cũng bị trừ.

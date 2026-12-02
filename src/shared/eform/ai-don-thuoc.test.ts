@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
 import type { CatalogItem, VietTat } from "../types";
-import { demThuocAiChuaXem, soanDongThuocTuAi, tuDienThoiQuen } from "./ai-don-thuoc";
+import { demThoiQuenChuaXem, demThuocAiChuaXem, soanDongThuocTuAi, tuDienThoiQuen } from "./ai-don-thuoc";
 import type { DongChiDinh, DongThuoc } from "./dien-phieu";
 import type { DonDaKe } from "./thoi-quen";
 
@@ -60,4 +60,19 @@ test("tự điền thói quen: tab đã có dòng thì không điền; thuốc b
   const kq = tuDienThoiQuen({ maIcdChinh: ["J03.9"], thoiQuen: lichSu, danhMuc, chiDinhHienTai: [], thuocHienTai: [], thuocMoiNoi: noi });
   assert.equal(kq.thuocThem.length, 0);
   assert.equal(tuDienThoiQuen({ maIcdChinh: ["Z99"], thoiQuen: lichSu, danhMuc, chiDinhHienTai: [], thuocHienTai: [] }).thuocThem.length, 0);
+});
+
+test("AI soạn đơn: không lấy liều/số ngày từ lần kê trước, phần bác sĩ không nói để trống", () => {
+  const lanTruoc: DonDaKe[] = [{ id: "9", thoi_diem: "2026-11-09T08:00:00Z", icd_chinh: "J03.9", loi_dan: "", chi_dinh: [], don_thuoc: [{ ma: "TH-013", ten: "Paracetamol", ham_luong: "500 mg", duong_dung: "uống", lieu_moi_lan: "2 viên", khi_can: false, so_lan_ngay: "4", thoi_diem: "Sau ăn", so_ngay: "7", so_luong_ke: "", ghi_chu: "" }] }];
+  const { them } = soanDongThuocTuAi([{ ten_thuoc: "para 500", cach_dung: null }], thuoc, vietTat, lanTruoc, []);
+  assert.equal(them[0].ma, "TH-013");
+  assert.deepEqual([them[0].lieu_moi_lan, them[0].so_lan_ngay, them[0].so_ngay, them[0].thoi_diem], ["", "", "", ""]);
+});
+
+test("tự điền thói quen: dòng mang cờ thoi_quen, đếm riêng để nhắc; sửa dòng (nguồn sua) thì hết nhắc", () => {
+  const kq = tuDienThoiQuen({ maIcdChinh: ["J03.9"], thoiQuen: lichSu, danhMuc, chiDinhHienTai: [], thuocHienTai: [] });
+  assert.ok([...kq.thuocThem, ...kq.chiDinhThem].every((r) => r.thoi_quen === true && r.tu_ai === false));
+  assert.equal(demThoiQuenChuaXem([...kq.thuocThem, ...kq.chiDinhThem]).length, 2);
+  assert.equal(demThoiQuenChuaXem(kq.thuocThem.map((r) => ({ ...r, nguon: "sua" as const }))).length, 0);
+  assert.equal(demThuocAiChuaXem(kq.thuocThem).length, 0);
 });

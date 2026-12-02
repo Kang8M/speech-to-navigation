@@ -48,7 +48,7 @@ export function demLuot(
     so_truong_ai_dien: daDien.length + soDongAi,
     so_truong_sua: truongSua + soDongAi - dongAiGiuNguyen,
     so_truong_bo_sung:
-      Object.values(fields).filter((f) => f.nguon === "bs").length + dong.filter((row) => !row.tu_ai && row.ma !== MA_CHI_DINH_MAC_DINH).length,
+      Object.values(fields).filter((f) => f.nguon === "bs").length + dong.filter((row) => !row.tu_ai && !(row.thoi_quen && row.nguon === "xem") && row.ma !== MA_CHI_DINH_MAC_DINH).length,
     so_canh_bao: xem + diUngTrung,
     so_truong_doan: daDien.filter((item) => item.doan).length,
   };

@@ -20,12 +20,13 @@ const trungDong = (row: DongThuoc, daCo: DongThuoc[]) => daCo.some((c) => (row.m
 /**
  * Dòng thuốc AI trích từ lời bác sĩ → dòng đơn nháp. Một thuốc khớp rõ: có mã, nguồn "ai". Nhiều ứng viên hoặc không khớp: nguồn "xem",
  * bác sĩ chọn lại (không đoán). Dòng đã có trong đơn (cùng mã hoặc cùng tên) bị bỏ qua. Tất cả mang cờ tu_ai.
+ * Tham số lịch sử giữ để khỏi đổi chỗ gọi nhưng không dùng: AI không lấy cách dùng từ lần kê trước.
  */
 export function soanDongThuocTuAi(
   items: NonNullable<AiOutput["don_thuoc"]>["items"] | undefined,
   thuoc: CatalogItem[],
   vietTat: VietTat,
-  lichSu: DonDaKe[],
+  _lichSu: DonDaKe[],
   thuocHienTai: DongThuoc[],
 ): { them: DongThuoc[]; boQua: number } {
   const them: DongThuoc[] = [];
@@ -33,7 +34,8 @@ export function soanDongThuocTuAi(
   for (const item of items ?? []) {
     const ten = item.ten_thuoc.trim();
     if (!ten) continue;
-    const kq = goNhanhThuoc(cauGoNhanh(ten, item.cach_dung), thuoc, vietTat, lichSu);
+    // Dòng AI chỉ mang cách dùng bác sĩ đã nói: KHÔNG điền liều/số ngày từ lần kê trước (lichSu để rỗng). Phần chưa nói để trống, lỗi "thiếu liều" hiện ra như thường.
+    const kq = goNhanhThuoc(cauGoNhanh(ten, item.cach_dung), thuoc, vietTat, []);
     let dong: DongThuoc;
     if (kq.ok) {
       dong = { ...kq.dong, nguon: kq.dong.ma ? "ai" : "xem", tu_ai: true };
@@ -53,6 +55,11 @@ export function demThuocAiChuaXem(rows: DongThuoc[]): DongThuoc[] {
   return rows.filter((row) => row.ma && (row.nguon === "ai" || (row.nguon === "xem" && row.tu_ai)));
 }
 
+/** Dòng (thuốc hoặc chỉ định) tự điền theo thói quen mà bác sĩ chưa xem: còn nguồn "xem". Sửa dòng thì nguồn thành "sua", hết bị nhắc. */
+export function demThoiQuenChuaXem<T extends { nguon: string; thoi_quen?: boolean }>(rows: T[]): T[] {
+  return rows.filter((row) => row.thoi_quen && row.nguon === "xem");
+}
+
 /**
  * Tự điền theo thói quen khi có ICD chính: bộ chỉ định và thuốc bác sĩ hay kê (từ một nửa số lần trở lên) cho ICD đó.
  * Chỉ điền phần đang trống (chỉ định trống thì điền chỉ định, đơn trống thì điền thuốc), không trùng dòng đã có,
@@ -69,13 +76,13 @@ export function tuDienThoiQuen(v: {
   const mau = goiYThoiQuen(v.maIcdChinh.slice(0, 1), v.thoiQuen, v.danhMuc)[0];
   if (!mau) return { chiDinhThem: [], thuocThem: [] };
   const daCoChiDinh = new Set(v.chiDinhHienTai.map(khoaDong));
-  const chiDinhThem = v.chiDinhHienTai.length > 0 ? [] : mau.chiDinh.filter((row) => hayKe(mau, row) && !daCoChiDinh.has(khoaDong(row))).map((row) => ({ ...row, nguon: "xem" as const, tu_ai: false }));
+  const chiDinhThem = v.chiDinhHienTai.length > 0 ? [] : mau.chiDinh.filter((row) => hayKe(mau, row) && !daCoChiDinh.has(khoaDong(row))).map((row) => ({ ...row, nguon: "xem" as const, tu_ai: false, thoi_quen: true }));
   const daCoThuoc = [...v.thuocHienTai, ...(v.thuocMoiNoi ?? [])];
   const thuocThem: DongThuoc[] = [];
   if (v.thuocHienTai.length === 0) {
     for (const row of mau.donThuoc) {
       if (!hayKe(mau, row) || trungDong(row, [...daCoThuoc, ...thuocThem])) continue;
-      thuocThem.push({ ...row, nguon: "xem", tu_ai: false });
+      thuocThem.push({ ...row, nguon: "xem", tu_ai: false, thoi_quen: true });
     }
   }
   return { chiDinhThem, thuocThem };

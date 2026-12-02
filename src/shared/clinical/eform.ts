@@ -26,7 +26,7 @@ const snapshotSchema = z.object({
     id: z.string().max(100).optional(), ma: z.string().max(200), ten: z.string().trim().min(1).max(1000),
     vi_tri: z.string().max(1000).optional(), ben: z.enum(["phai", "trai", "hai_ben", "khong_ap_dung"]).nullable().optional(),
     so_luong: z.string().max(30), ghi_chu: z.string().max(5000),
-    nguon: z.enum(["cu", "ai", "xem", "sua", "bs"]), ung_vien: z.array(z.unknown()).max(100).transform(() => [] as CatalogItem[]), tu_ai: z.boolean().optional(),
+    nguon: z.enum(["cu", "ai", "xem", "sua", "bs"]), ung_vien: z.array(z.unknown()).max(100).transform(() => [] as CatalogItem[]), tu_ai: z.boolean().optional(), thoi_quen: z.boolean().optional(),
   }).strict()).max(200),
   donThuocDeCap: z.enum(["chua_de_cap", "khong_ke_don", "co_ke_don"]).optional(),
   donThuoc: z.array(z.object({
@@ -34,7 +34,7 @@ const snapshotSchema = z.object({
     ham_luong: z.string().max(500), duong_dung: z.string().max(500), lieu_moi_lan: z.string().max(500),
     khi_can: z.boolean(), so_lan_ngay: z.string().max(30), thoi_diem: z.string().max(500), so_ngay: z.string().max(30),
     so_luong_ke: z.string().max(30), ghi_chu: z.string().max(5000),
-    nguon: z.enum(["cu", "ai", "xem", "sua", "bs"]), ung_vien: z.array(z.unknown()).max(100).transform(() => [] as CatalogItem[]),
+    nguon: z.enum(["cu", "ai", "xem", "sua", "bs"]), ung_vien: z.array(z.unknown()).max(100).transform(() => [] as CatalogItem[]), tu_ai: z.boolean().optional(), thoi_quen: z.boolean().optional(),
   }).strict()).max(50).optional(),
   trangThai: z.enum(Object.keys(STATUS) as [keyof typeof STATUS, ...Array<keyof typeof STATUS>]),
 }).strict();
@@ -161,8 +161,9 @@ export function applyEformSnapshot(base: Encounter, input: EformSnapshot, contex
   }
   result.status = STATUS[input.trangThai];
   const used = new Set<string>();
+  const changedOrders = new Set<number>();
   const oldOrders = base.chi_dinh.items;
-  result.chi_dinh.items = input.chiDinh.map(row => {
+  result.chi_dinh.items = input.chiDinh.map((row, index) => {
     const previous = oldOrders.find(item => !used.has(item.id) && (row.id ? row.id === item.id : (item.danh_muc.code ?? "") === row.ma && (item.danh_muc.display ?? item.noi_dung.ten_dich_vu) === row.ten));
     if (previous) used.add(previous.id);
     const item = previous ? structuredClone(previous) : emptyDefinition<ServiceOrder>("serviceOrder");
@@ -183,6 +184,7 @@ export function applyEformSnapshot(base: Encounter, input: EformSnapshot, contex
     if (!previous || JSON.stringify({ ...item, review: null }) !== JSON.stringify({ ...previous, review: null })) {
       item.review = { trang_thai: "chua_duyet", reviewer_id: null, reviewed_at: null };
       item.trang_thai = "nhap";
+      changedOrders.add(index);
     }
     return item;
   });
@@ -201,6 +203,12 @@ export function applyEformSnapshot(base: Encounter, input: EformSnapshot, contex
   }
   // Absent donThuoc means "not part of this save": keep the stored prescription untouched.
   const changedDrugs = new Set<number>();
+  /** Nguồn của dòng lưu trên hồ sơ: AI soạn (chưa sửa) → "ai"; tự điền theo thói quen (chưa sửa) → "lich_su"; còn lại bác sĩ nhập */
+  const nguonDong = (row: { nguon: string; tu_ai?: boolean; thoi_quen?: boolean }): Source["nguon"] =>
+    row.nguon === "ai" || (row.nguon === "xem" && row.tu_ai) ? "ai" : row.nguon === "xem" && row.thoi_quen ? "lich_su" : "nhap_tay";
+  const nguonCuaDong = new Map<string, Source["nguon"]>();
+  input.chiDinh.forEach((row, index) => nguonCuaDong.set(`/chi_dinh/items/${index}`, nguonDong(row)));
+  (input.donThuoc ?? []).forEach((row, index) => nguonCuaDong.set(`/don_thuoc/items/${index}`, nguonDong(row)));
   if (input.donThuoc !== undefined) {
     const oldDrugs = (base.don_thuoc ?? DON_THUOC_TRONG).items;
     const usedDrugs = new Set<string>();
@@ -238,11 +246,20 @@ export function applyEformSnapshot(base: Encounter, input: EformSnapshot, contex
     if (index < 0 || JSON.stringify(old) !== JSON.stringify(after[index])) return [];
     return [{ ...source, field_path: `/${match[1]}/${index}${match[3] ?? ""}` }];
   });
-  for (const index of changedDrugs) {
+  // Dòng đã đổi ghi nguồn mới; dòng không đổi giữ nguồn cũ, trừ khi bác sĩ đã xử lý (không còn cờ AI/thói quen) thì chuyển thành bác sĩ nhập
+  const ghiNguonDong = (duongDan: string, doi: boolean) => {
+    const muon = nguonCuaDong.get(duongDan) ?? "nhap_tay";
+    const cu = result.nguon_du_lieu.find(item => item.field_path === duongDan);
+    if (!doi && (!cu || !["ai", "lich_su"].includes(cu.nguon) || cu.nguon === muon)) return;
+    result.nguon_du_lieu = result.nguon_du_lieu.filter(item => item.field_path !== duongDan);
     const source = emptyDefinition<Source>("source");
-    Object.assign(source, { field_path: `/don_thuoc/items/${index}`, nguon: "nhap_tay", source_system: "prototype-eform" });
+    Object.assign(source, { field_path: duongDan, nguon: muon, source_system: "prototype-eform" });
     result.nguon_du_lieu.push(source);
-  }
+  };
+  for (const index of changedDrugs) ghiNguonDong(`/don_thuoc/items/${index}`, true);
+  for (const index of changedOrders) if (nguonCuaDong.get(`/chi_dinh/items/${index}`) !== "nhap_tay") ghiNguonDong(`/chi_dinh/items/${index}`, true);
+  if (input.donThuoc !== undefined) result.don_thuoc.items.forEach((_, index) => { if (!changedDrugs.has(index)) ghiNguonDong(`/don_thuoc/items/${index}`, false); });
+  result.chi_dinh.items.forEach((_, index) => { if (!changedOrders.has(index)) ghiNguonDong(`/chi_dinh/items/${index}`, false); });
   result.audit = { ...result.audit, updated_at: context.now, updated_by: base.examiner_id, approved_at: null, approved_by: null };
   return parseEncounter(result);
 }
@@ -276,7 +293,15 @@ export function projectEform(record: Encounter): EformSnapshot {
   set("icd_kem_theo", record.chan_doan.filter(item => item.noi_dung.vai_tro === "kem_theo").map(item => item.icd.code).filter(Boolean).join(","));
   const stages = new Set(record.chan_doan.filter(item => item.noi_dung.vai_tro === "kem_theo").map(item => item.noi_dung.giai_doan));
   set("giai_doan_kem_theo", stages.size === 1 ? ({ ban_dau: "Ban đầu", ra_vien: "Ra viện", chua_ro: "Chưa rõ" })[[...stages][0]] : null);
-  const rows: DongChiDinh[] = record.chi_dinh.items.map(item => ({ id: item.id, ma: item.danh_muc.code ?? "", ten: item.danh_muc.display ?? item.noi_dung.ten_dich_vu ?? "Dịch vụ chưa có tên", vi_tri: item.noi_dung.vi_tri ?? "", ben: item.noi_dung.ben, so_luong: item.noi_dung.so_luong === null ? "" : String(item.noi_dung.so_luong), ghi_chu: item.noi_dung.ghi_chu ?? "", nguon: item.review.trang_thai === "chua_duyet" ? "xem" : "bs", ung_vien: [] }));
-  const drugRows: DongThuoc[] = (record.don_thuoc ?? DON_THUOC_TRONG).items.map(item => ({ id: item.id, ma: item.danh_muc.code ?? "", ten: item.danh_muc.display ?? item.noi_dung.ten_thuoc ?? "Thuốc chưa có tên", ham_luong: item.noi_dung.ham_luong ?? "", duong_dung: item.noi_dung.duong_dung ?? "", lieu_moi_lan: item.noi_dung.lieu_moi_lan ?? "", khi_can: item.noi_dung.khi_can, so_lan_ngay: item.noi_dung.so_lan_ngay ?? "", thoi_diem: item.noi_dung.thoi_diem ?? "", so_ngay: item.noi_dung.so_ngay ?? "", so_luong_ke: item.noi_dung.so_luong_ke ?? "", ghi_chu: item.noi_dung.ghi_chu ?? "", nguon: item.review.trang_thai === "chua_duyet" ? "xem" : "bs", ung_vien: [] }));
+  /** Dòng chưa duyệt còn nguồn AI (hoặc thói quen) trên hồ sơ: chiếu lại cờ tu_ai / thoi_quen để nhãn và nhắc In còn sau khi Lưu và tải lại */
+  const coNguonDong = (duongDan: string, chuaDuyet: boolean): { nguon: "xem" | "bs" | "ai"; tu_ai?: true; thoi_quen?: true } => {
+    if (!chuaDuyet) return { nguon: "bs" };
+    const source = record.nguon_du_lieu.find(item => item.field_path === duongDan && item.review.trang_thai === "chua_duyet");
+    if (source?.nguon === "ai") return { nguon: "ai", tu_ai: true };
+    if (source?.nguon === "lich_su") return { nguon: "xem", thoi_quen: true };
+    return { nguon: "xem" };
+  };
+  const rows: DongChiDinh[] = record.chi_dinh.items.map((item, index) => ({ id: item.id, ma: item.danh_muc.code ?? "", ten: item.danh_muc.display ?? item.noi_dung.ten_dich_vu ?? "Dịch vụ chưa có tên", vi_tri: item.noi_dung.vi_tri ?? "", ben: item.noi_dung.ben, so_luong: item.noi_dung.so_luong === null ? "" : String(item.noi_dung.so_luong), ghi_chu: item.noi_dung.ghi_chu ?? "", ...coNguonDong(`/chi_dinh/items/${index}`, item.review.trang_thai === "chua_duyet"), ung_vien: [] }));
+  const drugRows: DongThuoc[] = (record.don_thuoc ?? DON_THUOC_TRONG).items.map((item, index) => ({ id: item.id, ma: item.danh_muc.code ?? "", ten: item.danh_muc.display ?? item.noi_dung.ten_thuoc ?? "Thuốc chưa có tên", ham_luong: item.noi_dung.ham_luong ?? "", duong_dung: item.noi_dung.duong_dung ?? "", lieu_moi_lan: item.noi_dung.lieu_moi_lan ?? "", khi_can: item.noi_dung.khi_can, so_lan_ngay: item.noi_dung.so_lan_ngay ?? "", thoi_diem: item.noi_dung.thoi_diem ?? "", so_ngay: item.noi_dung.so_ngay ?? "", so_luong_ke: item.noi_dung.so_luong_ke ?? "", ghi_chu: item.noi_dung.ghi_chu ?? "", ...coNguonDong(`/don_thuoc/items/${index}`, item.review.trang_thai === "chua_duyet"), ung_vien: [] }));
   return parseEformSnapshot({ fields, chiDinh: rows, donThuoc: drugRows, donThuocDeCap: (record.don_thuoc ?? DON_THUOC_TRONG).de_cap, chiDinhLyDo: record.chi_dinh.groups.at(-1)?.chan_doan_lich_su_lam_sang ?? "", chiDinhDeCap: record.chi_dinh.de_cap, trangThai: Object.entries(STATUS).find(([, value]) => value === record.status)?.[0] ?? "Đang khám" });
 }

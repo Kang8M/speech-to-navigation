@@ -29,6 +29,8 @@ export interface KetQuaApLenh {
   soChiDinh: number;
   soThuoc: number;
   hoanTac: () => void;
+  /** Sau khi Lưu, dòng chỉ định/thuốc vừa áp không gỡ được nữa: false thì ẩn nút Hoàn tác nếu không còn ô nào để trả */
+  hoanTacDuocDong?: () => boolean;
 }
 
 /** Kết quả áp thẳng lượt AI vào phiếu: số đếm cho dòng kết quả, nút Xem và Hoàn tác */
@@ -45,6 +47,8 @@ export interface KetQuaApAi {
   /** Dòng chỉ định và thuốc tự điền theo thói quen của bác sĩ cho ICD chính */
   soThoiQuen: number;
   hoanTac: () => void;
+  /** Sau khi Lưu, dòng thuốc/chỉ định vừa áp không gỡ được nữa: false thì ẩn nút Hoàn tác nếu không còn ô nào để trả */
+  hoanTacDuocDong?: () => boolean;
   xem: () => void;
 }
 
@@ -390,7 +394,7 @@ export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, onKetQuaAi
           </div>
 
           <div className="flex items-center gap-2">
-            {ketQuaAp && <>
+            {ketQuaAp && (ketQuaAp.soO > 0 || ketQuaAp.soVang > 0 || ketQuaAp.soChiDinh + ketQuaAp.soThuoc === 0 || ketQuaAp.hoanTacDuocDong?.() !== false) && <>
               <span role="status" className="sr-only">{tieuDeKetQua}{ketQuaAp.soVang > 0 ? `, ${ketQuaAp.soVang} ô cần xem lại (tô vàng)` : ""}</span>
               <button type="button" className={NUT_LINK} title="Trả phiếu về như trước lần điền vừa rồi" onClick={() => { ketQuaAp.hoanTac(); setKetQuaAp(null); setThongBaoLenh("Đã hoàn tác lần điền vừa rồi."); }}>Hoàn tác lần điền</button>
             </>}
@@ -432,7 +436,7 @@ export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, onKetQuaAi
         {ketQuaAi.soConLai > 0 && <p className="text-ef-phu">Còn {ketQuaAi.soConLai} đề xuất chưa áp (chỉ định dịch vụ, ô đã có chữ): mở &quot;Đề xuất khác của AI&quot; bên dưới.</p>}
         <div className="flex gap-3">
           {ketQuaAi.soO > 0 && <button type="button" className={NUT_LINK} onClick={ketQuaAi.xem}>Xem</button>}
-          {ketQuaAi.soO + ketQuaAi.soThuoc + ketQuaAi.soThoiQuen > 0 && <button type="button" className={NUT_LINK} title="Trả các ô AI vừa điền về như trước" onClick={() => { ketQuaAi.hoanTac(); setKetQuaAi(null); setThongBaoLenh("Đã hoàn tác lần AI điền. Phiếu còn thay đổi chưa lưu: bấm Lưu để ghi vào hồ sơ."); }}>Hoàn tác</button>}
+          {(ketQuaAi.soO > 0 || (ketQuaAi.soThuoc + ketQuaAi.soThoiQuen > 0 && ketQuaAi.hoanTacDuocDong?.() !== false)) && <button type="button" className={NUT_LINK} title="Trả các ô AI vừa điền về như trước" onClick={() => { ketQuaAi.hoanTac(); setKetQuaAi(null); setThongBaoLenh("Đã hoàn tác lần AI điền. Phiếu còn thay đổi chưa lưu: bấm Lưu để ghi vào hồ sơ."); }}>Hoàn tác</button>}
         </div>
       </div>}
 

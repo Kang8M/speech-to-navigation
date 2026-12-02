@@ -26,11 +26,12 @@ export function tongSoLuong(row: DongThuoc, rules: WarningRules): number | null 
 /**
  * Chuẩn hoá nguồn dòng thuốc, bỏ cờ tu_ai. Mặc định "ai" thành "bs": gợi ý bác sĩ tự chọn (mẫu, thói quen) là của bác sĩ, chưa chắc giữ "xem".
  * `giuAi`: giữ "ai" cho dòng AI soạn từ lời bác sĩ (quy tắc 8) cho tới khi bác sĩ sửa hoặc xem; dùng khi lưu phiếu.
+ * Khi lưu (giuAi) cũng giữ cờ tu_ai và thoi_quen để máy chủ ghi nguồn lên hồ sơ (AI / thói quen).
  */
 export function chuanHoaNguonThuoc(rows: DongThuoc[], tuyChon: { giuAi?: boolean } = {}): DongThuoc[] {
   return rows.map((row) => {
     const moi: DongThuoc = { ...row, nguon: row.nguon === "ai" && !tuyChon.giuAi ? "bs" : row.nguon };
-    delete moi.tu_ai;
+    if (!tuyChon.giuAi) { delete moi.tu_ai; delete moi.thoi_quen; }
     return moi;
   });
 }
@@ -43,6 +44,7 @@ export function canChonLaiThuoc(row: DongThuoc): boolean {
 /** Nhãn nguồn của dòng thuốc; dòng AI soạn từ lời bác sĩ ghi rõ là của AI; null khi không cần nhãn */
 export function nhanThuoc(row: DongThuoc): string | null {
   if (row.nguon === "ai") return "AI soạn, cần xem";
+  if (row.nguon === "xem" && row.thoi_quen && !canChonLaiThuoc(row)) return "Tự điền theo thói quen, cần xem";
   if (row.nguon === "xem") return canChonLaiThuoc(row) ? "Cần chọn đúng thuốc" : "Chưa duyệt";
   if (row.nguon === "sua") return "Đã sửa";
   return null;

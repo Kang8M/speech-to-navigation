@@ -130,6 +130,9 @@ export function ChiDinhTab({ rows, onChange, onSave, saving, noServices, onNoSer
                             <span className="font-semibold">{row.ma || "Chưa có mã"}</span>
                             <span>– {row.ten}</span>
                             <SourceBadge nguon={row.nguon} />
+                            {row.nguon === "xem" && row.thoi_quen && (
+                              <span className="inline-flex items-center whitespace-nowrap rounded-full bg-xem-nhat px-2 py-px text-xs font-semibold text-xem ring-1 ring-xem/40">Tự điền theo thói quen, cần xem</span>
+                            )}
                           </div>
                           <div className="mt-1 flex flex-wrap gap-2">
                             <input aria-label={`Vị trí ${row.ten}`} className={`${CELL} max-w-48`} placeholder="Vị trí" value={row.vi_tri ?? ""} onChange={event => update(index, { vi_tri: event.target.value })} />

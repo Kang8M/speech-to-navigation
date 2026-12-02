@@ -4,6 +4,12 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-12-02
 
+### Quy tắc 8: bỏ câu "code hiện vẫn chặn AI kê thuốc"
+- **Loại:** Tài liệu
+- **Thay đổi:** `CLAUDE.md` quy tắc 8 thay câu "Code hiện vẫn chặn..." bằng chỗ đã làm: schema `don_thuoc` không mã, validator đòi trích dẫn lời bác sĩ, client khớp danh mục ở `src/shared/eform/ai-don-thuoc.ts`.
+- **Lý do:** các chốt đã gỡ ở mục AI soạn nháp đơn thuốc bên dưới; gộp `dev` (PR #22) vào nhánh.
+- **File:** `CLAUDE.md`
+
 ### AI soạn nháp đơn thuốc từ lời bác sĩ và tự điền chỉ định/đơn theo thói quen (bước 4 và 4b kế hoạch "AI điền hết theo phong cách bác sĩ")
 - **Loại:** Tính năng (schema, validator, giao diện), đổi theo quy tắc 8 mới (AI giúp kê đơn, bác sĩ quyết định)
 - **Thay đổi:** (1) Gỡ chốt: schema AI có `don_thuoc.items[{ten_thuoc, cach_dung}]` (không có mã, `additionalProperties: false`); `clinicalOnlyResult` cho qua phần thuốc; `chuanHoaNguonThuoc(rows, { giuAi })` giữ "ai" khi lưu; nhãn "AI soạn, cần xem"; câu "AI không kê thuốc" ở bong bóng đổi lại; README đổi. (2) Validator `validateClinicalExtraction` nhận dòng thuốc chỉ khi `bang_chung` vai_tro `bac_si` trích nguyên văn (lời bệnh nhân ở `/don_thuoc` bị từ chối, thuốc bệnh nhân kể vẫn vào `thuoc_dang_dung`); số liều/số ngày/chữ trong dòng phải nằm trong trích đoạn (`preserveDetails`). Bộ quy tắc mock tách câu kê (`tachCauKeDon`: mở đầu kê/cho + có mốc cách dùng). Prompt Gemini thêm hướng dẫn thuốc; model trả `don_thuoc: null` hoặc rỗng thì coi như không có khóa. (3) `src/shared/eform/ai-don-thuoc.ts`: `soanDongThuocTuAi` (khớp bằng `goNhanhThuoc`: một ứng viên rõ thì mã + nguồn "ai", còn lại "xem" + ứng viên, không trùng dòng đã có), `demThuocAiChuaXem`, `tuDienThoiQuen` (ICD chính, chỉ phần đang trống, chỉ dòng `hayKe`, nguồn "xem", thuốc bác sĩ đã nói thắng). `EformScreen.apKetQuaAi` thêm các dòng này (Hoàn tác trả lại cả hai), nhắc In đơn/Hoàn tất đếm dòng thuốc AI chưa xem.
@@ -108,6 +114,29 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 - **File:** `src/shared/eform/chi-dinh-mac-dinh.ts`, `src/shared/eform/do-luong.ts`, `src/client/eform/EformScreen.tsx`, test `src/shared/eform/chi-dinh-mac-dinh.test.ts`
 - **Kiểm tra:** `npx tsc --noEmit` sạch, `npm test` 584/0, `npm run lint` 0 lỗi/6 cảnh báo.
 - **Ảnh hưởng:** áp mẫu bệnh và Lệnh nhanh chỉ thêm dòng nên không xoá dòng này. Dòng mặc định đã coi như đã lưu (không làm nút Lưu báo "chưa lưu") và được ghi khi bác sĩ bấm Lưu lần đầu. Đổi dịch vụ mặc định: sửa hằng `MA_CHI_DINH_MAC_DINH`.
+### Bỏ quy tắc "AI không kê thuốc": AI được giúp kê đơn, bác sĩ quyết định
+- **Loại:** Tài liệu (quy ước dự án)
+- **Thay đổi:** viết lại quy tắc 8 trong `CLAUDE.md`: AI được soạn nháp dòng thuốc để điền phiếu nhanh và đúng ý bác sĩ; mã thuốc vẫn chỉ do code khớp danh mục gán; dòng AI hiện rõ nguồn cho đến khi bác sĩ xem/sửa; bác sĩ sửa, xoá được; còn dòng AI chưa xem thì nhắc trước khi In; vẫn qua luồng che PII. `AGENTS.md` sửa câu nhắc quy tắc 8 theo đó.
+- **Lý do:** chủ dự án quyết định ngày 02/12: không cần đặt nhiều quy tắc chặn AI, miễn bác sĩ sửa được thông tin AI điền thì AI giúp được gì cho việc điền phiếu nhanh và chuẩn ý bác sĩ đều có thể làm.
+- **File:** `CLAUDE.md`, `AGENTS.md`
+- **Kiểm tra:** chỉ đổi tài liệu. Code chưa đổi: AI vẫn chưa kê thuốc cho đến khi làm việc riêng gỡ các chốt liệt kê trong quy tắc 8 (schema AI, `scope.ts`, `chuanHoaNguonThuoc`, `schema.test.ts`, `TroLyAi.tsx`). Tài liệu thiết kế cũ (`docs/superpowers/`, `docs/task-2/`, `docs/CLINICAL-WORKFLOW.md`, `README.md`) vẫn mô tả đúng hành vi hiện tại nên chưa sửa.
+- **Ảnh hưởng:** chưa đổi hành vi app.
+
+
+### Ca đóng vai LK-DV-01 dùng trong buổi thử 01/12
+- **Loại:** Dữ liệu
+- **Thay đổi:** thêm lịch `LK-DV-01` (16:15, "Khàn tiếng 2 tuần (bệnh nhân đóng vai)", cờ `neo_hom_nay`), bệnh nhân `GIA-DV01` (người phát triển đóng vai bệnh nhân, đã đồng ý xử lý AI) và ngữ cảnh lượt khám (sinh hiệu, đánh giá ban đầu của điều dưỡng, lịch sử trống).
+- **Lý do:** ca 1 của buổi thử 01/12 chạy trên lịch này; giữ lại để làm lại đúng ca đó. Tên bệnh nhân là tên người phát triển, đã được chính người đó đồng ý; không có tên bác sĩ, điều dưỡng.
+- **File:** `data/clinic/appointments.json`, `data/clinic/patients.json`, `data/eform/encounter-contexts.json`; test `src/shared/clinic/schedule.test.ts` (cho phép LK-DV-01 neo hôm nay), `src/server/clinical/encounter-context.test.ts` (đếm 10 ngữ cảnh thay vì 9)
+- **Kiểm tra:** `npm test` 581/0, `npm run lint` 0 lỗi; mở `/` thấy lịch LK-DV-01 trong ngày hôm nay.
+- **Ảnh hưởng:** Lịch khám hôm nay có thêm một dòng (6 lịch thay vì 5).
+
+### Tài liệu buổi thử prototype 01/12 (bản đã làm sạch)
+- **Loại:** Tài liệu
+- **Thay đổi:** thêm `docs/tham-khao/thu-nghiem-prototype-2026-12-01.md`: bối cảnh buổi thử, góp ý theo từng phần kèm đối chiếu với code ngày 02/12, ý tưởng trợ lý tra cứu, vướng ở mức sản phẩm, 12 việc cần làm theo ưu tiên. Thêm một dòng vào mục lục `docs/tham-khao/README.md`.
+- **Lý do:** báo cáo gốc (tóm tắt từ ghi âm buổi thử) có tên người thật nên chuyển vào `temp-1/test-1-12/` (gitignore); bản trong `docs/` bỏ tên, không có thông tin bệnh nhân.
+- **File:** `docs/tham-khao/thu-nghiem-prototype-2026-12-01.md`, `docs/tham-khao/README.md`
+- **Kiểm tra:** `grep` không còn tên người trong file mới; `git status` không còn file `.txt` báo cáo trong `docs/`.
 
 ## 2026-12-01
 

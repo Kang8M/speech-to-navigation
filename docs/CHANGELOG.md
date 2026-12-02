@@ -2,6 +2,15 @@
 
 Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nhất ở trên cùng. Cách ghi xem `.claude/skills/ghi-tai-lieu/SKILL.md`.
 
+## 2026-12-02
+
+### Tài liệu buổi thử prototype 01/12 (bản đã làm sạch)
+- **Loại:** Tài liệu
+- **Thay đổi:** thêm `docs/tham-khao/thu-nghiem-prototype-2026-12-01.md`: bối cảnh buổi thử, góp ý theo từng phần kèm đối chiếu với code ngày 02/12, ý tưởng trợ lý tra cứu, vướng ở mức sản phẩm, 12 việc cần làm theo ưu tiên. Thêm một dòng vào mục lục `docs/tham-khao/README.md`.
+- **Lý do:** báo cáo gốc (tóm tắt từ ghi âm buổi thử) có tên người thật nên chuyển vào `temp-1/test-1-12/` (gitignore); bản trong `docs/` bỏ tên, không có thông tin bệnh nhân.
+- **File:** `docs/tham-khao/thu-nghiem-prototype-2026-12-01.md`, `docs/tham-khao/README.md`
+- **Kiểm tra:** `grep` không còn tên người trong file mới; `git status` không còn file `.txt` báo cáo trong `docs/`.
+
 ## 2026-12-01
 
 ### "Gợi ý theo chẩn đoán" mặc định ẩn

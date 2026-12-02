@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-12-02
 
+### Chẩn đoán ban đầu tự chép xuống chẩn đoán ra viện
+- **Loại:** Tính năng
+- **Thay đổi:** thêm hàm thuần `dongBoChanDoanRaVien` (`src/shared/eform/chan-doan-ra-vien.ts`), gọi trong `edit` và `put` của `EformScreen.tsx`. Khi mã ICD hoặc ô chữ chẩn đoán ban đầu đổi, mã và chữ được chép xuống ra viện nếu ra viện đang trống hoặc đang đúng bằng ban đầu trước khi đổi (chưa ai sửa tay). Xoá ban đầu thì ra viện tự chép cũng xoá. Ra viện bác sĩ đã sửa khác ban đầu thì không bị đè. Ô chép xuống mang nguồn `bs` (không phải AI).
+- **Lý do:** góp ý buổi thử 01/12 với điều dưỡng: phải gõ lại ICD ở phần dưới.
+- **File:** `src/shared/eform/chan-doan-ra-vien.ts`, `src/client/eform/EformScreen.tsx`, test `src/shared/eform/chan-doan-ra-vien.test.ts`
+- **Kiểm tra:** `npx tsc --noEmit` sạch, test mới 4/0.
+- **Ảnh hưởng:** không lưu cờ "tự chép", suy ra từ việc ra viện có bằng ban đầu cũ hay không. Chỉ chạy khi bác sĩ sửa ô ban đầu trên phiếu; nạp hồ sơ, phiếu mẫu, Lệnh nhanh và `append` không chạy. Mã vẫn chỉ đến từ danh mục ICD qua ô chọn như cũ.
+
 ### "Thuốc đang dùng: NB có" mở ô nhập tên thuốc
 - **Loại:** Tính năng
 - **Thay đổi:** `EformForm.tsx`: chọn "NB có" thì hiện ô văn bản "Tên thuốc, liều, cách dùng" (`thuoc_dang_dung_mo_ta`), làm theo mẫu dị ứng. `src/shared/clinical/eform.ts`: thêm id vào danh sách trường được lưu; lúc lưu, chữ ô này thành một dòng `phieu_kham.thuoc_dang_dung` (chỉ khi `co_thuoc_dang_dung` là true; chọn "NB không có" thì danh sách rỗng); lúc nạp, danh sách ghép thành chữ ("tên hàm lượng cách dùng", cách nhau dấu chấm phẩy). Chữ không đổi so với danh sách đã lưu thì giữ nguyên danh sách (AI có thể đã tách từng thuốc).

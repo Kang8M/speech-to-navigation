@@ -24,6 +24,7 @@ import { splitCodes } from "@/client/eform/IcdField";
 import { RecordingSessions } from "@/client/eform/RecordingSessions";
 import { TroLyAi, type KetQuaApLenh, type TabId } from "@/client/eform/TroLyAi";
 import { apKetQuaLenh } from "@/shared/eform/ap-lenh";
+import { dongBoChanDoanRaVien } from "@/shared/eform/chan-doan-ra-vien";
 import { themChiDinhMacDinh } from "@/shared/eform/chi-dinh-mac-dinh";
 import type { DongChiDinh, DongThuoc, KetQuaDien } from "@/shared/eform/dien-phieu";
 import { demLuot } from "@/shared/eform/do-luong";
@@ -273,8 +274,8 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
       canhBao: (id) => (fields[id]?.nguon === "xem" ? canhBao[id] : undefined),
       get: (id) => fields[id] ?? EMPTY,
       edit: (id, value) =>
-        setFields((prev) => ({ ...prev, [id]: { value, nguon: afterEdit(prev[id]?.nguon) } })),
-      put: (id, value, nguon) => setFields((prev) => ({ ...prev, [id]: { value, nguon } })),
+        setFields((prev) => dongBoChanDoanRaVien(prev, { ...prev, [id]: { value, nguon: afterEdit(prev[id]?.nguon) } })),
+      put: (id, value, nguon) => setFields((prev) => dongBoChanDoanRaVien(prev, { ...prev, [id]: { value, nguon } })),
       append: (id, text, nguon) =>
         setFields((prev) => {
           const current = prev[id]?.value ?? "";

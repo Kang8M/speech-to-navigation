@@ -2,6 +2,16 @@
 
 Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nhất ở trên cùng. Cách ghi xem `.claude/skills/ghi-tai-lieu/SKILL.md`.
 
+## 2026-12-02
+
+### Chỉ định "Khám Tai Mũi Họng" có sẵn ở phiếu mới
+- **Loại:** Tính năng
+- **Thay đổi:** thêm `src/shared/eform/chi-dinh-mac-dinh.ts` (hằng `MA_CHI_DINH_MAC_DINH = "DV-TMH-001"`, hàm `chiDinhMacDinh`, `themChiDinhMacDinh`). `EformScreen.tsx` (`applyLoaded`): phiếu mới (bản hồ sơ 1, hoặc đã thêm dòng nhưng chưa Lưu lần nào) có sẵn dòng này ở tab Chỉ định, tên lấy từ danh mục theo mã, nguồn `bs`, số lượng 1, không thêm trùng. Bác sĩ xoá được; phiếu đã lưu mở lại giữ nguyên như đã lưu. Dòng này không tính vào `so_truong_bo_sung` của số đo lượt thử (`do-luong.ts`).
+- **Lý do:** góp ý buổi thử 01/12 với điều dưỡng: ca nào cũng cần dịch vụ khám để chuyển sang thu phí.
+- **File:** `src/shared/eform/chi-dinh-mac-dinh.ts`, `src/shared/eform/do-luong.ts`, `src/client/eform/EformScreen.tsx`, test `src/shared/eform/chi-dinh-mac-dinh.test.ts`
+- **Kiểm tra:** `npx tsc --noEmit` sạch, `npm test` 584/0, `npm run lint` 0 lỗi/6 cảnh báo.
+- **Ảnh hưởng:** áp mẫu bệnh và Lệnh nhanh chỉ thêm dòng nên không xoá dòng này. Dòng mặc định đã coi như đã lưu (không làm nút Lưu báo "chưa lưu") và được ghi khi bác sĩ bấm Lưu lần đầu. Đổi dịch vụ mặc định: sửa hằng `MA_CHI_DINH_MAC_DINH`.
+
 ## 2026-12-01
 
 ### "Gợi ý theo chẩn đoán" mặc định ẩn

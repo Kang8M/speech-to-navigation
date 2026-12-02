@@ -24,6 +24,7 @@ import { splitCodes } from "@/client/eform/IcdField";
 import { RecordingSessions } from "@/client/eform/RecordingSessions";
 import { TroLyAi, type KetQuaApLenh, type TabId } from "@/client/eform/TroLyAi";
 import { apKetQuaLenh } from "@/shared/eform/ap-lenh";
+import { themChiDinhMacDinh } from "@/shared/eform/chi-dinh-mac-dinh";
 import type { DongChiDinh, DongThuoc, KetQuaDien } from "@/shared/eform/dien-phieu";
 import { demLuot } from "@/shared/eform/do-luong";
 import { canChonLaiThuoc, chuanHoaNguonThuoc, dieuKienIn, duyetMoiNhat, duyetPhieuMoiNhat, loiDonThuoc, phanDuyetKhiIn, phieuDaDuyetDu } from "@/shared/eform/don-thuoc";
@@ -156,6 +157,8 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
   const [saving, setSaving] = useState(false);
   const [loadingRecord, setLoadingRecord] = useState(false);
   const saveLock = useRef(false);
+  /** Dòng khám mặc định đã thêm vào phiếu nhưng bác sĩ chưa Lưu lần nào (để lần nạp lại do AI không làm mất dòng này) */
+  const macDinhChuaLuu = useRef(false);
   const [summary, setSummary] = useState("");
   const [lastExtraction, setLastExtraction] = useState<ClinicalExtraction | null>(null);
   const [reviewConfirmed, setReviewConfirmed] = useState(false);
@@ -225,17 +228,21 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
     setScopesChosen([]);
     setNoServices(response.record.chi_dinh.de_cap === "khong_chi_dinh");
     setClinicalInfo(response.snapshot.chiDinhLyDo ?? "");
-    setChiDinh(response.snapshot.chiDinh);
+    // Phiếu mới (bản hồ sơ 1, hoặc đã thêm mà chưa Lưu lần nào) có sẵn dịch vụ khám mặc định; phiếu đã lưu giữ nguyên
+    const phieuMoi = response.record.revision <= 1 || macDinhChuaLuu.current;
+    const dongChiDinh = phieuMoi ? themChiDinhMacDinh(response.snapshot.chiDinh, data.danhMuc.dichVu) : response.snapshot.chiDinh;
+    macDinhChuaLuu.current = phieuMoi;
+    setChiDinh(dongChiDinh);
     setDonThuocRaw(response.snapshot.donThuoc ?? []);
     setKhongKeDon(response.snapshot.donThuocDeCap === "khong_ke_don");
     setTrangThai(response.snapshot.trangThai);
-    setBanLuu({ fields: response.snapshot.fields, chiDinh: response.snapshot.chiDinh, donThuoc: response.snapshot.donThuoc ?? [], khongKeDon: response.snapshot.donThuocDeCap === "khong_ke_don", trangThai: response.snapshot.trangThai, summary: response.record.tom_tat ?? "", noServices: response.record.chi_dinh.de_cap === "khong_chi_dinh", clinicalInfo: response.snapshot.chiDinhLyDo ?? "" });
+    setBanLuu({ fields: response.snapshot.fields, chiDinh: dongChiDinh, donThuoc: response.snapshot.donThuoc ?? [], khongKeDon: response.snapshot.donThuocDeCap === "khong_ke_don", trangThai: response.snapshot.trangThai, summary: response.record.tom_tat ?? "", noServices: response.record.chi_dinh.de_cap === "khong_chi_dinh", clinicalInfo: response.snapshot.chiDinhLyDo ?? "" });
     setKetQua(null);
     setOTuMau(new Set());
     setDongAi({ tong: 0, khop: 0 });
     setLastEdit({ nguoi: response.record.audit.updated_by, luc: new Date(response.record.audit.updated_at).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) });
     setClinicalError("");
-  }, []);
+  }, [data.danhMuc.dichVu]);
 
   // Lúc mở lượt khám: đổ hồ sơ server vào phiếu một lần. Sau đó phiếu là của bác sĩ; ghi âm làm đổi phiên bản hồ sơ nhưng không đè các ô đang sửa.
   useEffect(() => {
@@ -571,6 +578,7 @@ export function EformScreen({ data, kichBan, bridge }: { data: EformData; kichBa
       const current = bridge.latest().record;
       const response = await luuHoSo(snapshot, { id: current.id, revision: current.revision }, summary || null);
       bridge.publish(response);
+      macDinhChuaLuu.current = false;
       const savedRows = response.snapshot.chiDinh;
       setChiDinh(rows => rows === snapshot.chiDinh ? savedRows : rows);
       const savedDrugs = response.snapshot.donThuoc ?? [];

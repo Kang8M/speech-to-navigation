@@ -201,3 +201,27 @@ test("dòng thuốc client gửi nguon \"ai\" vẫn lưu với nguồn nhập ta
   assert.equal(e.nguon_du_lieu.find(item => item.field_path === "/don_thuoc/items/0")?.nguon, "nhap_tay");
   assert.ok(!e.nguon_du_lieu.some(item => item.field_path.startsWith("/don_thuoc") && item.nguon === "ai"));
 });
+test("thuốc đang dùng: ô mô tả lưu thành một dòng và nạp lại đúng chữ; chọn NB không có thì xoá", () => {
+  const co = applyEformSnapshot(base(), parseEformSnapshot({ fields: {
+    thuoc_dang_dung: { value: "NB có", nguon: "bs" },
+    thuoc_dang_dung_mo_ta: { value: "Amoxicillin 500mg x 2 viên/ngày", nguon: "bs" },
+  }, chiDinh: [], trangThai: "Đang khám" }), context);
+  assert.equal(co.phieu_kham.co_thuoc_dang_dung, true);
+  assert.deepEqual(co.phieu_kham.thuoc_dang_dung.map(item => item.ten), ["Amoxicillin 500mg x 2 viên/ngày"]);
+  parseEncounter(co);
+  const lai = projectEform(co);
+  assert.equal(lai.fields.thuoc_dang_dung_mo_ta.value, "Amoxicillin 500mg x 2 viên/ngày");
+  const khong = applyEformSnapshot(co, parseEformSnapshot({ fields: {
+    thuoc_dang_dung: { value: "NB không có", nguon: "bs" },
+    thuoc_dang_dung_mo_ta: { value: "Amoxicillin 500mg x 2 viên/ngày", nguon: "bs" },
+  }, chiDinh: [], trangThai: "Đang khám" }), context);
+  assert.deepEqual(khong.phieu_kham.thuoc_dang_dung, []);
+  assert.equal(projectEform(khong).fields.thuoc_dang_dung_mo_ta.value, "");
+});
+test("thuốc đang dùng do AI tách từng thuốc được giữ nguyên khi chữ không đổi", () => {
+  const e = base();
+  e.phieu_kham.co_thuoc_dang_dung = true;
+  e.phieu_kham.thuoc_dang_dung = [{ ten: "Amoxicillin", ham_luong: "500mg", cach_dung: null, trang_thai: "dang_dung" }, { ten: "Paracetamol", ham_luong: null, cach_dung: "khi sốt", trang_thai: "dang_dung" }];
+  const lai = applyEformSnapshot(e, projectEform(e), context);
+  assert.deepEqual(lai.phieu_kham.thuoc_dang_dung, e.phieu_kham.thuoc_dang_dung);
+});

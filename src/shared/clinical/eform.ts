@@ -11,7 +11,7 @@ const TEXT_FIELDS = {
   tien_su_gia_dinh: "tien_su_gia_dinh", kham_toan_than: "kham_toan_than", kham_khac: "kham_khac",
   ghi_chu_kq: "ghi_chu_ket_qua", huong_dieu_tri: "huong_dieu_tri", loi_dan: "loi_dan",
 } as const;
-const IDS = new Set([...Object.keys(TEXT_FIELDS), "thoi_gian_kham", "noi_gioi_thieu", "di_ung", "di_ung_loai", "di_ung_mo_ta", "thuoc_dang_dung", "co_pttt", "kham_chuyen_khoa", "icd_ban_dau", "mo_ta_ban_dau", "icd_ra_vien", "mo_ta_ra_vien", "icd_kem_theo", "giai_doan_kem_theo", "da_xu_ly", "hen_tai_kham", "ngay_tai_kham", "tinh_trang_ra_vien", "bs_uy_quyen", "chuyen_noi_soi", "xn_benh_tat", "xn_bhxh", "xn_me"]);
+const IDS = new Set([...Object.keys(TEXT_FIELDS), "thoi_gian_kham", "noi_gioi_thieu", "di_ung", "di_ung_loai", "di_ung_mo_ta", "thuoc_dang_dung", "thuoc_dang_dung_mo_ta", "co_pttt", "kham_chuyen_khoa", "icd_ban_dau", "mo_ta_ban_dau", "icd_ra_vien", "mo_ta_ra_vien", "icd_kem_theo", "giai_doan_kem_theo", "da_xu_ly", "hen_tai_kham", "ngay_tai_kham", "tinh_trang_ra_vien", "bs_uy_quyen", "chuyen_noi_soi", "xn_benh_tat", "xn_bhxh", "xn_me"]);
 const STATUS = {
   "Đang khám": "dang_kham", "Chờ KQ CLS": "cho_kq_cls", "Hoàn thành khám": "hoan_thanh_kham",
   "Nhập nội trú": "nhap_noi_tru", "Chuyển cấp cứu": "chuyen_cap_cuu", "Chuyển CSKCB BHYT": "chuyen_cskcb_bhyt", "Không khám": "khong_kham",
@@ -41,6 +41,9 @@ const snapshotSchema = z.object({
 export type EformSnapshot = z.infer<typeof snapshotSchema>;
 export const parseEformSnapshot = (input: unknown): EformSnapshot => snapshotSchema.parse(input);
 const text = (value: string) => value.trim() || null;
+/** Danh sách thuốc đang dùng của hồ sơ thành một đoạn chữ cho ô "Tên thuốc, liều, cách dùng" */
+const thuocDangDungText = (rows: Encounter["phieu_kham"]["thuoc_dang_dung"]) =>
+  rows.map(item => [item.ten, item.ham_luong, item.cach_dung].map(part => part?.trim()).filter(Boolean).join(" ")).filter(Boolean).join("; ");
 const csv = (value: string) => value.split(",").map(item => item.trim()).filter(Boolean);
 const yesNo = (value: string): boolean | null => value === "Có" || value === "NB có" ? true : value === "Không" || value === "NB không có" ? false : null;
 const localTime = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600000).toISOString().slice(0, 16);
@@ -81,6 +84,12 @@ export function applyEformSnapshot(base: Encounter, input: EformSnapshot, contex
     note.co_thuoc_dang_dung = yesNo(get("thuoc_dang_dung"));
     if (note.co_thuoc_dang_dung === false) note.thuoc_dang_dung = [];
     record("thuoc_dang_dung", "/phieu_kham/co_thuoc_dang_dung");
+  }
+  // Ô mô tả chỉ có nghĩa khi NB có thuốc đang dùng; chữ không đổi so với danh sách đã lưu thì giữ nguyên danh sách (AI có thể đã tách từng thuốc)
+  if ("thuoc_dang_dung_mo_ta" in fields && note.co_thuoc_dang_dung === true && get("thuoc_dang_dung_mo_ta").trim() !== thuocDangDungText(note.thuoc_dang_dung)) {
+    const mota = text(get("thuoc_dang_dung_mo_ta"));
+    note.thuoc_dang_dung = mota ? [{ ten: mota, ham_luong: null, cach_dung: null, trang_thai: "dang_dung" }] : [];
+    record("thuoc_dang_dung_mo_ta", "/phieu_kham/thuoc_dang_dung");
   }
   if ("di_ung" in fields) {
     note.di_ung.trang_thai = ({ "Có": "co", "Không": "khong", "Không xác định": "khong_xac_dinh" } as const)[get("di_ung")] ?? "chua_de_cap";
@@ -254,6 +263,7 @@ export function projectEform(record: Encounter): EformSnapshot {
   const boolText = (value: boolean | null) => value === null ? "" : value ? "Có" : "Không";
   for (const id of ["co_pttt", "da_xu_ly"] as const) set(id, boolText(note[id]));
   set("thuoc_dang_dung", note.co_thuoc_dang_dung === null ? null : note.co_thuoc_dang_dung ? "NB có" : "NB không có", "/phieu_kham/co_thuoc_dang_dung");
+  set("thuoc_dang_dung_mo_ta", note.co_thuoc_dang_dung ? thuocDangDungText(note.thuoc_dang_dung) : null, "/phieu_kham/thuoc_dang_dung");
   set("kham_chuyen_khoa", specialistText(note.kham_chuyen_khoa));
   set("hen_tai_kham", boolText(note.hen_tai_kham.co_hen)); set("ngay_tai_kham", note.hen_tai_kham.ngay_cu_the, "/phieu_kham/hen_tai_kham/ngay_cu_the");
   set("tinh_trang_ra_vien", Object.entries(OUTCOME).find(([, value]) => value === note.tinh_trang_ra_vien)?.[0] ?? null);

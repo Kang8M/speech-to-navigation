@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-12-02
 
+### "Thuốc đang dùng: NB có" mở ô nhập tên thuốc
+- **Loại:** Tính năng
+- **Thay đổi:** `EformForm.tsx`: chọn "NB có" thì hiện ô văn bản "Tên thuốc, liều, cách dùng" (`thuoc_dang_dung_mo_ta`), làm theo mẫu dị ứng. `src/shared/clinical/eform.ts`: thêm id vào danh sách trường được lưu; lúc lưu, chữ ô này thành một dòng `phieu_kham.thuoc_dang_dung` (chỉ khi `co_thuoc_dang_dung` là true; chọn "NB không có" thì danh sách rỗng); lúc nạp, danh sách ghép thành chữ ("tên hàm lượng cách dùng", cách nhau dấu chấm phẩy). Chữ không đổi so với danh sách đã lưu thì giữ nguyên danh sách (AI có thể đã tách từng thuốc).
+- **Lý do:** góp ý buổi thử 01/12 với điều dưỡng: chọn "NB có" mà không có chỗ ghi thuốc nào.
+- **File:** `src/client/eform/EformForm.tsx`, `src/shared/clinical/eform.ts`, test `src/shared/clinical/eform.test.ts`
+- **Kiểm tra:** `npx tsc --noEmit` sạch, test `eform.test.ts` 20/0 (thêm 2).
+- **Ảnh hưởng:** không đổi `config/forms` và schema AI (không `ai_fill`, chưa có luồng AI điền ô này; luồng nháp lâm sàng vẫn điền danh sách `thuoc_dang_dung` và ô mới hiện chữ ghép từ đó). Bản in phiếu khám hiện chưa có mục thuốc đang dùng nên không đổi.
+
 ### Chỉ định "Khám Tai Mũi Họng" có sẵn ở phiếu mới
 - **Loại:** Tính năng
 - **Thay đổi:** thêm `src/shared/eform/chi-dinh-mac-dinh.ts` (hằng `MA_CHI_DINH_MAC_DINH = "DV-TMH-001"`, hàm `chiDinhMacDinh`, `themChiDinhMacDinh`). `EformScreen.tsx` (`applyLoaded`): phiếu mới (bản hồ sơ 1, hoặc đã thêm dòng nhưng chưa Lưu lần nào) có sẵn dòng này ở tab Chỉ định, tên lấy từ danh mục theo mã, nguồn `bs`, số lượng 1, không thêm trùng. Bác sĩ xoá được; phiếu đã lưu mở lại giữ nguyên như đã lưu. Dòng này không tính vào `so_truong_bo_sung` của số đo lượt thử (`do-luong.ts`).

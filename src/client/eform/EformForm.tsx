@@ -199,7 +199,10 @@ function DanhGiaChung() {
         )}
       </TextBox>
 
-      <RadioField id="thuoc_dang_dung" label="Thuốc đang dùng (cả kê đơn và không kê đơn)" options={["NB không có", "NB có"]} />
+      <div className="space-y-1.5">
+        <RadioField id="thuoc_dang_dung" label="Thuốc đang dùng (cả kê đơn và không kê đơn)" options={["NB không có", "NB có"]} />
+        {get("thuoc_dang_dung").value === "NB có" && <TextBox id="thuoc_dang_dung_mo_ta" label="Tên thuốc, liều, cách dùng" rows={1} />}
+      </div>
 
       <div className={NHOM}>
         <FieldLabel label="Khám lâm sàng" bcyt />

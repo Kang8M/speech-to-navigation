@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-12-02
 
+### Tổng số lượng thuốc tự tính hiện rõ
+- **Loại:** Giao diện
+- **Thay đổi:** `DonThuocTab.tsx`: khi ô "Tổng SL" trống mà tự tính được, số tự tính hiện đậm như chữ thường (trước là chữ mờ như gợi ý) kèm chữ nhỏ "tự tính" dưới ô. Vẫn gõ đè được; gõ rồi xoá hết thì quay về số tự tính. Không đổi `computeTotal`.
+- **Lý do:** góp ý buổi thử 01/12 với điều dưỡng: người thử tưởng đơn thuốc không có tổng số lượng.
+- **File:** `src/client/eform/DonThuocTab.tsx`
+- **Kiểm tra:** `npx tsc --noEmit`, `npm run lint`, `npm test`, `npm run build`.
+- **Ảnh hưởng:** bản in đơn thuốc vốn đã dùng `tongSoLuong` nên đã in số tự tính; dữ liệu lưu vẫn để trống `so_luong_ke` khi bác sĩ không gõ (số tự tính tính lại mỗi lần theo liều, lần/ngày, số ngày).
+
 ### Chẩn đoán ban đầu tự chép xuống chẩn đoán ra viện
 - **Loại:** Tính năng
 - **Thay đổi:** thêm hàm thuần `dongBoChanDoanRaVien` (`src/shared/eform/chan-doan-ra-vien.ts`), gọi trong `edit` và `put` của `EformScreen.tsx`. Khi mã ICD hoặc ô chữ chẩn đoán ban đầu đổi, mã và chữ được chép xuống ra viện nếu ra viện đang trống hoặc đang đúng bằng ban đầu trước khi đổi (chưa ai sửa tay). Xoá ban đầu thì ra viện tự chép cũng xoá. Ra viện bác sĩ đã sửa khác ban đầu thì không bị đè. Ô chép xuống mang nguồn `bs` (không phải AI).

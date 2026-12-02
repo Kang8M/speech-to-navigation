@@ -198,8 +198,9 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
                             value={row.so_luong_ke ?? ""}
                             placeholder={tuTinh === null ? (row.khi_can ? "nhập" : "–") : String(tuTinh)}
                             onChange={(e) => update(index, { so_luong_ke: e.target.value })}
-                            className={`${CELL} text-center tabular-nums ${row.khi_can && !row.so_luong_ke && tuTinh === null ? "border-xem/60" : ""}`}
+                            className={`${CELL} text-center tabular-nums ${!row.so_luong_ke && tuTinh !== null ? "placeholder:font-medium placeholder:text-ef-chu" : ""} ${row.khi_can && !row.so_luong_ke && tuTinh === null ? "border-xem/60" : ""}`}
                           />
+                          {!row.so_luong_ke && tuTinh !== null && <span className="block text-center text-[10px] leading-tight text-ef-phu">tự tính</span>}
                         </td>
                         <td className="border-b border-ef-vien px-2.5 py-1.5">
                           <input

@@ -19,7 +19,7 @@
 - Gộp xong thì xoá worktree và nhánh cục bộ (`git worktree remove`, `git branch -d`). Còn sổ theo dõi trong `.superpowers/` của worktree thì chép ra trước khi xoá.
 
 ## An toàn dữ liệu
-- Chỉ dùng dữ liệu giả (quy tắc 2). Không mở lại `/api/extract` (đã khoá); mọi lời gọi AI phải qua luồng che PII (`checkClinicalPrivacy`, `extractClinicalDraft`). AI không kê thuốc (quy tắc 8).
+- Chỉ dùng dữ liệu giả (quy tắc 2). Không mở lại `/api/extract` (đã khoá); mọi lời gọi AI phải qua luồng che PII (`checkClinicalPrivacy`, `extractClinicalDraft`). AI soạn đơn thuốc thì bác sĩ phải xem, sửa được trước khi In (quy tắc 8).
 
 ## Xong việc khi
 - `npm test`, `npm run lint`, `npm run build` đều qua (so với mốc của `dev` lúc tạo nhánh), và đã tự thử trên trình duyệt ở cổng của mình nếu việc có giao diện. Không qua sau vài lần sửa thì dừng, ghi lý do.

@@ -76,6 +76,11 @@ function tachHamLuong(con: string): { ten: string; hamLuong: string } {
   return { ten: con.slice(0, found.index).trim(), hamLuong: found[1].replace(",", ".") };
 }
 
+/** Đơn vị liều đã gõ → từ khoá trong dạng bào chế của danh mục (đã bỏ dấu) */
+const DANG_THEO_DON_VI: Record<string, string[]> = {
+  viên: ["vien"], nang: ["nang"], gói: ["goi"], giọt: ["nho"], nhát: ["xit"], xịt: ["xit"], ml: ["siro", "dung dich", "hon dich"],
+};
+
 const coHamLuong = (item: CatalogItem, so: string) =>
   new RegExp(`(?<![0-9.])${so.replace(".", "\\.")}(?![0-9.])`).test(normalizeVi(item.ham_luong ?? ""));
 
@@ -91,6 +96,12 @@ export function goNhanhThuoc(text: string, thuoc: CatalogItem[], vietTat: VietTa
   if (hamLuong) {
     const theoHamLuong = ungVien.filter((item) => coHamLuong(item, hamLuong));
     if (theoHamLuong.length > 0) ungVien = theoHamLuong;
+  }
+
+  const donVi = cach.lieu_moi_lan?.split(" ").pop() ?? "";
+  if (ungVien.length > 1 && DANG_THEO_DON_VI[donVi]) {
+    const theoDang = ungVien.filter((item) => DANG_THEO_DON_VI[donVi].some((k) => normalizeVi(item.dang_bao_che ?? "").includes(k)));
+    if (theoDang.length > 0) ungVien = theoDang;
   }
 
   const trong = { duong_dung: "", lieu_moi_lan: "", khi_can: false, so_lan_ngay: "", thoi_diem: "", so_ngay: "", so_luong_ke: "", ghi_chu: "" };

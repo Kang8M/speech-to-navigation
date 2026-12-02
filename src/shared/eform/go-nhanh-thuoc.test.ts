@@ -68,7 +68,17 @@ test("phần thiếu lấp theo lần trước, phần gõ luôn thắng", () =>
 test("para: gõ hàm lượng thì chọn đúng, không gõ thì chờ bác sĩ chọn", () => {
   const dung = goNhanhThuoc("para 500 1v x3 sau ăn 5n", thuoc, vietTat, []);
   assert.ok(dung.ok && dung.dong.ma === "TH-013" && dung.dong.nguon === "bs");
-  const moHo = goNhanhThuoc("paracetamol 1v kc", thuoc, vietTat, []);
+  const moHo = goNhanhThuoc("paracetamol kc", thuoc, vietTat, []);
   assert.ok(moHo.ok);
   if (moHo.ok) { assert.equal(moHo.dong.nguon, "xem"); assert.equal(moHo.dong.khi_can, true); }
+});
+
+test("lọc tiếp theo đơn vị liều so với dạng bào chế", () => {
+  const para = goNhanhThuoc("para 1v x3 sau ăn 5n", thuoc, vietTat, []);
+  assert.ok(para.ok);
+  if (para.ok) { assert.equal(para.dong.ma, "TH-013"); assert.equal(para.dong.nguon, "bs"); assert.equal(para.dong.duong_dung, "Uống"); }
+  const amox = goNhanhThuoc("amox 1 gói x2 5n", thuoc, vietTat, []);
+  assert.ok(amox.ok && amox.dong.ma === "TH-004");
+  const aug = goNhanhThuoc("augmentin 1v x2 7n", thuoc, vietTat, []);
+  assert.ok(aug.ok && aug.dong.nguon === "xem" && aug.dong.ung_vien.length === 2);
 });

@@ -26,6 +26,7 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 - **Lý do:** người dùng thấy kê đơn tốn thời gian.
 - **File:** `src/shared/eform/go-nhanh-thuoc.ts`, `src/client/eform/DonThuocTab.tsx`, test `src/shared/eform/go-nhanh-thuoc.test.ts`
 - **Kiểm tra:** `npx tsc --noEmit`, `npm run lint`, test mới 6/0.
+- **Bổ sung:** còn nhiều ứng viên sau bước lọc hàm lượng thì lọc tiếp theo đơn vị liều đã gõ so với `dang_bao_che` (viên: "viên"; nang; gói; giọt: "nhỏ"; nhát/xịt: "xịt"; ml: siro/dung dịch/hỗn dịch), lọc ra rỗng thì giữ danh sách cũ. `para 1v x3 sau ăn 5n` ra TH-013, `amox 1 gói x2 5n` ra TH-004, `augmentin 1v x2 7n` vẫn để bác sĩ chọn.
 - **Ảnh hưởng:** không gọi AI, mã chỉ do code khớp danh mục gán, dòng thuốc `nguon` chỉ `bs` hoặc `xem`. Không dùng `config/viet-tat.json` cho phần cách dùng (bảng đó là viết tắt chẩn đoán), các đơn vị `v`, `n`, `l` tự quy ước trong bộ tách.
 
 ### Nhớ cách dùng từng thuốc khi kê đơn

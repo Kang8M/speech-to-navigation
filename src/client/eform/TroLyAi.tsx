@@ -12,7 +12,7 @@ import type { EncounterBridge } from "@/client/eform/encounter-bridge";
 import { checkClinicalPrivacy, extractClinicalDraft, recordingApi, type ClinicalResponse } from "@/client/clinical-api";
 import type { ClinicalExtraction, PrivacyCheckResult, SpeakerMode, TranscriptBinding } from "@/shared/clinical/api";
 import { privacyReviewRisks } from "@/shared/clinical/privacy";
-import { ganVaiTroChoDoan, noiChu } from "@/shared/clinical/vai-tro-nguoi-noi";
+import { cheDoGuiDi, ganVaiTroChoDoan, noiChu } from "@/shared/clinical/vai-tro-nguoi-noi";
 import { NHAN_CHE, RULES, TEN_LY_DO_CHAN, TEN_RULE, gioVN, nhanNer } from "@/shared/clinical/pii/nhan";
 import type { RecordingSession } from "@/shared/clinical/types";
 import type { InputMode } from "@/shared/metrics";
@@ -288,7 +288,7 @@ export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, onKetQuaAi
     try {
       const target = await ensureBinding();
       if (request !== sequence.current) return;
-      const result = await checkClinicalPrivacy(text, mode, target);
+      const result = await checkClinicalPrivacy(text, cheDoGuiDi(text, mode), target);
       if (request !== sequence.current) return;
       setCheck(result);
       if (result.status === "blocked" || !result.ticket) return;

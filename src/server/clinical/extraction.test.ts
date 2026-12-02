@@ -59,7 +59,12 @@ test("new prescriptions are excluded even in free text; prior medication is allo
     const transcript = input("bac_si", text);
     const output = blank(); output.tom_tat = text;
     output.bang_chung = [{ field_path: "/tom_tat", segment_ids: ["seg-1"], trich_doan: text, vai_tro: "bac_si" }];
-    assert.throws(() => validateClinicalExtraction(output, transcript));
+    // tom_tat chứa câu kê đơn: bỏ ô, không loại cả lượt
+    assert.equal(validateClinicalExtraction(output, transcript).tom_tat, null);
+    // ô văn bản khác (lời dặn) chứa câu kê đơn vẫn bị loại cả lượt
+    const khac = blank(); khac.phieu_kham.loi_dan = text;
+    khac.bang_chung = [{ field_path: "/phieu_kham/loi_dan", segment_ids: ["seg-1"], trich_doan: text, vai_tro: "bac_si" }];
+    assert.throws(() => validateClinicalExtraction(khac, transcript));
     assert.equal(mockClinicalExtraction(transcript).tom_tat, null);
   }
   const transcript = input("benh_nhan", "Tôi đang uống amoxicillin 500mg từ tuần trước.");
@@ -636,4 +641,36 @@ test("câu hỏi hoặc nhắc thuốc đang dùng của bác sĩ không thành 
     const ket = validateClinicalExtraction(output, transcript);
     assert.equal(ket.don_thuoc, undefined, text);
   }
+});
+
+const DOAN_GEMINI = "Bệnh nhân khàn tiếng 2 tuần, không sốt. Khám họng thấy họng đỏ nhẹ, dây thanh hai bên phù nề nhẹ, khép kín. Chẩn đoán viêm thanh quản cấp. Cho nội soi tai mũi họng. Kê paracetamol 500 1 viên 3 lần sau ăn 5 ngày.";
+
+test("tom_tat chép cả câu kê đơn: bỏ ô tóm tắt, không loại cả lượt, các ô khác còn đủ", () => {
+  const transcript = input("bac_si", DOAN_GEMINI);
+  const out = blank();
+  const bc = (field_path: string, trich_doan: string) => out.bang_chung.push({ field_path, segment_ids: ["seg-1"], trich_doan, vai_tro: "bac_si" });
+  out.tom_tat = DOAN_GEMINI; bc("/tom_tat", DOAN_GEMINI);
+  out.phieu_kham.kham_chuyen_khoa.hong = "họng đỏ nhẹ"; bc("/phieu_kham/kham_chuyen_khoa/hong", "họng đỏ nhẹ");
+  out.phieu_kham.chan_doan.push({ giai_doan: "chua_ro", mo_ta: "viêm thanh quản cấp", muc_do_khang_dinh: null, vai_tro: "chua_ro" } as never);
+  bc("/phieu_kham/chan_doan/0", "Chẩn đoán viêm thanh quản cấp.");
+  out.chi_dinh.items.push({ ten_dich_vu: "nội soi tai mũi họng", so_luong: null, ghi_chu: null, vi_tri: null, ben: null, ly_do_chi_dinh: null, muc_do_khan: null, hanh_dong: "de_nghi_moi" });
+  out.chi_dinh.de_cap = "co_chi_dinh";
+  bc("/chi_dinh/items/0", "Cho nội soi tai mũi họng."); bc("/chi_dinh/de_cap", "Cho nội soi tai mũi họng.");
+  out.don_thuoc = { items: [{ ten_thuoc: "paracetamol 500", cach_dung: "1 viên 3 lần sau ăn 5 ngày" }] };
+  bc("/don_thuoc/items/0", "paracetamol 500 1 viên 3 lần sau ăn 5 ngày");
+  const ket = validateClinicalExtraction(out, transcript);
+  assert.equal(ket.tom_tat, null);
+  assert.ok(!ket.bang_chung.some(b => b.field_path === "/tom_tat"));
+  assert.equal(ket.phieu_kham.kham_chuyen_khoa.hong, "họng đỏ nhẹ");
+  assert.equal(ket.phieu_kham.chan_doan.length, 1);
+  assert.equal(ket.chi_dinh.items.length, 1);
+  assert.equal(ket.don_thuoc?.items.length, 1);
+});
+
+test("bộ quy tắc: 'Cho nội soi...' thành chỉ định, kể cả giữa segment dài; thuốc vẫn thành đơn", () => {
+  const out = mockClinicalExtraction(input("bac_si", DOAN_GEMINI));
+  assert.equal(out.chi_dinh.items[0]?.ten_dich_vu, "nội soi tai mũi họng");
+  assert.ok(out.bang_chung.some(b => b.field_path === "/chi_dinh/items/0"));
+  assert.equal(out.don_thuoc?.items.length, 1);
+  assert.equal(mockClinicalExtraction(input("bac_si", "Cho uống nhiều nước, nghỉ ngơi.")).chi_dinh.items.length, 0);
 });

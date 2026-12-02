@@ -146,10 +146,20 @@ function boDongThuocLaCauHoi(output: AiOutput, transcript: Transcript) {
   if (con.length) output.don_thuoc = { ...output.don_thuoc!, items: con }; else delete output.don_thuoc;
 }
 
+/** tom_tat chép cả câu kê đơn (Gemini hay làm): bỏ ô tóm tắt và bằng chứng của nó, không làm hỏng cả lượt. Chỉ áp cho /tom_tat. */
+function boTomTatCoKeDon(output: AiOutput) {
+  if (output.tom_tat == null) return;
+  const bangChung = output.bang_chung.filter(source => source.field_path === "/tom_tat");
+  if (!isPrescription(output.tom_tat) && !bangChung.some(source => isPrescription(source.trich_doan))) return;
+  output.tom_tat = null;
+  output.bang_chung = output.bang_chung.filter(source => source.field_path !== "/tom_tat");
+}
+
 /** Schema validates shape; this layer verifies actual transcript sources and authority. */
 export function validateClinicalExtraction(value: unknown, transcript: Transcript, options: { vanMau?: GoTat[]; daLuu?: boolean } = {}): AiOutput {
   const output = parseAiOutput(value);
   boDongThuocLaCauHoi(output, transcript);
+  boTomTatCoKeDon(output);
   const doan = checkDoan(output, options.vanMau, transcript, options.daLuu === true);
   const segments = new Map(transcript.segments.map(segment => [segment.id, segment]));
   for (const evidence of output.bang_chung) {
@@ -250,6 +260,9 @@ export function tachCauKeDon(text: string, tiep = false): { ten_thuoc: string; c
   return tachThuoc(dau ? cau.slice(dau[0].length).trim() : cau);
 }
 
+/** "Cho nội soi tai mũi họng", "làm xét nghiệm máu": bác sĩ cho thủ thuật/cận lâm sàng thì là dòng chỉ định (không phải thuốc) */
+const CAU_CHO_THU_THUAT = /^(?:cho|làm)(?:\s+bệnh nhân)?\s+(?:nội soi|xét nghiệm|chụp|siêu âm|đo(?![\p{L}])|nhĩ lượng|thính lực|ct(?![\p{L}])|mri(?![\p{L}])|x-?quang|sinh thiết|điện tim|công thức máu)/iu;
+
 /** Conservative offline demo: copy explicit clauses, never infer a diagnosis from symptoms. */
 export function mockClinicalExtraction(transcript: Transcript, vanMau?: GoTat[]): AiOutput {
   const output = emptyOutput();
@@ -301,8 +314,8 @@ export function mockClinicalExtraction(transcript: Transcript, vanMau?: GoTat[])
       if (/(?:không|chưa) (?:cần )?chỉ định/iu.test(text)) {
         if (output.chi_dinh.items.length === 0) { output.chi_dinh.de_cap = "khong_chi_dinh"; add("/chi_dinh/de_cap", text, segment); }
         summarize(text, segment);
-      } else if (/^(?:chỉ định|đề nghị)\s+/iu.test(text)) {
-        const service = text.replace(/^(?:chỉ định|đề nghị)\s+/iu, "").replace(/[.!?;]+$/u, "");
+      } else if (/^(?:chỉ định|đề nghị)\s+/iu.test(text) || CAU_CHO_THU_THUAT.test(text)) {
+        const service = text.replace(/^(?:chỉ định|đề nghị|(?:cho|làm)(?:\s+bệnh nhân)?)\s+/iu, "").replace(/[.!?;]+$/u, "");
         const quantity = /(?:,\s*)?số lượng\s+(\d+(?:[.,]\d+)?)/iu.exec(service);
         const name = (quantity ? service.slice(0, quantity.index) : service).trim();
         if (!name) continue;
@@ -378,7 +391,7 @@ export const CLINICAL_LLM_TIMEOUT_MS = 20_000;
 
 const NGUON_AI_PROMPT_DOAN = `Cờ nguon_ai: với mỗi ô trong phiếu có nội dung, ghi một dòng {field_path, nguon}: "nghe" nếu nội dung ô là điều bác sĩ đã nói, "doan" nếu bạn điền mà bác sĩ không nói. Ô null thì không cần dòng. Mọi ô "nghe" phải có bang_chung với trich_doan chép NGUYÊN VĂN từ đúng segment (đúng segment_ids và vai_tro).
 Đặt schema_version = "1.1.0". Mọi trường bác sĩ/bệnh nhân không nói tới thì để null, [] hoặc chua_de_cap, kể cả tinh_trang_ra_vien (luôn null nếu bác sĩ không nói rõ), hen_tai_kham, co_thuoc_dang_dung, co_pttt, huong_dieu_tri, loi_dan.
-tom_tat: nếu khác null thì BẮT BUỘC có bang_chung với field_path "/tom_tat" (mỗi nguồn một mục, trich_doan nguyên văn từ đúng segment, vai_tro đúng; câu chẩn đoán, chỉ định, khám thấy phải dẫn từ lời bác sĩ). tom_tat chỉ gồm điều có trong các trích dẫn đó: KHÔNG thêm tuổi, giới tính, cân nặng (context chỉ để hiểu ngữ cảnh), không thêm số hay chi tiết nào ngoài trích dẫn. Không có bằng chứng đủ thì tom_tat = null.
+tom_tat: nếu khác null thì BẮT BUỘC có bang_chung với field_path "/tom_tat" (mỗi nguồn một mục, trich_doan nguyên văn từ đúng segment, vai_tro đúng; câu chẩn đoán, chỉ định, khám thấy phải dẫn từ lời bác sĩ). tom_tat KHÔNG chép câu kê đơn/thuốc (tên thuốc, liều, số lần, số ngày). tom_tat chỉ gồm điều có trong các trích dẫn đó: KHÔNG thêm tuổi, giới tính, cân nặng (context chỉ để hiểu ngữ cảnh), không thêm số hay chi tiết nào ngoài trích dẫn. Không có bằng chứng đủ thì tom_tat = null.
 Mỗi mục bang_chung chỉ dẫn MỘT segment (segment_ids đúng 1 phần tử), trich_doan là một đoạn nằm trọn trong text của segment đó (không ghép nhiều câu của nhiều segment), vai_tro đúng bằng vai_tro của segment đó.
 Mọi giá trị khác null ở BẤT KỲ trường nào đều cần bang_chung (field_path của chính trường hoặc ancestor), trừ ô "doan".
 Phần khám bác sĩ nói tới phải ghi vào ĐÚNG ô kham_chuyen_khoa của phần đó, nguon_ai "nghe" kèm bang_chung (field_path là đường dẫn của ô đó, trich_doan nguyên văn): họng/amidan/thanh quản/dây thanh/hạ họng -> hong; tai/ống tai/màng nhĩ -> tai; mũi/cuốn/vách ngăn/khe mũi -> mui; vòm -> vom. Phát hiện bệnh lý (đỏ, phù nề, sưng, mủ...) giữ đúng như lời bác sĩ. Tuyệt đối không điền câu "bình thường" hay đoán cho phần bác sĩ đã nhắc tới, kể cả khi chỉ nhắc một phần.`;

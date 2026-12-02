@@ -280,3 +280,14 @@ export function noiChu(hienTai: string, moi: string, cungLanGhi: boolean): strin
   if (moi.startsWith("\n")) return hienTai + moi;
   return `${hienTai}${cungLanGhi ? " " : "\n"}${moi}`;
 }
+
+/**
+ * Chế độ gửi đi thật sự. Ô Trợ lý mặc định là "Hội thoại", nhưng chữ gõ tay không có nhãn "BS:"/"BN:" là của chính bác sĩ:
+ * nếu để "Hội thoại" thì cả đoạn thành "chưa rõ người nói" và không điền được ô nào. Không dòng nào có nhãn thì gửi như "Bác sĩ đọc".
+ * Dùng đúng cách nhận nhãn của máy chủ (privacy.ts: `BS:`/`BN:` đầu dòng hoặc đầu câu). Chữ từ micro đã có nhãn nên không đổi.
+ */
+export function cheDoGuiDi(text: string, mode: "conversation" | "dictation"): "conversation" | "dictation" {
+  if (mode === "dictation") return mode;
+  const coNhan = text.split(/\n+|(?<=[.!?])\s+(?=(?:BS|BN)\s*[:：])/iu).some(dong => /^\s*(?:BS|BN)\s*[:：]/iu.test(dong));
+  return coNhan ? mode : "dictation";
+}

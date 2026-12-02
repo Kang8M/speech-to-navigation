@@ -448,3 +448,44 @@ test("Gemini: tinh_trang_ra_vien tự điền không có bằng chứng bị đ�
   assert.equal(result.provider, "gemini");
   assert.equal(result.draft.phieu_kham.tinh_trang_ra_vien, null);
 });
+
+test("AI soạn đơn: bác sĩ nói kê thuốc thì bộ quy tắc tách dòng, qua validator, không có mã thuốc", () => {
+  const transcript = input("bac_si", "Cho para 500 1 viên 3 lần sau ăn 5 ngày.");
+  const out = validateClinicalExtraction(mockClinicalExtraction(transcript), transcript);
+  assert.deepEqual(out.don_thuoc?.items, [{ ten_thuoc: "para 500", cach_dung: "1 viên 3 lần sau ăn 5 ngày" }]);
+  assert.ok(out.bang_chung.some(b => b.field_path === "/don_thuoc/items/0" && b.vai_tro === "bac_si"));
+  assert.equal(out.tom_tat, null);
+  assert.ok(!("ma" in out.don_thuoc!.items[0]));
+});
+
+test("AI soạn đơn: câu không phải kê thuốc (dặn uống nước, không có mốc liều) không thành dòng thuốc", () => {
+  for (const text of ["Uống nhiều nước ấm.", "Cho uống nước muối loãng.", "Cho bệnh nhân làm nội soi."]) {
+    assert.equal(mockClinicalExtraction(input("bac_si", text)).don_thuoc, undefined, text);
+  }
+});
+
+test("AI soạn đơn: bệnh nhân kể đang uống thuốc thì không thành đơn mới, và validator từ chối nếu nhét vào don_thuoc", () => {
+  const transcript = input("benh_nhan", "Tôi đang uống para 500 1 viên 3 lần mỗi ngày.");
+  assert.equal(mockClinicalExtraction(transcript).don_thuoc, undefined);
+  const output = blank();
+  output.don_thuoc = { items: [{ ten_thuoc: "para 500", cach_dung: "1 viên 3 lần" }] };
+  output.bang_chung = [{ field_path: "/don_thuoc/items/0", segment_ids: ["seg-1"], trich_doan: "para 500 1 viên 3 lần", vai_tro: "benh_nhan" }];
+  assert.throws(() => validateClinicalExtraction(output, transcript));
+});
+
+test("AI soạn đơn: validator loại dòng thuốc có số liều bịa, thiếu bằng chứng hoặc chữ không có trong lời bác sĩ", () => {
+  const transcript = input("bac_si", "Cho para 500 1 viên 3 lần sau ăn 5 ngày.");
+  const make = (item: { ten_thuoc: string; cach_dung: string | null }, quote = "para 500 1 viên 3 lần sau ăn 5 ngày") => {
+    const output = blank();
+    output.don_thuoc = { items: [item] };
+    output.bang_chung = [{ field_path: "/don_thuoc/items/0", segment_ids: ["seg-1"], trich_doan: quote, vai_tro: "bac_si" }];
+    return output;
+  };
+  assert.doesNotThrow(() => validateClinicalExtraction(make({ ten_thuoc: "para 500", cach_dung: "1 viên 3 lần sau ăn 5 ngày" }), transcript));
+  assert.throws(() => validateClinicalExtraction(make({ ten_thuoc: "para 500", cach_dung: "1 viên 4 lần sau ăn 5 ngày" }), transcript));
+  assert.throws(() => validateClinicalExtraction(make({ ten_thuoc: "para 500", cach_dung: "1 viên 3 lần sau ăn 7 ngày" }), transcript));
+  assert.throws(() => validateClinicalExtraction(make({ ten_thuoc: "amoxicillin", cach_dung: "1 viên 3 lần" }), transcript));
+  const khongBangChung = make({ ten_thuoc: "para 500", cach_dung: null });
+  khongBangChung.bang_chung = [];
+  assert.throws(() => validateClinicalExtraction(khongBangChung, transcript));
+});

@@ -108,7 +108,7 @@ test("legacy 1.1 transcript and AI contracts retain compatibility alongside boun
   assert.deepEqual(parseTranscript({ ...legacy, binding }).binding, binding);
   assert.throws(() => parseTranscript({ ...legacy, binding: { ...binding, encounter_id: undefined } }));
 });
-test("ai-output.schema.json đã giải $ref không có khóa don_thuoc hay ke_don ở bất kỳ cấp nào", () => {
+test("ai-output.schema.json có khóa don_thuoc (AI soạn nháp thuốc) nhưng không có mã thuốc, ke_don hay đơn vị danh mục", () => {
   const raw = JSON.parse(fs.readFileSync(path.resolve("config/clinical/ai-output.schema.json"), "utf8"));
   const keys = new Set<string>();
   const walk = (node: unknown) => {
@@ -117,7 +117,14 @@ test("ai-output.schema.json đã giải $ref không có khóa don_thuoc hay ke_d
     for (const [key, value] of Object.entries(node)) { keys.add(key); walk(value); }
   };
   walk(resolveClinicalSchema(raw));
-  assert.ok(keys.has("thuoc_dang_dung") && keys.has("co_thuoc_dang_dung"), "thuốc đang dùng vẫn là dữ kiện lâm sàng được phép");
-  assert.ok(!keys.has("don_thuoc"));
-  assert.ok(!keys.has("ke_don"));
+  assert.ok(keys.has("thuoc_dang_dung") && keys.has("co_thuoc_dang_dung"), "thuốc đang dùng vẫn là dữ kiện lâm sàng");
+  assert.ok(keys.has("don_thuoc") && keys.has("ten_thuoc") && keys.has("cach_dung"));
+  for (const cam of ["ke_don", "ma", "ma_thuoc", "catalog_id", "code", "danh_muc"]) assert.ok(!keys.has(cam), `không được có khóa ${cam}`);
+});
+test("parseAiOutput nhận don_thuoc đúng dạng, từ chối khóa lạ (mã thuốc) trong dòng thuốc", () => {
+  const ai = fixture("ai-output");
+  ai.don_thuoc = { items: [{ ten_thuoc: "para 500", cach_dung: "1 viên 3 lần sau ăn 5 ngày" }] };
+  assert.doesNotThrow(() => parseAiOutput(ai));
+  ai.don_thuoc.items[0].ma = "T1";
+  assert.throws(() => parseAiOutput(ai));
 });

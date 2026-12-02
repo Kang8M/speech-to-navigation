@@ -412,6 +412,12 @@ export type AiOutput = {
   "field_path": string;
   "nguon": "nghe" | "doan";
 }>;
+  "don_thuoc"?: {
+  "items": Array<{
+  "ten_thuoc": string;
+  "cach_dung": string | null;
+}>;
+};
 };
 
 export type Transcript = {

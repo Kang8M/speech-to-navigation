@@ -40,6 +40,10 @@ export interface KetQuaApAi {
   soBoQua: number;
   /** Đề xuất chưa áp (chỉ định dịch vụ, ô bị bỏ qua): bác sĩ quyết định ở mục "Đề xuất khác của AI" */
   soConLai: number;
+  /** Dòng thuốc AI soạn từ lời bác sĩ vừa thêm vào Đơn thuốc (chưa duyệt) */
+  soThuoc: number;
+  /** Dòng chỉ định và thuốc tự điền theo thói quen của bác sĩ cho ICD chính */
+  soThoiQuen: number;
   hoanTac: () => void;
   xem: () => void;
 }
@@ -422,11 +426,13 @@ export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, onKetQuaAi
           {ketQuaAi.soDoan > 0 && <span className="text-ef-do"> · {ketQuaAi.soDoan} ô AI đoán, chưa nghe thấy</span>}
         </p>
         {ketQuaAi.soO > 0 && <p className="text-ef-phu">Ô tô vàng cần xem lại{ketQuaAi.soDoan > 0 ? "; ô viền đứt đỏ là AI đoán theo câu bình thường quen dùng" : ""}. Sửa ô thì thành &quot;đã sửa&quot;.</p>}
+        {ketQuaAi.soThuoc > 0 && <p className="text-ef-phu">AI soạn nháp {ketQuaAi.soThuoc} dòng thuốc theo lời bác sĩ, thêm vào tab Đơn thuốc, chưa duyệt. Bác sĩ xem, sửa hoặc xoá trước khi In.</p>}
+        {ketQuaAi.soThoiQuen > 0 && <p className="text-ef-phu">Tự điền {ketQuaAi.soThoiQuen} dòng chỉ định/thuốc anh/chị hay kê cho chẩn đoán này (tô vàng, chưa duyệt).</p>}
         {ketQuaAi.soBoQua > 0 && <p className="text-ef-phu">Bỏ qua {ketQuaAi.soBoQua} ô đã có chữ của bác sĩ.</p>}
         {ketQuaAi.soConLai > 0 && <p className="text-ef-phu">Còn {ketQuaAi.soConLai} đề xuất chưa áp (chỉ định dịch vụ, ô đã có chữ): mở &quot;Đề xuất khác của AI&quot; bên dưới.</p>}
         <div className="flex gap-3">
           {ketQuaAi.soO > 0 && <button type="button" className={NUT_LINK} onClick={ketQuaAi.xem}>Xem</button>}
-          {ketQuaAi.soO > 0 && <button type="button" className={NUT_LINK} title="Trả các ô AI vừa điền về như trước" onClick={() => { ketQuaAi.hoanTac(); setKetQuaAi(null); setThongBaoLenh("Đã hoàn tác lần AI điền. Phiếu còn thay đổi chưa lưu: bấm Lưu để ghi vào hồ sơ."); }}>Hoàn tác</button>}
+          {ketQuaAi.soO + ketQuaAi.soThuoc + ketQuaAi.soThoiQuen > 0 && <button type="button" className={NUT_LINK} title="Trả các ô AI vừa điền về như trước" onClick={() => { ketQuaAi.hoanTac(); setKetQuaAi(null); setThongBaoLenh("Đã hoàn tác lần AI điền. Phiếu còn thay đổi chưa lưu: bấm Lưu để ghi vào hồ sơ."); }}>Hoàn tác</button>}
         </div>
       </div>}
 
@@ -438,7 +444,7 @@ export function TroLyAi({ bridge, dirty, onDecided, onBatDau, onLenh, onKetQuaAi
         {(extraction.draft.phieu_kham.co_thuoc_dang_dung || extraction.draft.phieu_kham.thuoc_dang_dung.length > 0) && <div><h4 className="font-medium">Thuốc đang dùng</h4>{extraction.draft.phieu_kham.thuoc_dang_dung.length ? <ul className="list-disc space-y-1 pl-5">{extraction.draft.phieu_kham.thuoc_dang_dung.map((medication, index) => <li key={index}>{[medication.ten, medication.ham_luong, medication.cach_dung, medication.trang_thai].filter(Boolean).join(" · ") || "Thiếu chi tiết"}</li>)}</ul> : <p>Được nhắc đến nhưng chưa có chi tiết.</p>}</div>}
         {extraction.draft.phieu_kham.di_ung.trang_thai !== "chua_de_cap" && <p><span className="font-medium">Dị ứng:</span> {[extraction.draft.phieu_kham.di_ung.trang_thai, ...extraction.draft.phieu_kham.di_ung.loai, extraction.draft.phieu_kham.di_ung.mo_ta].filter(Boolean).join(" · ")}</p>}
         {extraction.draft.can_xem_lai.length > 0 && <div><h4 className="font-medium">Cần xem lại</h4><ul className="list-disc space-y-1 pl-5">{extraction.draft.can_xem_lai.map((issue, index) => <li key={`${issue.field_path}-${index}`}>{issue.mo_ta}</li>)}</ul></div>}
-        <p className="text-xs text-ef-phu">AI không kê thuốc. Đơn thuốc do bác sĩ nhập ở tab Đơn thuốc.</p>
+        <p className="text-xs text-ef-phu">AI chỉ soạn nháp dòng thuốc khi bác sĩ nói rõ (mã thuốc do danh mục gán). Bác sĩ xem, sửa hoặc xoá ở tab Đơn thuốc trước khi In.</p>
         {encounterId && <ClinicalChanges key={extraction.run_id} encounterId={encounterId} runId={extraction.run_id} latestRevision={() => bridge.latest().record.revision} blockedReason={dirtyReason} onDecided={(response) => { setExtraction(null); onDecided(response); }} />}
         </div>
       </details>}

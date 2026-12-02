@@ -22,7 +22,13 @@ test("tongSoLuong: tự tính, SL bác sĩ gõ thắng, khi cần không số l�
   assert.equal(tongSoLuong(dong({ khi_can: true, so_lan_ngay: "", so_ngay: "" }), rules), null);
 });
 
-test("chuanHoaNguonThuoc: ai thành bs, xem và sua giữ, bỏ tu_ai", () => {
+test("chuanHoaNguonThuoc: giuAi giữ dòng AI soạn (quy tắc 8), vẫn bỏ tu_ai", () => {
+  const out = chuanHoaNguonThuoc([dong({ nguon: "ai", tu_ai: true }), dong({ nguon: "xem" })], { giuAi: true });
+  assert.deepEqual(out.map((r) => r.nguon), ["ai", "xem"]);
+  assert.ok(out.every((r) => !("tu_ai" in r)));
+});
+
+test("chuanHoaNguonThuoc: mặc định ai thành bs (gợi ý bác sĩ tự chọn), xem và sua giữ, bỏ tu_ai", () => {
   const out = chuanHoaNguonThuoc([dong({ nguon: "ai", tu_ai: true }), dong({ nguon: "xem" }), dong({ nguon: "sua" })]);
   assert.deepEqual(out.map((r) => r.nguon), ["bs", "xem", "sua"]);
   assert.ok(out.every((r) => !("tu_ai" in r)));
@@ -98,7 +104,8 @@ test("canChonLaiThuoc: chỉ dòng chưa duyệt thiếu mã hoặc còn ứng v
   assert.equal(canChonLaiThuoc(dong({ nguon: "bs", ma: "" })), false);
 });
 
-test("nhanThuoc: nhãn riêng cho dòng thuốc, không nhắc AI", () => {
+test("nhanThuoc: nhãn riêng cho dòng thuốc, dòng AI soạn ghi rõ", () => {
+  assert.equal(nhanThuoc(dong({ nguon: "ai" })), "AI soạn, cần xem");
   assert.equal(nhanThuoc(dong({ nguon: "xem" })), "Chưa duyệt");
   assert.equal(nhanThuoc(dong({ nguon: "xem", ma: "" })), "Cần chọn đúng thuốc");
   assert.equal(nhanThuoc(dong({ nguon: "sua" })), "Đã sửa");

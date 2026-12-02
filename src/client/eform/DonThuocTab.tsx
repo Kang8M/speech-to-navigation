@@ -1,10 +1,12 @@
 "use client";
 
 import { TriangleAlert, X } from "lucide-react";
+import { useState } from "react";
 import { useEform } from "@/client/eform/EformContext";
 import { BTN_OUTLINE } from "@/client/eform/fields";
 import { GoiYTheoChanDoan } from "@/client/eform/GoiYTheoChanDoan";
 import { TimDanhMuc } from "@/client/eform/TimDanhMuc";
+import { dienCachDung, NHAN_NGUON_CACH_DUNG, type NguonCachDung } from "@/shared/eform/cach-dung-lan-truoc";
 import type { DongThuoc } from "@/shared/eform/dien-phieu";
 import { canChonLaiThuoc, chuanHoaNguonThuoc, moTaLieu, nhanThuoc, tongSoLuong } from "@/shared/eform/don-thuoc";
 import { trungDiUng } from "@/shared/eform/di-ung";
@@ -31,19 +33,37 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
   const thuoc = data.danhMuc.thuoc;
   const diUng = data.ca.canh_bao_di_ung;
 
-  const update = (index: number, patch: Partial<DongThuoc>) =>
+  /** Thuốc có ô cách dùng được điền sẵn (theo lần trước hoặc dạng thuốc), chưa bị bác sĩ sửa; khoá là mã thuốc */
+  const [dauDienSan, setDauDienSan] = useState<Record<string, NguonCachDung>>({});
+  const DAU_CACH_DUNG = ["duong_dung", "lieu_moi_lan", "khi_can", "so_lan_ngay", "thoi_diem", "so_ngay"];
+
+  const update = (index: number, patch: Partial<DongThuoc>) => {
+    const ma = rows[index]?.ma;
+    if (ma && dauDienSan[ma] && Object.keys(patch).some((k) => DAU_CACH_DUNG.includes(k))) {
+      setDauDienSan((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => k !== ma)));
+    }
     onChange(
       rows.map((row, i) =>
         i === index ? { ...row, ...patch, nguon: row.nguon === "bs" ? "bs" : "sua", ung_vien: patch.ma ? [] : row.ung_vien } : row,
       ),
     );
+  };
+
+  /** Chọn lại thuốc cho dòng chưa khớp: điền thêm các ô cách dùng đang trống theo lần trước */
+  const chonLai = (index: number, item: CatalogItem) => {
+    const { patch, nguon } = dienCachDung(item, data.thoiQuen, rows[index]);
+    update(index, { ...chon(item), ...patch });
+    if (nguon) setDauDienSan((prev) => ({ ...prev, [item.ma]: nguon }));
+  };
 
   const chon = (item: CatalogItem): Partial<DongThuoc> => ({ ma: item.ma, ten: item.ten, ham_luong: item.ham_luong ?? "" });
 
   const add = (item: CatalogItem) => {
+    const { patch, nguon } = dienCachDung(item, data.thoiQuen);
+    if (nguon) setDauDienSan((prev) => ({ ...prev, [item.ma]: nguon }));
     onChange([
       ...rows,
-      { ...chon(item), duong_dung: "", lieu_moi_lan: "", khi_can: false, so_lan_ngay: "", thoi_diem: "", so_ngay: "", so_luong_ke: "", ghi_chu: "", nguon: "bs", ung_vien: [] } as DongThuoc,
+      { ...chon(item), duong_dung: "", lieu_moi_lan: "", khi_can: false, so_lan_ngay: "", thoi_diem: "", so_ngay: "", so_luong_ke: "", ghi_chu: "", ...patch, nguon: "bs", ung_vien: [] } as DongThuoc,
     ]);
   };
 
@@ -161,6 +181,11 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
                             )}
                           </div>
                           <div className="text-xs text-ef-phu">{row.ma || "Chưa có mã"}</div>
+                          {row.ma && dauDienSan[row.ma] && (
+                            <div className="text-[11px] text-ef-phu" title="Các ô cách dùng được điền sẵn, sửa như thường">
+                              cách dùng {NHAN_NGUON_CACH_DUNG[dauDienSan[row.ma]]}
+                            </div>
+                          )}
                           {diUngTrung && (
                             <p role="alert" className="mt-0.5 text-xs font-semibold text-ef-do">
                               <TriangleAlert className="inline size-[1em] align-[-0.125em]" /> Bệnh nhân dị ứng {diUng}: thuốc này cùng nhóm, cần cân nhắc.
@@ -172,7 +197,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
                                 items={thuoc}
                                 vietTat={data.vietTat}
                                 goiY={row.ung_vien}
-                                onPick={(picked) => update(index, chon(picked))}
+                                onPick={(picked) => chonLai(index, picked)}
                                 ariaLabel={`Chọn lại thuốc cho "${row.ten}"`}
                                 placeholder="Chưa khớp danh mục – chọn hoặc gõ để tìm đúng thuốc…"
                                 className={`${CELL} border-xem/60`}

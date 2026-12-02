@@ -4,6 +4,14 @@ Mỗi thay đổi, dù nhỏ, đều có một mục ở đây. Mục mới nh�
 
 ## 2026-12-02
 
+### Nhớ cách dùng từng thuốc khi kê đơn
+- **Loại:** Tính năng
+- **Thay đổi:** thêm `src/shared/eform/cach-dung-lan-truoc.ts` (`dienCachDung`, `cachDungLanTruoc`, `duongDungTheoDangBaoChe`). `DonThuocTab.tsx`: chọn một thuốc (hoặc chọn lại thuốc cho dòng chưa khớp) thì tự điền `duong_dung`, `lieu_moi_lan`, `khi_can`, `so_lan_ngay`, `thoi_diem`, `so_ngay` theo lần gần nhất chính bác sĩ đã Lưu đúng mã thuốc đó (dữ liệu thói quen `data.thoiQuen`). Không chép `so_luong_ke` (tự tính) và `ghi_chu`. Chưa từng kê thì chỉ suy đường dùng từ `dang_bao_che` (viên/nang/gói/siro: Uống; nhỏ tai: Nhỏ tai; nhỏ mũi: Nhỏ mũi; xịt mũi: Xịt mũi), ô khác để trống. Dưới mã thuốc có chữ nhỏ "cách dùng theo lần trước" / "theo dạng thuốc", mất khi bác sĩ sửa một ô cách dùng của dòng.
+- **Lý do:** người dùng thấy kê đơn tốn thời gian: mỗi thuốc có 5 ô trống phải gõ.
+- **File:** `src/shared/eform/cach-dung-lan-truoc.ts`, `src/client/eform/DonThuocTab.tsx`, test `src/shared/eform/cach-dung-lan-truoc.test.ts`
+- **Kiểm tra:** `npx tsc --noEmit`, `npm run lint`, test mới 4/0.
+- **Ảnh hưởng:** không gọi AI; dòng thuốc vẫn `nguon: "bs"`. Dữ liệu thói quen nạp lúc mở trang nên đơn vừa Lưu trong cùng phiên chưa tính cho đến khi mở lại phiếu. Chọn lại thuốc chỉ điền ô đang trống, không đè chữ đã nhập. Dấu "theo lần trước" chỉ ở bộ nhớ màn hình, không lưu vào hồ sơ.
+
 ### Tổng số lượng thuốc tự tính hiện rõ
 - **Loại:** Giao diện
 - **Thay đổi:** `DonThuocTab.tsx`: khi ô "Tổng SL" trống mà tự tính được, số tự tính hiện đậm như chữ thường (trước là chữ mờ như gợi ý) kèm chữ nhỏ "tự tính" dưới ô. Vẫn gõ đè được; gõ rồi xoá hết thì quay về số tự tính. Không đổi `computeTotal`.

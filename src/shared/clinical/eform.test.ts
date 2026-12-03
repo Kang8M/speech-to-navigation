@@ -196,8 +196,81 @@ test("bỏ dòng giữa đơn: nguồn dòng sau đánh lại chỉ số, dòng 
   assert.equal(edited.nguon_du_lieu.find(item => item.field_path === "/don_thuoc/items/1")?.source_system, "prototype-eform");
 });
 
-test("dòng thuốc client gửi nguon \"ai\" vẫn lưu với nguồn nhập tay, không bao giờ ai", () => {
+test("dòng thuốc client gửi nguon \"ai\" (AI soạn từ lời bác sĩ) lưu nguồn ai chưa duyệt; dòng thường vẫn nhập tay", () => {
   const e = applyEformSnapshot(base(), snap([drugRow({ nguon: "ai" })]), drugCtx);
-  assert.equal(e.nguon_du_lieu.find(item => item.field_path === "/don_thuoc/items/0")?.nguon, "nhap_tay");
-  assert.ok(!e.nguon_du_lieu.some(item => item.field_path.startsWith("/don_thuoc") && item.nguon === "ai"));
+  const nguon = e.nguon_du_lieu.find(item => item.field_path === "/don_thuoc/items/0")!;
+  assert.equal(nguon.nguon, "ai");
+  assert.equal(nguon.review.trang_thai, "chua_duyet");
+  const thuong = applyEformSnapshot(base(), snap([drugRow({ nguon: "bs" })]), drugCtx);
+  assert.equal(thuong.nguon_du_lieu.find(item => item.field_path === "/don_thuoc/items/0")?.nguon, "nhap_tay");
+});
+test("thuốc đang dùng: ô mô tả lưu thành một dòng và nạp lại đúng chữ; chọn NB không có thì xoá", () => {
+  const co = applyEformSnapshot(base(), parseEformSnapshot({ fields: {
+    thuoc_dang_dung: { value: "NB có", nguon: "bs" },
+    thuoc_dang_dung_mo_ta: { value: "Amoxicillin 500mg x 2 viên/ngày", nguon: "bs" },
+  }, chiDinh: [], trangThai: "Đang khám" }), context);
+  assert.equal(co.phieu_kham.co_thuoc_dang_dung, true);
+  assert.deepEqual(co.phieu_kham.thuoc_dang_dung.map(item => item.ten), ["Amoxicillin 500mg x 2 viên/ngày"]);
+  parseEncounter(co);
+  const lai = projectEform(co);
+  assert.equal(lai.fields.thuoc_dang_dung_mo_ta.value, "Amoxicillin 500mg x 2 viên/ngày");
+  const khong = applyEformSnapshot(co, parseEformSnapshot({ fields: {
+    thuoc_dang_dung: { value: "NB không có", nguon: "bs" },
+    thuoc_dang_dung_mo_ta: { value: "Amoxicillin 500mg x 2 viên/ngày", nguon: "bs" },
+  }, chiDinh: [], trangThai: "Đang khám" }), context);
+  assert.deepEqual(khong.phieu_kham.thuoc_dang_dung, []);
+  assert.equal(projectEform(khong).fields.thuoc_dang_dung_mo_ta.value, "");
+});
+test("thuốc đang dùng do AI tách từng thuốc được giữ nguyên khi chữ không đổi", () => {
+  const e = base();
+  e.phieu_kham.co_thuoc_dang_dung = true;
+  e.phieu_kham.thuoc_dang_dung = [{ ten: "Amoxicillin", ham_luong: "500mg", cach_dung: null, trang_thai: "dang_dung" }, { ten: "Paracetamol", ham_luong: null, cach_dung: "khi sốt", trang_thai: "dang_dung" }];
+  const lai = applyEformSnapshot(e, projectEform(e), context);
+  assert.deepEqual(lai.phieu_kham.thuoc_dang_dung, e.phieu_kham.thuoc_dang_dung);
+});
+
+// ---- Dòng AI / thói quen giữ nhãn và nhắc In sau Lưu, tải lại ----
+const ctxThuoc = { ...context, drugs: [{ ma: "TH-1", ten: "Paracetamol" }, { ma: "TH-2", ten: "Alpha choay" }] };
+const dongThuoc = (extra: Record<string, unknown>) => ({ ma: "TH-1", ten: "Paracetamol", ham_luong: "", duong_dung: "", lieu_moi_lan: "1 viên", khi_can: false, so_lan_ngay: "3", thoi_diem: "", so_ngay: "5", so_luong_ke: "", ghi_chu: "", nguon: "xem", ung_vien: [], ...extra });
+
+test("dòng thuốc AI soạn: Lưu rồi tải lại vẫn là nguồn ai kèm tu_ai; sửa dòng thì mất nhãn; duyệt thì thành bs", async () => {
+  const { demThuocAiChuaXem } = await import("../eform/ai-don-thuoc");
+  const luu = applyEformSnapshot(base(), parseEformSnapshot({ fields: {}, chiDinh: [], trangThai: "Đang khám", donThuocDeCap: "co_ke_don", donThuoc: [dongThuoc({ nguon: "ai", tu_ai: true })] }), ctxThuoc);
+  const hoSo = luu.nguon_du_lieu.filter(s => s.field_path === "/don_thuoc/items/0");
+  assert.deepEqual(hoSo.map(s => s.nguon), ["ai"]);
+  const tai = projectEform(parseEncounter(JSON.parse(JSON.stringify(luu)))).donThuoc!;
+  assert.equal(tai[0].nguon, "ai");
+  assert.equal(tai[0].tu_ai, true);
+  assert.equal(demThuocAiChuaXem(tai).length, 1, "In vẫn phải nhắc");
+  // Lưu lần hai không đổi gì: nhãn còn
+  const hai = applyEformSnapshot(luu, parseEformSnapshot({ fields: {}, chiDinh: [], trangThai: "Đang khám", donThuocDeCap: "co_ke_don", donThuoc: tai }), ctxThuoc);
+  assert.equal(projectEform(hai).donThuoc![0].tu_ai, true);
+  // Bác sĩ sửa dòng: thành nhập tay
+  const sua = applyEformSnapshot(hai, parseEformSnapshot({ fields: {}, chiDinh: [], trangThai: "Đang khám", donThuocDeCap: "co_ke_don", donThuoc: [dongThuoc({ nguon: "sua", tu_ai: true, lieu_moi_lan: "2 viên", id: tai[0].id })] }), ctxThuoc);
+  assert.equal(demThuocAiChuaXem(projectEform(sua).donThuoc!).length, 0);
+  // Bác sĩ chỉ bấm xem (dòng không đổi, nguồn thành bs): bỏ nhãn AI
+  const xem = applyEformSnapshot(hai, parseEformSnapshot({ fields: {}, chiDinh: [], trangThai: "Đang khám", donThuocDeCap: "co_ke_don", donThuoc: [{ ...tai[0], nguon: "bs", tu_ai: undefined }] }), ctxThuoc);
+  assert.equal(demThuocAiChuaXem(projectEform(xem).donThuoc!).length, 0);
+});
+
+test("dòng thói quen: Lưu rồi tải lại vẫn mang cờ thoi_quen và nguồn xem; không lẫn với AI", async () => {
+  const { demThoiQuenChuaXem, demThuocAiChuaXem } = await import("../eform/ai-don-thuoc");
+  const luu = applyEformSnapshot(base(), parseEformSnapshot({
+    fields: {}, trangThai: "Đang khám", donThuocDeCap: "co_ke_don",
+    chiDinh: [{ ma: "DV-1", ten: "Nội soi tai", so_luong: "1", ghi_chu: "", nguon: "xem", thoi_quen: true, ung_vien: [] }],
+    donThuoc: [dongThuoc({ thoi_quen: true })],
+  }), ctxThuoc);
+  const tai = projectEform(parseEncounter(JSON.parse(JSON.stringify(luu))));
+  assert.deepEqual(demThoiQuenChuaXem(tai.donThuoc!).map(r => r.ma), ["TH-1"]);
+  assert.deepEqual(demThoiQuenChuaXem(tai.chiDinh).map(r => r.ma), ["DV-1"]);
+  assert.equal(demThuocAiChuaXem(tai.donThuoc!).length, 0);
+  assert.equal(luu.nguon_du_lieu.find(s => s.field_path === "/don_thuoc/items/0")?.nguon, "lich_su");
+});
+
+test("khám chuyên khoa: câu đã bắt đầu bằng đúng nhãn thì không thêm nhãn lần nữa", async () => {
+  const { specialistText } = await import("./eform");
+  const ghep = (tai: string | null, mui: string | null, vom: string | null, hong: string | null) => specialistText({ mo_ta: null, tai, mui, vom, hong });
+  assert.equal(ghep("Tai: ống tai sạch", "mũi thông", "vòm : không u", "Họng: đỏ nhẹ"), "Tai: ống tai sạch\nMũi: mũi thông\nvòm : không u\nHọng: đỏ nhẹ");
+  // Không phân biệt hoa thường; chữ chỉ giống đầu từ nhưng không có dấu hai chấm vẫn được thêm nhãn
+  assert.equal(ghep("TAI: sạch", "Mũi nhẹ sung huyết", null, null), "TAI: sạch\nMũi: Mũi nhẹ sung huyết");
 });

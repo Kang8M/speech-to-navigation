@@ -39,6 +39,8 @@ export interface SessionInput {
   so_o_lenh_nhanh?: number;
   /** Số chỗ "cần xem lại" (vàng) còn lại lúc Lưu, đếm như thanh dưới: ô phiếu và dòng chỉ định/thuốc có nguồn "xem". Lượt ghi trước 2026-11-27 không có */
   so_cho_vang?: number;
+  /** Trong so_truong_ai_dien: số ô AI đoán (bác sĩ không nhắc tới, AI điền câu bình thường quen dùng). Lượt ghi trước 2026-12-02 không có */
+  so_truong_doan?: number;
 }
 
 export interface SessionRecord extends SessionInput {
@@ -107,6 +109,7 @@ const CSV_COLUMNS: (keyof SessionRecord)[] = [
   "so_lenh_nhanh",
   "so_o_lenh_nhanh",
   "so_cho_vang",
+  "so_truong_doan",
 ];
 
 function csvCell(value: unknown): string {

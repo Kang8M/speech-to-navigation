@@ -83,3 +83,35 @@ test("mock: bật nguonAi thì mọi ô có chữ là nghe, tắt thì không c�
   assert.ok(Object.keys(flags).length > 0 && Object.values(flags).every((v) => v === "nghe"));
   assert.equal((await extractDraftNguon(text, ctx, { provider: "mock", ruleOnly: true })).nguon_ai, undefined);
 });
+
+test("văn mẫu + nguon_ai thì prompt cho phép doan đúng chỗ và vẫn cấm bịa", () => {
+  const system = buildSystemPrompt(forms, vietTat, { vanMau: VAN_MAU, nguonAi: true });
+  assert.ok(system.includes('ghi nguon_ai = "doan"'));
+  assert.ok(system.includes("kham_toan_than, kham_chuyen_khoa"));
+  assert.ok(system.includes("nguyên văn một câu"));
+  assert.ok(system.includes("Tuyệt đối không dùng \"doan\" cho chẩn đoán, ICD, mã"));
+  assert.ok(system.includes("Ngoại lệ duy nhất cho ô chưa được nhắc tới"));
+  assert.ok(!system.includes("không điền ô mà bác sĩ không nhắc tới"));
+  // chỉ văn mẫu hoặc chỉ cờ thì chưa mở doan
+  assert.ok(!buildSystemPrompt(forms, vietTat, { vanMau: VAN_MAU }).includes('nguon_ai = "doan"'));
+  assert.ok(!buildSystemPrompt(forms, vietTat, { nguonAi: true }).includes('nguon_ai = "doan"'));
+});
+
+test("mock có văn mẫu: ô khám trống được điền câu bình thường gắn doan, ô đã có chữ giữ nguyên", async () => {
+  const ctx = { forms, catalogs: loadCatalogs(), vietTat, cases: loadCases(), rules: loadRules() };
+  const vanMau: GoTat[] = [
+    { ma: "ttbt", o: "kham_toan_than", noi_dung: "Tỉnh, tiếp xúc tốt." },
+    { ma: "tbt", o: "kham_chuyen_khoa", noi_dung: "Tai: ống tai sạch," },
+    { ma: "mbt", o: "kham_chuyen_khoa", noi_dung: "Mũi: khe mũi sạch." },
+    { ma: "ldmh", o: "loi_dan", noi_dung: "Giữ ấm cổ." },
+  ];
+  const ketQua = await extractDraftNguon("đau họng hai ngày", ctx, { provider: "mock", ruleOnly: true, nguonAi: true, vanMau });
+  const phieu = (ketQua.draft.phieu_kham ?? {}) as Record<string, unknown>;
+  assert.equal(phieu.kham_toan_than, "Tỉnh, tiếp xúc tốt.");
+  assert.equal(phieu.kham_chuyen_khoa, "Tai: ống tai sạch\nMũi: khe mũi sạch.");
+  assert.equal(ketQua.nguon_ai?.phieu_kham?.kham_toan_than, "doan");
+  assert.equal(ketQua.nguon_ai?.phieu_kham?.kham_chuyen_khoa, "doan");
+  assert.equal(phieu.loi_dan ?? null, null, "ô khác không được điền");
+  const khongVanMau = await extractDraftNguon("đau họng hai ngày", ctx, { provider: "mock", ruleOnly: true, nguonAi: true });
+  assert.ok(Object.values(khongVanMau.nguon_ai?.phieu_kham ?? {}).every((v) => v === "nghe"));
+});

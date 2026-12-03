@@ -29,6 +29,7 @@ const sessionSchema = z.object({
   so_lenh_nhanh: count.default(0),
   so_o_lenh_nhanh: count.default(0),
   so_cho_vang: count.default(0),
+  so_truong_doan: count.default(0),
 });
 
 export async function GET() {

@@ -18,6 +18,8 @@ export interface EformApi {
   goiYTab: GoiYTabApi;
   /** Nhắc nhỏ dưới ô có chỗ máy tự đoán (vd 'Máy đoán: "phải"…'); chỉ hiện khi ô còn vàng, sửa ô hoặc Lưu thì mất */
   canhBao?: (id: string) => string | undefined;
+  /** Ô đang là "AI đoán, chưa nghe thấy": trả nhãn để hiện; undefined khi ô không phải đoán (đã sửa, đã duyệt hoặc do bác sĩ nói) */
+  doan?: (id: string) => string | undefined;
 }
 
 /** Gợi ý chữ mờ trong ô chữ tự do (bấm Tab để nhận) và bộ đếm số đo của nó */

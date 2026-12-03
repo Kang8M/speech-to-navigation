@@ -1,10 +1,14 @@
 "use client";
 
 import { TriangleAlert, X } from "lucide-react";
+import { useState } from "react";
 import { useEform } from "@/client/eform/EformContext";
 import { BTN_OUTLINE } from "@/client/eform/fields";
+import { goNhanhThuoc } from "@/shared/eform/go-nhanh-thuoc";
+import { apSoNgayChung, laSoNgayHopLe } from "@/shared/eform/so-ngay-chung";
 import { GoiYTheoChanDoan } from "@/client/eform/GoiYTheoChanDoan";
 import { TimDanhMuc } from "@/client/eform/TimDanhMuc";
+import { dienCachDung, NHAN_NGUON_CACH_DUNG, type NguonCachDung } from "@/shared/eform/cach-dung-lan-truoc";
 import type { DongThuoc } from "@/shared/eform/dien-phieu";
 import { canChonLaiThuoc, chuanHoaNguonThuoc, moTaLieu, nhanThuoc, tongSoLuong } from "@/shared/eform/don-thuoc";
 import { trungDiUng } from "@/shared/eform/di-ung";
@@ -31,19 +35,57 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
   const thuoc = data.danhMuc.thuoc;
   const diUng = data.ca.canh_bao_di_ung;
 
-  const update = (index: number, patch: Partial<DongThuoc>) =>
+  /** Thuốc có ô cách dùng được điền sẵn (theo lần trước hoặc dạng thuốc), chưa bị bác sĩ sửa; khoá là mã thuốc */
+  const [dauDienSan, setDauDienSan] = useState<Record<string, NguonCachDung>>({});
+  const DAU_CACH_DUNG = ["duong_dung", "lieu_moi_lan", "khi_can", "so_lan_ngay", "thoi_diem", "so_ngay"];
+
+  const update = (index: number, patch: Partial<DongThuoc>) => {
+    const ma = rows[index]?.ma;
+    if (ma && dauDienSan[ma] && Object.keys(patch).some((k) => DAU_CACH_DUNG.includes(k))) {
+      setDauDienSan((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => k !== ma)));
+    }
     onChange(
       rows.map((row, i) =>
         i === index ? { ...row, ...patch, nguon: row.nguon === "bs" ? "bs" : "sua", ung_vien: patch.ma ? [] : row.ung_vien } : row,
       ),
     );
+  };
+
+  /** Chọn lại thuốc cho dòng chưa khớp: điền thêm các ô cách dùng đang trống theo lần trước */
+  const chonLai = (index: number, item: CatalogItem) => {
+    const { patch, nguon } = dienCachDung(item, data.thoiQuen, rows[index]);
+    update(index, { ...chon(item), ...patch });
+    if (nguon) setDauDienSan((prev) => ({ ...prev, [item.ma]: nguon }));
+  };
+
+  /** Số ngày chung cả đơn (chỉ trên màn hình, không lưu hồ sơ): dòng nào trống số ngày thì nhận số này, kể cả dòng thêm sau */
+  const [ngayChung, setNgayChung] = useState("");
+  const doiNgayChung = (value: string) => {
+    const moi = value.replace(/\D/g, "").slice(0, 3);
+    onChange(apSoNgayChung(rows, moi, ngayChung));
+    setNgayChung(moi);
+  };
+  const themDong = (moi: DongThuoc[]) => onChange(apSoNgayChung([...rows, ...moi], ngayChung));
+
+  const [goNhanh, setGoNhanh] = useState("");
+  const [loiGoNhanh, setLoiGoNhanh] = useState("");
+  /** Enter ở ô Gõ nhanh: tách một dòng thuốc bằng quy tắc; không khớp thuốc nào thì báo lỗi, không thêm dòng */
+  const themGoNhanh = () => {
+    const kq = goNhanhThuoc(goNhanh, thuoc, data.vietTat, data.thoiQuen);
+    if (!kq.ok) { setLoiGoNhanh(kq.loi); return; }
+    setLoiGoNhanh("");
+    setGoNhanh("");
+    if (kq.nguonCachDung && kq.dong.ma) setDauDienSan((prev) => ({ ...prev, [kq.dong.ma]: kq.nguonCachDung! }));
+    themDong([kq.dong]);
+  };
 
   const chon = (item: CatalogItem): Partial<DongThuoc> => ({ ma: item.ma, ten: item.ten, ham_luong: item.ham_luong ?? "" });
 
   const add = (item: CatalogItem) => {
-    onChange([
-      ...rows,
-      { ...chon(item), duong_dung: "", lieu_moi_lan: "", khi_can: false, so_lan_ngay: "", thoi_diem: "", so_ngay: "", so_luong_ke: "", ghi_chu: "", nguon: "bs", ung_vien: [] } as DongThuoc,
+    const { patch, nguon } = dienCachDung(item, data.thoiQuen);
+    if (nguon) setDauDienSan((prev) => ({ ...prev, [item.ma]: nguon }));
+    themDong([
+      { ...chon(item), duong_dung: "", lieu_moi_lan: "", khi_can: false, so_lan_ngay: "", thoi_diem: "", so_ngay: "", so_luong_ke: "", ghi_chu: "", ...patch, nguon: "bs", ung_vien: [] } as DongThuoc,
     ]);
   };
 
@@ -56,6 +98,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
 
       <div className="space-y-3 p-4">
         <GoiYTheoChanDoan
+          moSan
           rows={rows}
           lay={(mau) => mau.donThuoc}
           moTa={(row) => moTaLieu(row, data.canhBao)}
@@ -64,7 +107,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
               ? `Bệnh nhân dị ứng ${diUng}: thuốc cùng nhóm, không tích sẵn.`
               : null
           }
-          onAdd={(moi) => onChange([...rows, ...chuanHoaNguonThuoc(moi)])}
+          onAdd={(moi) => themDong(chuanHoaNguonThuoc(moi))}
           phuTro={(mau) => {
             if (!mau.loiDan) return null;
             const daChen = get("loi_dan").value.includes(mau.loiDan);
@@ -90,6 +133,20 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
         />
 
         <div>
+          <label className="mb-1 block font-semibold text-ef-chu" htmlFor="go-nhanh-thuoc">Gõ nhanh</label>
+          <input
+            id="go-nhanh-thuoc"
+            value={goNhanh}
+            onChange={(e) => { setGoNhanh(e.target.value); setLoiGoNhanh(""); }}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); themGoNhanh(); } }}
+            placeholder="para 1v x3 sau ăn 5n, rồi Enter để thêm một dòng"
+            className={CELL}
+            aria-describedby={loiGoNhanh ? "go-nhanh-thuoc-loi" : undefined}
+          />
+          {loiGoNhanh && <p id="go-nhanh-thuoc-loi" role="alert" className="mt-1 text-xs font-semibold text-ef-do">{loiGoNhanh}</p>}
+        </div>
+
+        <div>
           <span className="mb-1 block font-semibold text-ef-chu">Tìm thuốc</span>
           <TimDanhMuc
             items={thuoc}
@@ -106,6 +163,17 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
           <label className="mb-1 flex items-center gap-2 px-2 py-1.5 font-semibold text-ef-chu" title={rows.length > 0 ? "Xóa hết thuốc trong đơn mới chọn được" : undefined}>
             <input type="checkbox" checked={khongKeDon && rows.length === 0} disabled={rows.length > 0} onChange={(e) => onKhongKeDon(e.target.checked)} className="size-4 accent-ef-xanh" />
             Không kê đơn thuốc
+          </label>
+          <label className="mb-1 flex items-center gap-2 px-2 py-1.5 font-semibold text-ef-chu" title="Điền số ngày cho mọi dòng còn trống, kể cả thuốc thêm sau. Dòng đã có số ngày khác thì giữ nguyên.">
+            Số ngày cho cả đơn
+            <input
+              inputMode="numeric"
+              aria-label="Số ngày cho cả đơn"
+              value={ngayChung}
+              onChange={(e) => doiNgayChung(e.target.value)}
+              className={`${CELL} w-16 text-center`}
+            />
+            {ngayChung && !laSoNgayHopLe(ngayChung) && <span className="text-xs font-normal text-ef-do">Nhập số ngày lớn hơn 0</span>}
           </label>
           {rows.length === 0 && <p className="px-2 py-3 text-ef-phu">Chưa có thuốc. Tìm ở trên hoặc chọn từ gợi ý theo chẩn đoán.</p>}
           {rows.length > 0 && (
@@ -161,6 +229,11 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
                             )}
                           </div>
                           <div className="text-xs text-ef-phu">{row.ma || "Chưa có mã"}</div>
+                          {row.ma && dauDienSan[row.ma] && (
+                            <div className="text-[11px] text-ef-phu" title="Các ô cách dùng được điền sẵn, sửa như thường">
+                              cách dùng {NHAN_NGUON_CACH_DUNG[dauDienSan[row.ma]]}
+                            </div>
+                          )}
                           {diUngTrung && (
                             <p role="alert" className="mt-0.5 text-xs font-semibold text-ef-do">
                               <TriangleAlert className="inline size-[1em] align-[-0.125em]" /> Bệnh nhân dị ứng {diUng}: thuốc này cùng nhóm, cần cân nhắc.
@@ -172,7 +245,7 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
                                 items={thuoc}
                                 vietTat={data.vietTat}
                                 goiY={row.ung_vien}
-                                onPick={(picked) => update(index, chon(picked))}
+                                onPick={(picked) => chonLai(index, picked)}
                                 ariaLabel={`Chọn lại thuốc cho "${row.ten}"`}
                                 placeholder="Chưa khớp danh mục – chọn hoặc gõ để tìm đúng thuốc…"
                                 className={`${CELL} border-xem/60`}
@@ -198,8 +271,9 @@ export function DonThuocTab({ rows, onChange, khongKeDon, onKhongKeDon }: { rows
                             value={row.so_luong_ke ?? ""}
                             placeholder={tuTinh === null ? (row.khi_can ? "nhập" : "–") : String(tuTinh)}
                             onChange={(e) => update(index, { so_luong_ke: e.target.value })}
-                            className={`${CELL} text-center tabular-nums ${row.khi_can && !row.so_luong_ke && tuTinh === null ? "border-xem/60" : ""}`}
+                            className={`${CELL} text-center tabular-nums ${!row.so_luong_ke && tuTinh !== null ? "placeholder:font-medium placeholder:text-ef-chu" : ""} ${row.khi_can && !row.so_luong_ke && tuTinh === null ? "border-xem/60" : ""}`}
                           />
+                          {!row.so_luong_ke && tuTinh !== null && <span className="block text-center text-[10px] leading-tight text-ef-phu">tự tính</span>}
                         </td>
                         <td className="border-b border-ef-vien px-2.5 py-1.5">
                           <input

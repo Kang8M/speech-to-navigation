@@ -20,6 +20,8 @@ export interface DongChiDinh {
   ung_vien: CatalogItem[];
   /** Dòng do AI điền (giữ cả khi bác sĩ sửa), để đếm số đo lượt thử */
   tu_ai?: boolean;
+  /** Dòng tự điền theo thói quen của bác sĩ (không phải AI): còn nguồn "xem" thì phải được nhắc trước khi In/Hoàn tất */
+  thoi_quen?: boolean;
 }
 
 export interface DongThuoc {
@@ -39,6 +41,8 @@ export interface DongThuoc {
   nguon: Nguon;
   ung_vien: CatalogItem[];
   tu_ai?: boolean;
+  /** Dòng tự điền theo thói quen của bác sĩ (không phải AI): còn nguồn "xem" thì phải được nhắc trước khi In/Hoàn tất */
+  thoi_quen?: boolean;
 }
 
 const LA_KHI_CAN = /^(?:khi|lúc|nếu)\s/iu;
@@ -52,6 +56,8 @@ export interface MucDaDien {
   id: string;
   nhan: string;
   nguon: Nguon;
+  /** AI đoán ô này (bác sĩ không nhắc tới), không phải nghe thấy: chỉ đếm số đo lượt thử */
+  doan?: boolean;
 }
 
 export interface KetQuaDien {

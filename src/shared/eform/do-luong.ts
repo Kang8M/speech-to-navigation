@@ -2,6 +2,7 @@
 // Chỉ đếm, không lấy nội dung phiếu.
 import type { CatalogItem } from "../types";
 import type { DongChiDinh, DongThuoc, MucDaDien } from "./dien-phieu";
+import { MA_CHI_DINH_MAC_DINH } from "./chi-dinh-mac-dinh";
 import { trungDiUng } from "./di-ung";
 import type { Truong } from "./types";
 
@@ -14,6 +15,8 @@ export interface SoDemEform {
   so_truong_sua: number;
   so_truong_bo_sung: number;
   so_canh_bao: number;
+  /** Trong so_truong_ai_dien: số ô AI đoán (bác sĩ không nhắc tới). Chỉ thêm, không đổi nghĩa các trường cũ */
+  so_truong_doan: number;
 }
 
 /**
@@ -45,7 +48,8 @@ export function demLuot(
     so_truong_ai_dien: daDien.length + soDongAi,
     so_truong_sua: truongSua + soDongAi - dongAiGiuNguyen,
     so_truong_bo_sung:
-      Object.values(fields).filter((f) => f.nguon === "bs").length + dong.filter((row) => !row.tu_ai).length,
+      Object.values(fields).filter((f) => f.nguon === "bs").length + dong.filter((row) => !row.tu_ai && !(row.thoi_quen && row.nguon === "xem") && row.ma !== MA_CHI_DINH_MAC_DINH).length,
     so_canh_bao: xem + diUngTrung,
+    so_truong_doan: daDien.filter((item) => item.doan).length,
   };
 }

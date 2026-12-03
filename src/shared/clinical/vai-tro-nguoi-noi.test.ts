@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { chamDiem, doanVaiTro, ganVaiTroChoDoan, ghepTheoNguoiNoi, noiChu, type LuotNoi } from "./vai-tro-nguoi-noi";
+import { chamDiem, doanVaiTro, ganVaiTroChoDoan, cheDoGuiDi, ghepTheoNguoiNoi, noiChu, type LuotNoi } from "./vai-tro-nguoi-noi";
 
 /**
  * Hội thoại giả (dữ liệu tự viết, không phải bệnh nhân thật), viết thường không dấu câu như chữ ASR trả về.
@@ -185,4 +185,12 @@ test("giọng khớp nhưng nội dung chắc chắn là bệnh nhân thì khôn
   assert.match(mauThuan.ketQua.lyDo, /mâu thuẫn|giống bệnh nhân/);
   assert.equal(ganVaiTroChoDoan(doan, 3).ketQua.vaiTro.get(2), "BS");
   assert.equal(ganVaiTroChoDoan(doan, null).ketQua.vaiTro.get(2), "BS");
+});
+
+test("cheDoGuiDi: chữ gõ không nhãn gửi như bác sĩ đọc, có nhãn giữ hội thoại", () => {
+  assert.equal(cheDoGuiDi("Bệnh nhân khàn tiếng 2 tuần. Chẩn đoán viêm thanh quản cấp.", "conversation"), "dictation");
+  assert.equal(cheDoGuiDi("BS: Chẩn đoán viêm họng.\nBN: Dạ vâng.", "conversation"), "conversation");
+  assert.equal(cheDoGuiDi("Bệnh nhân đau họng. BN: Dạ.", "conversation"), "conversation");
+  assert.equal(cheDoGuiDi("bs : khám họng đỏ", "conversation"), "conversation");
+  assert.equal(cheDoGuiDi("Khám họng đỏ", "dictation"), "dictation");
 });

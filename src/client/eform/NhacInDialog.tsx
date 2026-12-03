@@ -8,6 +8,8 @@ interface Props {
   /** Nhãn các ô cần xem lại (đọc từ phiếu đang hiện), có thể ít hơn soO khi đang ở tab khác */
   nhan: string[];
   soO: number;
+  /** Trong soO: ô AI đoán (bác sĩ chưa nhắc tới), ghi riêng */
+  soDoan?: number;
   /** Lỗi của đơn thuốc (chỉ truyền khi in đơn): thuốc chưa đúng danh mục, thiếu liều, thiếu ICD... */
   loiDon: string[];
   /** Việc đang nhắc, dùng cho nhãn truy cập */
@@ -26,7 +28,7 @@ const HIEN_TOI_DA = 6;
  * Hộp nhắc trước khi In hoặc Hoàn tất (G1.8, 30/11): thay bước Duyệt khoá nút In.
  * Bấm "Vẫn in" thì EformScreen ghi nhận duyệt ngầm các phần đủ điều kiện rồi in.
  */
-export function NhacInDialog({ nhan, soO, loiDon, hoanTat, nutVan, dangXuLy, onXem, onVan, onClose }: Props) {
+export function NhacInDialog({ nhan, soO, soDoan = 0, loiDon, hoanTat, nutVan, dangXuLy, onXem, onVan, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.showModal();
@@ -38,7 +40,7 @@ export function NhacInDialog({ nhan, soO, loiDon, hoanTat, nutVan, dangXuLy, onX
   };
   const tieuDe = [soO > 0 ? `${soO} ô cần xem lại` : "", loiDon.length > 0 ? `${loiDon.length} lỗi trong đơn thuốc` : ""].filter(Boolean).join(" và ");
 
-  return (
+    return (
     <dialog
       ref={ref}
       onClose={onClose}
@@ -49,6 +51,7 @@ export function NhacInDialog({ nhan, soO, loiDon, hoanTat, nutVan, dangXuLy, onX
         <TriangleAlert size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-xem" />
         Còn {tieuDe}
       </h2>
+      {soDoan > 0 && <p className="mb-2 text-[13px] font-semibold text-ef-do">Trong đó {soDoan} ô AI đoán, chưa nghe thấy (câu bình thường quen dùng, bác sĩ chưa nói tới).</p>}
       {nhan.length > 0 && (
         <p className="mb-3 text-[13px] text-ef-phu">
           {nhan.slice(0, HIEN_TOI_DA).join(" · ")}

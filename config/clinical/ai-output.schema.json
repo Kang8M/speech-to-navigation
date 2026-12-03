@@ -38,6 +38,65 @@
       "items": {
         "$ref": "common.schema.json#/$defs/issue"
       }
+    },
+    "nguon_ai": {
+      "type": "array",
+      "description": "Nguồn từng ô: nghe = bác sĩ đã nói (có bang_chung); doan = AI điền câu bình thường quen dùng của bác sĩ, không cần trích dẫn. Ô không có mục = nghe.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field_path",
+          "nguon"
+        ],
+        "properties": {
+          "field_path": {
+            "type": "string",
+            "pattern": "^/"
+          },
+          "nguon": {
+            "enum": [
+              "nghe",
+              "doan"
+            ]
+          }
+        }
+      }
+    },
+    "don_thuoc": {
+      "type": "object",
+      "description": "Dòng thuốc bác sĩ NÓI RÕ là kê trong lượt khám này (không phải thuốc bệnh nhân đang dùng). Không có mã thuốc: mã chỉ do code khớp danh mục gán. Mỗi dòng cần bang_chung vai_tro bac_si.",
+      "additionalProperties": false,
+      "required": [
+        "items"
+      ],
+      "properties": {
+        "items": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "ten_thuoc",
+              "cach_dung"
+            ],
+            "properties": {
+              "ten_thuoc": {
+                "type": "string",
+                "description": "Tên thuốc (và hàm lượng nếu bác sĩ nói) chép nguyên văn lời bác sĩ"
+              },
+              "cach_dung": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Cách dùng chép nguyên văn lời bác sĩ (liều, số lần, thời điểm, số ngày), null nếu không nói"
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

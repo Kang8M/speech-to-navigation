@@ -408,6 +408,16 @@ export type AiOutput = {
   "chi_dinh": ServiceGroupMention;
   "bang_chung": Array<Evidence>;
   "can_xem_lai": Array<Issue>;
+  "nguon_ai"?: Array<{
+  "field_path": string;
+  "nguon": "nghe" | "doan";
+}>;
+  "don_thuoc"?: {
+  "items": Array<{
+  "ten_thuoc": string;
+  "cach_dung": string | null;
+}>;
+};
 };
 
 export type Transcript = {
